@@ -880,29 +880,39 @@ def self_check(cases: list, data: dict, tmps: list | None = None) -> list:
 def validate_source_order(data: dict, cases: list, tmps: list) -> None:
     """Check contiguous functional modules, source positions, and an E2E tail."""
     marker = (data.get("meta") or {}).get("source_order_contract")
-    if marker is None:
-        return  # Historical schema-v1 files keep their existing input order.
     errors = []
 
     def fail(code, location, message):
         errors.append({"severity": "error", "code": code,
                        "location": location, "message": message})
 
-    if type(marker) is not int or marker != 1:
-        fail("source_order_contract", "meta.source_order_contract",
-             "新设计的来源章节排序契约只能是整数 1")
-        raise DesignValidationError(errors)
-
     revision_marker = (data.get("meta") or {}).get("source_order_revision", 0)
     if type(revision_marker) is not int or revision_marker not in (0, 1):
         fail("source_order_revision", "meta.source_order_revision",
              "修订标记只能省略、设为 0 或整数 1")
+        raise DesignValidationError(errors)
+    if marker is None and revision_marker != 1:
+        return  # Historical schema-v1 files keep their existing input order.
+
+    if marker is not None and (type(marker) is not int or marker != 1):
+        fail("source_order_contract", "meta.source_order_contract",
+             "新设计的来源章节排序契约只能是整数 1")
+        raise DesignValidationError(errors)
+
     case_numbers = [int(case["id"][3:]) for case in cases
                     if re.fullmatch(r"TC-\d{3,}", case["id"])]
     expected_numbers = list(range(1, len(cases) + 1))
-    if revision_marker != 1 and case_numbers != expected_numbers:
+    if case_numbers != expected_numbers:
         fail("source_order_case_ids", "cases.用例编号",
-             "新设计须先按模块分组及组内章节排序，再按行从 TC-001 连续编号，并同步更新 TMP/组合映射")
+             "设计或修订后的全量用例须按最终顺序从 TC-001 连续编号，并同步更新所有用例引用")
+
+    # Historical data may not contain source-position metadata. A revision marker
+    # still activates the numbering contract, but cannot claim or validate a new
+    # source order without the source-order contract and its requirement anchors.
+    if marker is None:
+        if errors:
+            raise DesignValidationError(errors)
+        return
 
     requirements = data.get("requirements", [])
     positions = {}
@@ -998,7 +1008,7 @@ def source_order_summary(data: dict) -> dict:
             "mode": "module_grouped_source_order",
             "sort_key": "功能用例按所属模块连续分组（模块首个来源需求顺序）→ 模块内章节/条目顺序 → 全部端到端用例",
             "revision": (data.get("meta") or {}).get("source_order_revision") == 1,
-            "legacy_ids": "修订时保留已有编号；章节排序不要求编号与行位置一致",
+            "legacy_ids": "修订后也须按最终行顺序从 TC-001 连续编号；修订标记不豁免编号校验",
         }
     return {
         "mode": "legacy_input_order",

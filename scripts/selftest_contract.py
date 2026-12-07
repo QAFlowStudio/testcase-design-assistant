@@ -332,10 +332,35 @@ class ContractTests(unittest.TestCase):
         revision["meta"]["source_order_revision"]=1
         revision["cases"]=[c for c in revision["cases"] if c["用例编号"]!="TC-002"]
         revision["tmps"][0]["关联用例"].remove("TC-002")
+        with self.assertRaises(DesignValidationError) as raised:
+            B.prepare_design(revision)
+        self.assertIn("source_order_case_ids", {error["code"] for error in raised.exception.errors})
+
+        old_to_new={case["用例编号"]:f"TC-{index:03d}"
+                    for index,case in enumerate(revision["cases"],1)}
+        for case in revision["cases"]:
+            case["用例编号"]=old_to_new[case["用例编号"]]
+        for tmp in revision["tmps"]:
+            tmp["关联用例"]=[old_to_new[cid] for cid in tmp["关联用例"]]
+            model=tmp.get("组合模型") or {}
+            for combination in model.get("用例组合",[]):
+                combination["用例编号"]=old_to_new[combination["用例编号"]]
+        for cell in revision.get("coverage_cells",[]):
+            for evidence in cell.get("evidence",[]):
+                evidence["case_id"]=old_to_new[evidence["case_id"]]
         revised,_,revision_warnings=B.prepare_design(revision)
-        self.assertEqual([c["id"] for c in revised],["TC-001","TC-003","TC-004","TC-005"])
+        self.assertEqual([c["id"] for c in revised],["TC-001","TC-002","TC-003","TC-004"])
         self.assertEqual(B.source_order_summary(revision)["revision"],True)
         self.assertFalse(any("编号不连续" in w for w in revision_warnings))
+
+        legacy_revision=sample()
+        legacy_revision["meta"]["source_order_revision"]=1
+        legacy_revision["cases"][2]["用例编号"]="TC-009"
+        legacy_revision["tmps"][1]["关联用例"]=["TC-009"]
+        with self.assertRaises(DesignValidationError) as legacy_error:
+            B.prepare_design(legacy_revision)
+        self.assertIn("source_order_case_ids",
+                      {error["code"] for error in legacy_error.exception.errors})
 
     def test_e2e_before_functional_tail_is_blocked(self):
         d=module_order_sample()

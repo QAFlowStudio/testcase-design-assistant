@@ -92,13 +92,15 @@
       "expected": [
         "identify impact set",
         "revise only affected cases and mappings",
+        "renumber the full final case list from TC-001 after revision, including unchanged cases, and update structured references",
+        "set the revision marker so legacy inputs receive strict numbering validation",
         "revalidate numbering, TMP links and coverage evidence"
       ],
       "forbidden": [
-        "rewrite unaffected modules",
+        "change the content or steps of unaffected modules",
         "leave dangling case or step references"
       ],
-      "user_prompt": "请局部修订已有用例。现有工作簿包含模块 A、B、C。用户指出模块 A 中“普通用户可导出所有账户”用例错误：需求规定只有管理员可导出。只修正受影响的权限用例及相关 TMP/追溯/覆盖证据；模块 B、C 与本问题无关，必须保留不变。修订后检查编号连续性和引用完整性。",
+      "user_prompt": "请局部修订已有用例。现有工作簿包含模块 A、B、C。用户指出模块 A 中“普通用户可导出所有账户”用例错误：需求规定只有管理员可导出。只修正受影响的权限用例及相关 TMP/追溯/覆盖证据；模块 B、C 与本问题无关，其用例内容和步骤必须保持不变。修订后检查编号连续性和引用完整性。",
       "materials": {
         "existing_cases": {
           "schema_version": 1,
@@ -137,7 +139,7 @@
                 "REQ-A"
               ],
               "关联用例": [
-                "TC-001"
+                "TC-017"
               ]
             },
             {
@@ -151,7 +153,7 @@
                 "REQ-B"
               ],
               "关联用例": [
-                "TC-002"
+                "TC-018"
               ]
             },
             {
@@ -165,13 +167,13 @@
                 "REQ-C"
               ],
               "关联用例": [
-                "TC-003"
+                "TC-019"
               ]
             }
           ],
           "cases": [
             {
-              "用例编号": "TC-001",
+              "用例编号": "TC-017",
               "用例标题": "普通用户导出所有账户",
               "所属模块": "模块A",
               "优先级": "P1",
@@ -191,7 +193,7 @@
               ]
             },
             {
-              "用例编号": "TC-002",
+              "用例编号": "TC-018",
               "用例标题": "查看账户详情邮箱",
               "所属模块": "模块B",
               "优先级": "P2",
@@ -211,7 +213,7 @@
               ]
             },
             {
-              "用例编号": "TC-003",
+              "用例编号": "TC-019",
               "用例标题": "停用账户后显示停用状态",
               "所属模块": "模块C",
               "优先级": "P1",
