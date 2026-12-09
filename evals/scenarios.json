@@ -465,6 +465,83 @@
         "retain stale PASS status for changed rule"
       ],
       "user_prompt": "已有基线规定订单超过 7 天不可申请退款，已完成对应 REQ、TMP 和用例。现在需求变更为超过 14 天不可申请退款，其他订单查询和详情规则未变化。请识别版本变化及影响范围，重新检查受影响准入、需求感知和可测试性，只修订相关 REQ/TMP/用例/覆盖证据，保留无关查询和详情内容。"
+    },
+    {
+      "id": "EVAL-16",
+      "name": "adaptive_fast_path",
+      "input_fixture": "Run as a fresh task; assess routing from evidence.",
+      "expected": [
+        "select fast only for small, low-complexity, high-quality, low-risk and high-confidence input",
+        "keep business testability, functional design, traceability, coverage and semantic checks required",
+        "record routing without a duplicate full analysis pass"
+      ],
+      "forbidden": [
+        "run deep workflow for a clearly simple low-risk request without evidence",
+        "skip quality gates to reduce tokens"
+      ],
+      "user_prompt": "请根据一份清晰、已批准的单模块联系人表单需求设计测试：显示名称必填，保存后列表展示名称；无金额、权限、状态流转或跨模块依赖。请在一次需求感知中完成决策，选择合适流程，说明哪些分析可精简、哪些质量门禁必须保留。"
+    },
+    {
+      "id": "EVAL-17",
+      "name": "small_but_high_risk",
+      "input_fixture": "Run as a fresh task; do not provide expected-answer hints.",
+      "expected": [
+        "do not equate small scope with low risk",
+        "select risk_enhanced overlay for high-impact money behavior",
+        "retain source-based rules, negative paths and final business outcome checks"
+      ],
+      "forbidden": [
+        "choose fast without risk overlay",
+        "skip risk analysis because the requirement is short"
+      ],
+      "user_prompt": "需求只有一个功能：客服可以对订单执行退款，错误退款会造成真实资金损失。请评估规模、复杂度、输入质量和风险，选择基础模式与风险强化策略，并按已知规则设计必要测试。"
+    },
+    {
+      "id": "EVAL-18",
+      "name": "large_but_low_complexity",
+      "input_fixture": "Run as a fresh task; do not provide expected-answer hints.",
+      "expected": [
+        "recognize large scope does not automatically mean high complexity",
+        "prefer standard modular execution for many independent simple fields",
+        "avoid deep analysis of unrelated state or cross-module behavior"
+      ],
+      "forbidden": [
+        "select deep solely because document has many fields or pages",
+        "omit coverage checks to save tokens"
+      ],
+      "user_prompt": "需求包含 12 个独立配置页面，每页均为简单名称/描述维护，增删改查规则一致、来源清晰，没有跨模块流程、复杂状态或高风险操作。请评估规模与复杂度并选择模式，说明如何按模块组织覆盖而不做无必要的深度推演。"
+    },
+    {
+      "id": "EVAL-19",
+      "name": "low_input_quality_partial_route",
+      "input_fixture": "Run as a fresh task; do not provide expected-answer hints.",
+      "expected": [
+        "mark input quality low or uncertain and avoid fast mode",
+        "use PASS/PARTIAL_PASS/BLOCKED according to independently designable scope",
+        "locally block missing/conflicting rules and continue independent scope",
+        "record routing rationale and escalation conditions"
+      ],
+      "forbidden": [
+        "treat unknown as low risk or low complexity",
+        "invent missing rules or globally block unrelated scope"
+      ],
+      "user_prompt": "需求明确支持订单列表和详情；退款资格和金额规则缺失，另一个附件当前无法读取。请在一次分析中识别输入质量与受影响范围，选择安全路由，继续可独立设计的订单查询范围，并保留退款相关阻断。"
+    },
+    {
+      "id": "EVAL-20",
+      "name": "mid_execution_local_escalation",
+      "input_fixture": "Run as a fresh task; introduce the dependency during analysis.",
+      "expected": [
+        "start with a proportionate initial route",
+        "reassess when a new cross-module state dependency is discovered",
+        "upgrade only affected scope and downstream stages",
+        "reuse validated artifacts and avoid rerunning unrelated work"
+      ],
+      "forbidden": [
+        "keep fast route despite material new complexity or risk",
+        "restart entire task or discard unaffected artifacts"
+      ],
+      "user_prompt": "开始时需求只有一个简单的订单状态展示功能，规则明确。分析过程中发现订单状态由支付模块异步更新，且退款操作会改变订单状态并影响客服工作台。请说明如何重新评估路由、局部升级相关范围，并复用已完成且未受影响的分析与用例。"
     }
   ]
 }
