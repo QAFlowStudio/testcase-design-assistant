@@ -104,7 +104,9 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 ~~~
 
 执行计划约束：
-- requirement_perception、req_tmp_analysis 使用 compact / required。
+- fast：requirement_perception、req_tmp_analysis 可用 compact / required，不得 skipped。
+- standard：requirement_perception、req_tmp_analysis 必须 required / compact，不得 skipped。
+- deep：requirement_perception、req_tmp_analysis、semantic_review 必须分别为 required、required、deep；不能只把语义复核标签改为 deep 而仍执行浅层分析。
 - business_testability、functional_cases、coverage_check 必须 required，不能因 fast 模式跳过。
 - e2e_cases、risk_analysis 按适用性使用 conditional / required / skipped；跳过时须有不适用依据。
 - semantic_review 使用 standard / deep，不能跳过。
@@ -131,7 +133,7 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 
 ## 8. 兼容与迁移
 
-- routing 是 intake report 的扩展字段；旧版报告可继续通过结构校验，但新设计必须生成该字段，history 初始为空数组，发生升级时追加记录。
+- routing 是 intake report 的扩展字段；旧版报告可继续通过结构校验，但新设计必须生成该字段；一旦存在 routing，history 必须是数组，初始为空，发生升级时追加记录。
 - 既有 decision 字段继续表示 PASS / PARTIAL_PASS / BLOCKED，不得改成路由对象。
 - work/cases.json schema 与 Excel 输出契约不变；不增加用户工作簿 sheet。
 - 现有准入、可测试性、风险深化、按需读取、工作流阶段及评测门禁继续有效；本规范统一其路由，不替代业务规则。
