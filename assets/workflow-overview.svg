@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="690" viewBox="0 0 1200 690">
+<defs>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker>
+  <marker id="blueArrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#2563eb"/></marker>
+  <style>
+    .node{fill:#fff;stroke:#cbd5e1;stroke-width:2}
+    .main{fill:#eff6ff;stroke:#93c5fd}
+    .decision{fill:#fff7ed;stroke:#fdba74;stroke-width:2}
+    .title{font:600 21px "Microsoft YaHei",Arial,sans-serif;fill:#1e293b}
+    .sub{font:16px "Microsoft YaHei",Arial,sans-serif;fill:#64748b}
+    .small{font:15px "Microsoft YaHei",Arial,sans-serif;fill:#475569}
+    .line{fill:none;stroke:#64748b;stroke-width:2.5;marker-end:url(#arrow)}
+    .feedback{fill:none;stroke:#2563eb;stroke-width:2.5;stroke-dasharray:8 6;marker-end:url(#blueArrow)}
+  </style>
+</defs>
+<rect width="1200" height="690" rx="18" fill="#f8fafc"/>
+<text x="600" y="42" text-anchor="middle" class="title" font-size="24">智能测试设计工作流程</text>
+
+<rect x="380" y="68" width="440" height="66" rx="12" class="node"/>
+<text x="600" y="96" text-anchor="middle" class="title">需求输入</text>
+<text x="600" y="119" text-anchor="middle" class="sub">需求文档 / 变更材料 / 现有用例</text>
+
+<path d="M600 134 V166" class="line"/>
+<rect x="380" y="168" width="440" height="76" rx="12" class="main"/>
+<text x="600" y="198" text-anchor="middle" class="title">需求准入与感知</text>
+<text x="600" y="224" text-anchor="middle" class="sub">来源、版本、范围、业务规则与依赖</text>
+
+<path d="M600 244 V270" class="line"/>
+<path d="M600 270 L690 316 L600 362 L510 316 Z" class="decision"/>
+<text x="600" y="322" text-anchor="middle" class="title">准入结果</text>
+
+<path d="M510 316 H250 V390" class="line"/>
+<text x="365" y="301" text-anchor="middle" class="small">BLOCKED</text>
+<rect x="75" y="390" width="350" height="66" rx="12" class="node"/>
+<text x="250" y="418" text-anchor="middle" class="title">输出阻断原因与待确认项</text>
+<text x="250" y="441" text-anchor="middle" class="sub">保留未决范围，不编造缺失信息</text>
+<path d="M250 456 V492 H600 V520" class="line"/>
+
+<path d="M690 316 H950 V390" class="line"/>
+<text x="825" y="301" text-anchor="middle" class="small">PASS / PARTIAL_PASS</text>
+<rect x="775" y="390" width="350" height="66" rx="12" class="main"/>
+<text x="950" y="418" text-anchor="middle" class="title">分析与智能决策</text>
+<text x="950" y="441" text-anchor="middle" class="sub">任务类型、规模、复杂度与风险</text>
+<path d="M950 456 V492 H600 V520" class="line"/>
+
+<rect x="380" y="520" width="440" height="66" rx="12" class="main"/>
+<text x="600" y="548" text-anchor="middle" class="title">选择执行路径</text>
+<text x="600" y="572" text-anchor="middle" class="sub">FAST / STANDARD / DEEP · 按需叠加风险强化</text>
+
+<path d="M600 586 V610" class="line"/>
+<rect x="55" y="610" width="250" height="62" rx="10" class="node"/>
+<text x="180" y="636" text-anchor="middle" class="title">需求分析与测试要点</text>
+<text x="180" y="658" text-anchor="middle" class="sub">REQ → TMP</text>
+<path d="M305 641 H335" class="line"/>
+<rect x="335" y="610" width="250" height="62" rx="10" class="node"/>
+<text x="460" y="636" text-anchor="middle" class="title">测试用例设计</text>
+<text x="460" y="658" text-anchor="middle" class="sub">功能 → E2E → 去重归并</text>
+<path d="M585 641 H615" class="line"/>
+<rect x="615" y="610" width="250" height="62" rx="10" class="node"/>
+<text x="740" y="636" text-anchor="middle" class="title">质量校验</text>
+<text x="740" y="658" text-anchor="middle" class="sub">覆盖、追溯、语义与结构</text>
+<path d="M865 641 H895" class="line"/>
+<rect x="895" y="610" width="250" height="62" rx="10" class="main"/>
+<text x="1020" y="636" text-anchor="middle" class="title">Excel 核验与交付</text>
+<text x="1020" y="658" text-anchor="middle" class="sub">交付结果与未决事项</text>
+
+<path d="M740 610 V490 H950 V456" class="feedback"/>
+<text x="780" y="480" class="small" fill="#2563eb">发现风险 / 冲突 / 覆盖缺口：重新评估</text>
+</svg>
