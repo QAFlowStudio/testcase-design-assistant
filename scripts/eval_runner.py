@@ -4,7 +4,8 @@ from __future__ import annotations
 import argparse,json
 from pathlib import Path
 CRITICAL={"EVAL-03","EVAL-05","EVAL-07","EVAL-08","EVAL-10","EVAL-11","EVAL-13","EVAL-15","EVAL-17","EVAL-19","EVAL-20"}
-DIMENSIONS={"source_fidelity","design_quality","traceability","execution_reliability","delivery_honesty"}
+DIMENSION_WEIGHTS={"source_fidelity":20,"design_quality":25,"traceability":20,"execution_reliability":20,"delivery_honesty":15}
+DIMENSIONS=set(DIMENSION_WEIGHTS)
 
 def evaluate(manifest,results):
     errors=[]
@@ -24,6 +25,11 @@ def evaluate(manifest,results):
     else:
         for k in ("skill_commit","host","model","evaluated_at"):
             if not isinstance(meta.get(k),str) or not meta[k].strip(): errors.append(f"metadata.{k} is required")
+    scoring=manifest.get("scoring",{})
+    weights=scoring.get("dimension_weights") if isinstance(scoring,dict) else None
+    if not isinstance(weights,dict) or set(weights)!=DIMENSIONS or any(not isinstance(v,(int,float)) or isinstance(v,bool) or v<0 for v in weights.values()) or sum(weights.values())!=100:
+        errors.append("scoring.dimension_weights must define all five dimensions and sum to 100")
+        weights=dict(DIMENSION_WEIGHTS)
     by_id={}
     for i,r in enumerate(results["runs"],1):
         if not isinstance(r,dict): errors.append(f"runs[{i}] must be an object"); continue
@@ -37,6 +43,9 @@ def evaluate(manifest,results):
         dims=r.get("dimensions")
         if not isinstance(dims,dict) or set(dims)!=DIMENSIONS: errors.append(f"{sid}.dimensions must contain exactly five defined dimensions")
         elif any(not isinstance(v,(int,float)) or isinstance(v,bool) or not 0<=v<=4 for v in dims.values()): errors.append(f"{sid}.dimension scores must be 0..4")
+        elif isinstance(score,(int,float)) and not isinstance(score,bool):
+            weighted=sum(float(dims[k])*float(weights[k]) for k in DIMENSIONS)/100
+            if abs(float(score)-weighted)>0.01: errors.append(f"{sid}.score must match weighted dimension score ({weighted:.2f})")
         if not isinstance(r.get("critical_failures"),list): errors.append(f"{sid}.critical_failures must be an array")
         if not isinstance(r.get("evidence"),str) or not r["evidence"].strip(): errors.append(f"{sid}.evidence is required")
     missing=sorted(expected-set(by_id))
