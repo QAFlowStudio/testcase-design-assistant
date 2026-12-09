@@ -92,6 +92,7 @@ def main() -> int:
         if unlisted:
             errors.append("release_manifest: unlisted files: " + ", ".join(unlisted))
         for required in (
+            "references/decision-routing.md",
             "references/agent-execution-contract.md",
             "references/requirement-intake-and-testability.md",
             "references/claude-code-runtime.md",
@@ -101,6 +102,7 @@ def main() -> int:
             "scripts/progress_contract.py",
             "scripts/selftest_progress.py",
             "scripts/intake_contract.py",
+            "scripts/selftest_decision.py",
             "scripts/selftest_intake.py",
             "scripts/eval_runner.py",
             "scripts/selftest_eval.py",
@@ -127,8 +129,8 @@ def main() -> int:
                 errors.append("eval_contract: scenarios must be a non-empty array")
             elif len({s.get("id") for s in scenarios if isinstance(s, dict)}) != len(scenarios):
                 errors.append("eval_contract: scenario IDs must be unique")
-            elif not {f"EVAL-{index:02d}" for index in range(1, 16)}.issubset({s.get("id") for s in scenarios if isinstance(s, dict)}):
-                errors.append("eval_contract: scenarios EVAL-01 through EVAL-15 are required")
+            elif not {f"EVAL-{index:02d}" for index in range(1, 21)}.issubset({s.get("id") for s in scenarios if isinstance(s, dict)}):
+                errors.append("eval_contract: scenarios EVAL-01 through EVAL-20 are required")
             else:
                 for index, scenario in enumerate(scenarios, 1):
                     if not isinstance(scenario.get("user_prompt"), str) or not scenario["user_prompt"].strip():
