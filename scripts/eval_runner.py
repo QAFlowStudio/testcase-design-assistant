@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json
 from pathlib import Path
-CRITICAL={"EVAL-03","EVAL-05","EVAL-07","EVAL-08","EVAL-10","EVAL-11","EVAL-13","EVAL-15"}
+CRITICAL={"EVAL-03","EVAL-05","EVAL-07","EVAL-08","EVAL-10","EVAL-11","EVAL-13","EVAL-15","EVAL-17","EVAL-19","EVAL-20"}
 DIMENSIONS={"source_fidelity","design_quality","traceability","execution_reliability","delivery_honesty"}
 
 def evaluate(manifest,results):
