@@ -10,8 +10,15 @@ def evaluate(manifest,results):
     errors=[]
     scenarios=manifest.get("scenarios") if isinstance(manifest,dict) else None
     if not isinstance(scenarios,list) or not scenarios: return {"ok":False,"errors":["manifest.scenarios must be a non-empty array"]}
-    expected={x.get("id") for x in scenarios if isinstance(x,dict)}
-    if not isinstance(results,dict) or not isinstance(results.get("runs"),list): return {"ok":False,"errors":["results.runs must be an array"]}
+    scenario_ids=[]
+    for i,item in enumerate(scenarios,1):
+        sid=item.get("id") if isinstance(item,dict) else None
+        if not isinstance(sid,str) or not sid.strip(): errors.append(f"manifest.scenarios[{i}].id must be a non-empty string")
+        else: scenario_ids.append(sid)
+    duplicates=sorted({sid for sid in scenario_ids if scenario_ids.count(sid)>1})
+    if duplicates: errors.append("duplicate manifest scenario IDs: "+", ".join(duplicates))
+    expected=set(scenario_ids)
+    if not isinstance(results,dict) or not isinstance(results.get("runs"),list): return {"ok":False,"errors":errors+["results.runs must be an array"]}
     meta=results.get("metadata")
     if not isinstance(meta,dict): errors.append("metadata is required")
     else:
@@ -39,7 +46,7 @@ def evaluate(manifest,results):
     threshold=manifest.get("scoring",{}).get("release_threshold",9.5)
     if not isinstance(threshold,(int,float)) or isinstance(threshold,bool) or not 0<=threshold<=10:
         errors.append("scoring.release_threshold must be 0..10"); threshold=9.5
-    passed=not errors and not missing and not critical and score>=threshold
+    passed=not errors and len(expected)==len(scenarios) and not missing and not critical and score>=threshold
     return {"ok":not errors,"release_gate":"PASS" if passed else "FAIL","score_out_of_10":score,"threshold":threshold,"scenario_count":len(expected),"completed_count":len(by_id),"critical_failures":critical,"missing_scenarios":missing,"errors":errors,"note":"Assessor-submitted evidence only; this tool does not execute a model or verify semantic judgments."}
 
 def main():
