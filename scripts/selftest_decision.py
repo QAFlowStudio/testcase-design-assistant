@@ -11,6 +11,7 @@ def sample():
         "execution_plan":{"requirement_perception":"compact","business_testability":"required","req_tmp_analysis":"compact","functional_cases":"required","e2e_cases":"conditional","risk_analysis":"skipped","coverage_check":"required","semantic_review":"standard"},
         "constraints":{"preserve_traceability":True,"allow_assumption":False,"partial_blocking":True},
         "escalation_triggers":["source_conflict","high_risk_behavior_found"],
+        "history":[],
         "usage":{"input_tokens":None,"output_tokens":None,"tool_calls":None,"elapsed_seconds":None,"rework_rounds":None}
     }
 
@@ -43,6 +44,18 @@ class RoutingTests(unittest.TestCase):
     def test_risk_overlay_requires_deep_risk_review(self):
         r=sample(); r["route"]["risk_overlay"]="risk_enhanced"
         self.assertTrue(any("risk_analysis" in x for x in validate_routing(r)))
+    def test_missing_history_is_rejected(self):
+        r=sample(); r.pop("history",None)
+        self.assertTrue(any("history is required" in x for x in validate_routing(r)))
+    def test_deep_mode_requires_deep_analysis_stages(self):
+        r=sample(); r["route"]["base_mode"]="deep"
+        r["execution_plan"]["semantic_review"]="deep"
+        self.assertTrue(any("requirement_perception=required" in x for x in validate_routing(r)))
+        self.assertTrue(any("req_tmp_analysis=required" in x for x in validate_routing(r)))
+    def test_standard_mode_cannot_skip_analysis(self):
+        r=sample(); r["route"]["base_mode"]="standard"
+        r["execution_plan"]["requirement_perception"]="skipped"
+        self.assertTrue(any("standard mode cannot skip" in x for x in validate_routing(r)))
     def test_routing_history_shape(self):
         r=sample(); r["history"]=[{"from_mode":"fast","to_mode":"deep","reason":"发现跨模块依赖","affected_scopes":["REQ-2"],"recomputed_stages":["TMP","cases","coverage"]}]
         self.assertEqual(validate_routing(r),[])
