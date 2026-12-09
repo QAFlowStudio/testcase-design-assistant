@@ -164,6 +164,7 @@ python -X utf8 -B <skill-root>/scripts/selftest_contract.py
 python -X utf8 -B <skill-root>/scripts/selftest_io.py
 python -X utf8 -B <skill-root>/scripts/selftest_progress.py
 python -X utf8 -B <skill-root>/scripts/selftest_intake.py
+python -X utf8 -B <skill-root>/scripts/selftest_decision.py
 python -X utf8 -B <skill-root>/scripts/selftest_eval.py
 python -X utf8 -B <skill-root>/scripts/validate_skill.py
 ```
