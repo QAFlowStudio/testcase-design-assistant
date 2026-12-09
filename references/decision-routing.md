@@ -94,6 +94,7 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
       "partial_blocking": true
     },
     "escalation_triggers": ["critical_rule_missing", "source_conflict"],
+    "history": [],
     "usage": {
       "input_tokens": null, "output_tokens": null, "tool_calls": null,
       "elapsed_seconds": null, "rework_rounds": null
@@ -114,7 +115,7 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 
 发现关键规则缺失/冲突、新高风险行为、新对象/角色/状态迁移/规则分支、跨模块依赖、需求基线变化，或覆盖差集显示深度不足时，必须重新评估。
 
-1. 更新同一份 intake_report.json.routing，记录前次决定及升级原因。
+1. 更新同一份 intake_report.json.routing；在 history 追加 from_mode、to_mode、reason、affected_scopes、recomputed_stages，保留原 usage 累计口径。
 2. 只升级受影响范围和必要阶段；局部风险不要求无关模块全部重做。
 3. 复用已验证的 REQ、TMP、用例和覆盖证据，只重算受影响依赖链及下游门禁。
 4. 新增 UNKNOWN/CONFLICT 继续走局部阻断；不能用 deep 模式绕过准入。
@@ -130,7 +131,7 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 
 ## 8. 兼容与迁移
 
-- routing 是 intake report 的扩展字段；旧版报告可继续通过结构校验，但新设计必须生成该字段。
+- routing 是 intake report 的扩展字段；旧版报告可继续通过结构校验，但新设计必须生成该字段，history 初始为空数组，发生升级时追加记录。
 - 既有 decision 字段继续表示 PASS / PARTIAL_PASS / BLOCKED，不得改成路由对象。
 - work/cases.json schema 与 Excel 输出契约不变；不增加用户工作簿 sheet。
 - 现有准入、可测试性、风险深化、按需读取、工作流阶段及评测门禁继续有效；本规范统一其路由，不替代业务规则。
