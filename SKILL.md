@@ -3,8 +3,8 @@ name: testcase-design-assistant
 description: "为软件需求生成 TMP、功能及端到端测试用例及单页 Excel；当用户要求测试用例设计、需求分析、用例评审、修订、补漏或压量时使用。不生成或执行自动化脚本。"
 license: "使用许可见 LICENSE.txt。"
 metadata:
-  source-version: "3.6.0"
-  codex-adaptation: "16"
+  source-version: "3.7.0"
+  codex-adaptation: "17"
 ---
 
 # 功能测试用例设计与交付
