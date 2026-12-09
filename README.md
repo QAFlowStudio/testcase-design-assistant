@@ -25,12 +25,12 @@
 
 <table>
   <tr>
-    <td width="50%">🔎 <strong>需求分析</strong><br><sub>识别业务规则、角色、流程与依赖</sub></td>
-    <td width="50%">☷ <strong>测试要点</strong><br><sub>REQ / TMP 梳理，明确验证目标</sub></td>
+    <td width="50%">🔎 <strong>需求准入与分析</strong><br><sub>核对来源、版本、范围，识别业务对象、规则与依赖</sub></td>
+    <td width="50%">☷ <strong>测试要点</strong><br><sub>先梳理 REQ / TMP，明确可判定的验证目标</sub></td>
   </tr>
   <tr>
-    <td>🧪 <strong>用例设计</strong><br><sub>功能测试、异常边界及 E2E 场景</sub></td>
-    <td>⑂ <strong>覆盖追溯</strong><br><sub>定位需求遗漏、未覆盖项和待确认项</sub></td>
+    <td>🧪 <strong>用例设计</strong><br><sub>按适用范围设计功能、异常边界及跨模块 E2E 场景</sub></td>
+    <td>⑂ <strong>覆盖追溯</strong><br><sub>核对 REQ → TMP → 用例及步骤证据，定位遗漏与待确认项</sub></td>
   </tr>
   <tr>
     <td>☑ <strong>用例维护</strong><br><sub>评审、修订、补漏、去重与压量</sub></td>
@@ -42,11 +42,11 @@
 
 | 能力 | 带来的价值 |
 |---|---|
-| **自适应设计深度** | 按需求规模、复杂度、输入质量和风险选择 fast / standard / deep，简单需求不复杂化，复杂需求不浅层化。 |
-| **局部阻断，持续推进** | 规则缺失或来源冲突时，只冻结受影响范围，不让局部问题拖停整体。 |
-| **步骤级覆盖追溯** | 不只检查需求是否关联用例，还检查实际步骤和预期结果是否承接需求。 |
-| **多层质量门禁** | 检查来源、可测试性、覆盖、语义和交付质量，避免只满足格式要求。 |
-| **动态升级，减少重复分析** | 发现新风险或依赖时，只深化受影响部分，复用已验证结果。 |
+| **自适应设计深度** | 根据规模、复杂度、输入质量和判断置信度选择 fast / standard / deep；高风险范围再独立叠加风险强化。 |
+| **局部阻断，持续推进** | 缺失或冲突只冻结直接受影响范围；仍有独立范围时继续设计，不让局部问题拖停整体。 |
+| **步骤级覆盖追溯** | 不只检查需求是否关联用例，还核对 TMP、实际步骤与预期结果是否形成有效承接。 |
+| **多层质量门禁** | 脚本校验结构、字段和追溯；Agent 结合原文核对业务语义、E2E 分类及覆盖有效性。 |
+| **动态升级，减少重复分析** | 发现新风险或依赖时，重新评估并局部升级，只重算受影响范围，复用已验证结果。 |
 
 ## 输出是什么
 
@@ -101,11 +101,13 @@
 | 任务 | 示例指令 |
 |---|---|
 | 新建用例 | 「根据这份需求设计功能测试用例，并输出 Excel。」 |
+| 仅梳理测试要点 | 「分析这份需求，输出 REQ / TMP，不生成用例。」 |
 | 评审用例 | 「评审现有测试用例，找出遗漏和不合理的用例。」 |
 | 需求变更 | 「根据本次需求变更，只修订受影响的测试用例。」 |
-| 检查覆盖 | 「检查需求覆盖情况，补齐遗漏并输出 Excel。」 |
+| 用例压量 | 「检查重复和可合并场景，在不损失覆盖的前提下精简用例。」 |
+| 检查覆盖 / 导出 | 「检查需求覆盖并补齐遗漏。」 / 「校验现有设计后重新导出 Excel。」 |
 
-支持 **Codex** 和 **Claude Code**。安装与宿主配置由 AI Agent 按对应运行说明处理：[Codex](references/codex-runtime.md) · [Claude Code](references/claude-code-runtime.md)。
+提供 **Codex** 和 **Claude Code** 的运行说明，共用同一套设计规则；实际文件读取、命令执行和外部工具能力取决于宿主版本、会话权限及环境。Claude Code 的安装发现与端到端行为需在目标环境验收。详见：[Codex](references/codex-runtime.md) · [Claude Code](references/claude-code-runtime.md)。
 
 ## 能力边界
 
@@ -127,18 +129,29 @@
     <td>不编造业务规则、预期结果或缺失信息</td>
   </tr>
   <tr>
-    <td>根据真实输入调整分析深度并执行质量校验</td>
+    <td>根据真实输入调整分析深度并执行结构、追溯及语义核对</td>
     <td>不把仓库自测通过等同于真实业务质量已验证</td>
+  </tr>
+  <tr>
+    <td>按用户要求生成 TMP 清单、评审记录或修订结果</td>
+    <td>不默认安排人工评审，也不把评审意见视为已自动采纳</td>
+  </tr>
+  <tr>
+    <td>默认生成本地 Excel；在具备授权和连接器时可准备在线表格写入</td>
+    <td>不绕过授权写入在线文档；仅生成 JSON / TSV 不代表已写入在线表格</td>
   </tr>
 </table>
 
 ## 了解更多
 
 - [自适应决策规则](references/decision-routing.md)：fast / standard / deep 的选择与动态升级。
-- [需求准入与可测试性](references/requirement-intake-and-testability.md)：需求来源、阻断和可测试性判断。
-- [设计规范](references/design-standard.md)：用例内容、组织和质量要求。
-- [输出格式](references/output-formats.md)：JSON 与 Excel 输出契约。
-- [Agent 行为评测](evals/README.md)：评测协议、评分维度和关键失败门禁。
+- [需求准入与可测试性](references/requirement-intake-and-testability.md)：需求来源、范围级阻断和业务可测试性判断。
+- [设计规范](references/design-standard.md)：TMP 优先、用例粒度、功能 / E2E 分类与表达要求。
+- [覆盖核对](references/coverage-checks.md)：原文范围、对象枚举及逐格覆盖证据。
+- [执行可靠性](references/agent-execution-contract.md)：检查点、任务恢复、幂等和文件安全。
+- [工作流与自动交付](references/codex-workflow.md) · [自动交付规则](references/autonomous-delivery.md)：任务阶段路由、修复边界与交付门禁。
+- [输出格式](references/output-formats.md)：JSON、Excel、模板及在线表格输出契约。
+- [Agent 行为评测](evals/README.md)：固定场景与独立判分协议；评测汇总器不自动调用模型或宿主。
 - [贡献指南](CONTRIBUTING.md) · [许可说明](LICENSE.txt)
 
 ## 许可
