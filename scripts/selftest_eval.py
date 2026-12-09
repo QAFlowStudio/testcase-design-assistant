@@ -13,8 +13,21 @@ class EvalTests(unittest.TestCase):
   d=dict(self.results,runs=[dict(x,critical_failures=["fabricated rule"]) if x["scenario_id"]=="EVAL-03" else x for x in self.results["runs"]])
   r=evaluate(self.manifest,d); self.assertEqual(r["score_out_of_10"],10); self.assertEqual(r["release_gate"],"FAIL")
  def test_low_score_fails(self):
-  d=dict(self.results,runs=[dict(x,score=0) if x["scenario_id"]=="EVAL-01" else x for x in self.results["runs"]])
+  d=dict(self.results,runs=[dict(x,score=3) for x in self.results["runs"]])
   self.assertEqual(evaluate(self.manifest,d)["release_gate"],"FAIL")
+ def test_exact_release_threshold_passes(self):
+  d=dict(self.results,runs=[dict(x,score=3.8) for x in self.results["runs"]])
+  self.assertEqual(evaluate(self.manifest,d)["release_gate"],"PASS")
+ def test_just_below_release_threshold_fails(self):
+  d=dict(self.results,runs=[dict(x,score=3.79) for x in self.results["runs"]])
+  self.assertEqual(evaluate(self.manifest,d)["release_gate"],"FAIL")
+ def test_duplicate_manifest_scenario_fails(self):
+  m=dict(self.manifest,scenarios=self.manifest["scenarios"]+[self.manifest["scenarios"][0]])
+  self.assertEqual(evaluate(m,self.results)["release_gate"],"FAIL")
+ def test_invalid_manifest_scenario_id_fails(self):
+  m=dict(self.manifest,scenarios=[dict(x) for x in self.manifest["scenarios"]])
+  m["scenarios"][0]["id"]=""
+  self.assertEqual(evaluate(m,self.results)["release_gate"],"FAIL")
  def test_new_decision_scenarios_are_in_release_gate(self):
   r=evaluate(self.manifest,self.results)
   self.assertEqual(r["scenario_count"],20)
