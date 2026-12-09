@@ -75,7 +75,7 @@
       <td><strong>前置条件</strong></td>
       <td>用户已登录，且具备提交权限</td>
       <td>—</td>
-      <td>留空</td>
+      <td></td>
       <td>—</td>
     </tr>
     <tr>
@@ -86,7 +86,7 @@
       <td><strong>操作步骤</strong></td>
       <td>进入提交页面，填写必填信息并点击「提交」</td>
       <td>系统提示提交成功，记录状态更新为已提交</td>
-      <td></td>
+      <td>NOT RUN</td>
       <td></td>
     </tr>
   </tbody>
