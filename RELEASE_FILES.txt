@@ -14,6 +14,7 @@ examples/minimal.json
 evals/README.md
 evals/scenarios.json
 provenance/README.source.md
+assets/testcase-design-assistant-logo.svg
 references/decision-routing.md
 references/agent-execution-contract.md
 references/requirement-intake-and-testability.md
