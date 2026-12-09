@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/QAFlowStudio/testcase-design-assistant/feat/adaptive-design-decision-layer/assets/testcase-design-assistant-logo.svg" alt="Testcase Design Assistant" width="112" height="112">
+  <img src="https://raw.githubusercontent.com/QAFlowStudio/testcase-design-assistant/feat/adaptive-design-decision-layer/assets/testcase-design-assistant-logo.svg" alt="Testcase Design Assistant" width="80" height="80">
 
   <h1>Testcase Design Assistant</h1>
   <h3>From Requirements to Quality Test Cases</h3>
