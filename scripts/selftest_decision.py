@@ -34,5 +34,20 @@ class RoutingTests(unittest.TestCase):
     def test_negative_usage_rejected(self):
         r=sample(); r["usage"]["input_tokens"]=-1
         self.assertTrue(any("non-negative" in x for x in validate_routing(r)))
+    def test_high_complexity_requires_deep(self):
+        r=sample(); r["assessment"]["complexity"]="high"
+        self.assertTrue(any("high complexity requires deep" in x for x in validate_routing(r)))
+    def test_critical_conflict_blocks_fast(self):
+        r=sample(); r["assessment"]["signals"]=["source_conflict"]
+        self.assertTrue(any("prohibited by unresolved" in x for x in validate_routing(r)))
+    def test_risk_overlay_requires_deep_risk_review(self):
+        r=sample(); r["route"]["risk_overlay"]="risk_enhanced"
+        self.assertTrue(any("risk_analysis" in x for x in validate_routing(r)))
+    def test_routing_history_shape(self):
+        r=sample(); r["history"]=[{"from_mode":"fast","to_mode":"deep","reason":"发现跨模块依赖","affected_scopes":["REQ-2"],"recomputed_stages":["TMP","cases","coverage"]}]
+        self.assertEqual(validate_routing(r),[])
+    def test_malformed_routing_history_rejected(self):
+        r=sample(); r["history"]=[{"from_mode":"fast"}]
+        self.assertTrue(validate_routing(r))
 
 if __name__=="__main__": unittest.main(verbosity=2)
