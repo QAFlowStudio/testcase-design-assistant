@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Regression tests for adaptive routing embedded in intake_report.json."""
+import unittest
+from intake_contract import validate_routing
+
+def sample():
+    return {
+        "contract_version":1,"task_type":"new_design",
+        "assessment":{"scope":"small","complexity":"low","input_quality":"high","risk":"low","confidence":"high","signals":["single module"]},
+        "route":{"base_mode":"fast","risk_overlay":"none","rationale":["clear low-risk scope"]},
+        "execution_plan":{"requirement_perception":"compact","business_testability":"required","req_tmp_analysis":"compact","functional_cases":"required","e2e_cases":"conditional","risk_analysis":"skipped","coverage_check":"required","semantic_review":"standard"},
+        "constraints":{"preserve_traceability":True,"allow_assumption":False,"partial_blocking":True},
+        "escalation_triggers":["source_conflict","high_risk_behavior_found"],
+        "usage":{"input_tokens":None,"output_tokens":None,"tool_calls":None,"elapsed_seconds":None,"rework_rounds":None}
+    }
+
+class RoutingTests(unittest.TestCase):
+    def test_valid_fast_route(self): self.assertEqual(validate_routing(sample()),[])
+    def test_large_scope_alone_can_use_standard(self):
+        r=sample(); r["assessment"]["scope"]="large"; r["route"]["base_mode"]="standard"
+        self.assertEqual(validate_routing(r),[])
+    def test_fast_requires_all_safe_signals(self):
+        r=sample(); r["assessment"]["risk"]="high"; r["route"]["risk_overlay"]="risk_enhanced"
+        self.assertTrue(any("fast route" in x for x in validate_routing(r)))
+    def test_high_risk_requires_overlay(self):
+        r=sample(); r["assessment"]["risk"]="high"; r["route"]["base_mode"]="standard"
+        self.assertTrue(any("high risk requires" in x for x in validate_routing(r)))
+    def test_quality_gates_cannot_be_skipped(self):
+        r=sample(); r["execution_plan"]["coverage_check"]="skipped"
+        self.assertTrue(any("coverage_check" in x for x in validate_routing(r)))
+    def test_unknown_input_cannot_use_fast(self):
+        r=sample(); r["assessment"]["input_quality"]="unknown"
+        self.assertTrue(any("fast route" in x for x in validate_routing(r)))
+    def test_negative_usage_rejected(self):
+        r=sample(); r["usage"]["input_tokens"]=-1
+        self.assertTrue(any("non-negative" in x for x in validate_routing(r)))
+
+if __name__=="__main__": unittest.main(verbosity=2)
