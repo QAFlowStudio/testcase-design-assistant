@@ -46,7 +46,7 @@ Excel 和在线表格行数据仅输出一个 `测试用例` sheet。需求、TM
 
 ## 按需读取
 
-- 决策层在同一次准入/感知中评估需求规模、业务复杂度、输入质量和业务风险，选择 fast / standard / deep，并可叠加风险强化；不得为决策重复执行一轮完整需求分析。新设计将路由计划写入 intake_report.json 的 routing 字段。
+- 决策层在同一次准入/感知中评估需求规模、业务复杂度、输入质量和业务风险，按路由矩阵选择 fast / standard / deep，并可叠加风险强化；高复杂度必须 deep，关键冲突/缺规则/复杂跨模块依赖不得 fast。新设计将执行计划写入 intake_report.json.routing；执行中升级须追加 history 并局部重算，不得为决策重复执行一轮完整需求分析。
 - 完整新设计：先读 [自适应需求分析与测试设计决策层](references/decision-routing.md)，再读 [需求准入、需求感知与业务可测试性](references/requirement-intake-and-testability.md)、[设计规范](references/design-standard.md)、[工作流程](references/codex-workflow.md) 与 [Agent 执行可靠性契约](references/agent-execution-contract.md)，先完成准入与可测试性判断，再进入需求/TMP 分析；每个阶段再读对应角色。
 - 新设计、修订、压量和长任务恢复：按 [Agent 执行可靠性契约](references/agent-execution-contract.md) 维护检查点、UNKNOWN/CONFLICT、幂等更新和最终交付门；不得只凭进度标记跳过实际文件校验。
 - 新设计、补漏及覆盖分析：读 [原文范围与覆盖核对](references/coverage-checks.md)。先声明原文的对象与检查项，再逐格关联实际用例步骤，避免仅某类对象有用例却因 TMP 关联完整而误判无遗漏。
