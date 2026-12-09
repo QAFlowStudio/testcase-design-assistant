@@ -68,20 +68,26 @@
   </thead>
   <tbody>
     <tr>
-      <td rowspan="2">TC-001</td>
-      <td rowspan="2">示例：正常提交</td>
-      <td rowspan="2">P1</td>
-      <td rowspan="2">功能</td>
+      <td>TC-001</td>
+      <td>示例：正常提交</td>
+      <td>P1</td>
+      <td>功能</td>
       <td><strong>前置条件</strong></td>
       <td>用户已登录，且具备提交权限</td>
       <td>—</td>
-      <td rowspan="2">留空</td>
-      <td rowspan="2">—</td>
+      <td>留空</td>
+      <td>—</td>
     </tr>
     <tr>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
       <td><strong>操作步骤</strong></td>
       <td>进入提交页面，填写必填信息并点击「提交」</td>
       <td>系统提示提交成功，记录状态更新为已提交</td>
+      <td></td>
+      <td></td>
     </tr>
   </tbody>
 </table>
