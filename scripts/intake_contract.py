@@ -49,9 +49,21 @@ def validate_routing(routing):
         for key in keys-{"semantic_review"}:
             if plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
         if plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
-        for key in ("business_testability","functional_cases","coverage_check"):
-            if plan.get(key)!="required": errors.append(f"routing.execution_plan.{key} must remain required")
-        if plan.get("requirement_perception")=="skipped" or plan.get("req_tmp_analysis")=="skipped": errors.append("requirement perception and REQ/TMP analysis cannot be skipped")
+        task=routing.get("task_type")
+        if task in {"new_design","revision"}:
+            for key in ("business_testability","functional_cases","coverage_check"):
+                if plan.get(key)!="required": errors.append(f"routing.execution_plan.{key} must remain required for {task}")
+            if plan.get("requirement_perception")=="skipped" or plan.get("req_tmp_analysis")=="skipped": errors.append("requirement perception and REQ/TMP analysis cannot be skipped for design tasks")
+        elif task=="tmp_only":
+            for key in ("business_testability","coverage_check"):
+                if plan.get(key)!="required": errors.append(f"routing.execution_plan.{key} must remain required for tmp_only")
+            if plan.get("functional_cases")!="skipped": errors.append("tmp_only must skip functional case generation")
+        elif task in {"review","compression"}:
+            if plan.get("coverage_check")!="required": errors.append(f"routing.execution_plan.coverage_check must remain required for {task}")
+            if task=="review" and plan.get("functional_cases")!="skipped": errors.append("review must not generate functional cases")
+        elif task=="export_only":
+            for key in ("business_testability","functional_cases"):
+                if plan.get(key) not in {"skipped","conditional"}: errors.append(f"export_only must not rerun {key}")
     expected={"preserve_traceability":True,"allow_assumption":False,"partial_blocking":True}
     constraints=routing.get("constraints")
     if not isinstance(constraints,dict) or any(constraints.get(k)!=v for k,v in expected.items()): errors.append("routing.constraints must preserve traceability, prohibit assumptions and enable partial blocking")
