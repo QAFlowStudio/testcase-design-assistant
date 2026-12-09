@@ -40,7 +40,12 @@ def validate_routing(routing):
         if isinstance(assessment,dict):
             safe={"scope":"small","complexity":"low","input_quality":"high","risk":"low","confidence":"high"}
             if route.get("base_mode")=="fast" and any(assessment.get(k)!=v for k,v in safe.items()): errors.append("fast route requires small scope, low complexity/risk, high input quality and confidence")
+            signals=set(assessment.get("signals",[])) if isinstance(assessment.get("signals"),list) else set()
+            fast_blockers={"critical_rule_missing","source_conflict","unresolved_conflict","complex_cross_module_dependency"}
+            if route.get("base_mode")=="fast" and signals & fast_blockers: errors.append("fast route is prohibited by unresolved critical or cross-module signals")
+            if assessment.get("complexity")=="high" and route.get("base_mode")!="deep": errors.append("high complexity requires deep mode")
             if assessment.get("risk")=="high" and route.get("risk_overlay")!="risk_enhanced": errors.append("high risk requires risk_enhanced overlay")
+            if "high_risk_behavior_found" in signals and route.get("risk_overlay")!="risk_enhanced": errors.append("high-risk behavior signal requires risk_enhanced overlay")
     plan=routing.get("execution_plan")
     keys={"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis","coverage_check","semantic_review"}
     if not isinstance(plan,dict): errors.append("routing.execution_plan must be an object")
@@ -49,6 +54,11 @@ def validate_routing(routing):
         for key in keys-{"semantic_review"}:
             if plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
         if plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
+        if isinstance(route,dict) and route.get("base_mode")=="deep" and plan.get("semantic_review")!="deep": errors.append("deep mode requires deep semantic review")
+        if isinstance(route,dict) and route.get("risk_overlay")=="risk_enhanced":
+            if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
+            if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review")
+        if isinstance(assessment,dict) and assessment.get("risk")=="high" and plan.get("risk_analysis")!="required": errors.append("high risk requires risk_analysis")
         task=routing.get("task_type")
         if task in {"new_design","revision"}:
             for key in ("business_testability","functional_cases","coverage_check"):
@@ -69,6 +79,15 @@ def validate_routing(routing):
     if not isinstance(constraints,dict) or any(constraints.get(k)!=v for k,v in expected.items()): errors.append("routing.constraints must preserve traceability, prohibit assumptions and enable partial blocking")
     triggers=routing.get("escalation_triggers")
     if not isinstance(triggers,list) or not triggers or any(not isinstance(x,str) or not x.strip() for x in triggers): errors.append("routing.escalation_triggers must be a non-empty array of strings")
+    history=routing.get("history",[])
+    if not isinstance(history,list): errors.append("routing.history must be an array")
+    else:
+        for i,item in enumerate(history,1):
+            if not isinstance(item,dict): errors.append(f"routing.history[{i}] must be an object"); continue
+            for key in ("from_mode","to_mode","reason"):
+                if not isinstance(item.get(key),str) or not item[key].strip(): errors.append(f"routing.history[{i}].{key} is required")
+            for key in ("affected_scopes","recomputed_stages"):
+                if not isinstance(item.get(key),list) or any(not isinstance(x,str) or not x.strip() for x in item.get(key,[])): errors.append(f"routing.history[{i}].{key} must be an array of strings")
     usage=routing.get("usage")
     if not isinstance(usage,dict): errors.append("routing.usage must be an object")
     else:
