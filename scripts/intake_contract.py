@@ -23,24 +23,24 @@ def validate_routing(routing):
     errors=[]
     if not isinstance(routing,dict): return ["routing must be an object"]
     if routing.get("contract_version")!=1 or isinstance(routing.get("contract_version"),bool): errors.append("routing.contract_version must be integer 1")
-    if routing.get("task_type") not in ROUTING_TASKS: errors.append("routing.task_type is invalid")
+    if not isinstance(routing.get("task_type"),str) or routing.get("task_type") not in ROUTING_TASKS: errors.append("routing.task_type is invalid")
     assessment=routing.get("assessment")
     if not isinstance(assessment,dict): errors.append("routing.assessment must be an object")
     else:
         enums={"scope":{"small","medium","large","unknown"},"complexity":{"low","medium","high","unknown"},"input_quality":{"high","medium","low","unknown"},"risk":{"low","medium","high","unknown"},"confidence":{"high","medium","low"}}
         for key,allowed in enums.items():
-            if assessment.get(key) not in allowed: errors.append(f"routing.assessment.{key} is invalid")
+            if not isinstance(assessment.get(key),str) or assessment.get(key) not in allowed: errors.append(f"routing.assessment.{key} is invalid")
         if not isinstance(assessment.get("signals"),list) or any(not isinstance(x,str) for x in assessment.get("signals",[])): errors.append("routing.assessment.signals must be an array of strings")
     route=routing.get("route")
     if not isinstance(route,dict): errors.append("routing.route must be an object")
     else:
-        if route.get("base_mode") not in ROUTING_MODES: errors.append("routing.route.base_mode is invalid")
-        if route.get("risk_overlay") not in {"none","risk_enhanced"}: errors.append("routing.route.risk_overlay is invalid")
+        if not isinstance(route.get("base_mode"),str) or route.get("base_mode") not in ROUTING_MODES: errors.append("routing.route.base_mode is invalid")
+        if not isinstance(route.get("risk_overlay"),str) or route.get("risk_overlay") not in {"none","risk_enhanced"}: errors.append("routing.route.risk_overlay is invalid")
         if not isinstance(route.get("rationale"),list) or not route.get("rationale") or any(not isinstance(x,str) or not x.strip() for x in route.get("rationale",[])): errors.append("routing.route.rationale must be a non-empty array of strings")
         if isinstance(assessment,dict):
             safe={"scope":"small","complexity":"low","input_quality":"high","risk":"low","confidence":"high"}
             if route.get("base_mode")=="fast" and any(assessment.get(k)!=v for k,v in safe.items()): errors.append("fast route requires small scope, low complexity/risk, high input quality and confidence")
-            signals=set(assessment.get("signals",[])) if isinstance(assessment.get("signals"),list) else set()
+            signals={x for x in assessment.get("signals",[]) if isinstance(x,str)} if isinstance(assessment.get("signals"),list) else set()
             fast_blockers={"critical_rule_missing","source_conflict","unresolved_conflict","complex_cross_module_dependency"}
             if route.get("base_mode")=="fast" and signals & fast_blockers: errors.append("fast route is prohibited by unresolved critical or cross-module signals")
             if assessment.get("complexity")=="high" and route.get("base_mode")!="deep": errors.append("high complexity requires deep mode")
@@ -52,14 +52,14 @@ def validate_routing(routing):
     else:
         if set(plan)!=keys: errors.append("routing.execution_plan must contain exactly the defined stages")
         for key in keys-{"semantic_review"}:
-            if plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
-        if plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
+            if not isinstance(plan.get(key),str) or plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
+        if not isinstance(plan.get("semantic_review"),str) or plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
         if isinstance(route,dict) and route.get("base_mode")=="deep" and plan.get("semantic_review")!="deep": errors.append("deep mode requires deep semantic review")
         if isinstance(route,dict) and route.get("risk_overlay")=="risk_enhanced":
             if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
             if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review")
         if isinstance(assessment,dict) and assessment.get("risk")=="high" and plan.get("risk_analysis")!="required": errors.append("high risk requires risk_analysis")
-        task=routing.get("task_type")
+        task=routing.get("task_type") if isinstance(routing.get("task_type"),str) else None
         if task in {"new_design","revision"}:
             for key in ("business_testability","functional_cases","coverage_check"):
                 if plan.get(key)!="required": errors.append(f"routing.execution_plan.{key} must remain required for {task}")
