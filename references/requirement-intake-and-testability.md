@@ -1,6 +1,6 @@
 # 需求准入、需求感知与业务可测试性
 
-本文件定义新设计任务进入测试点分析前的质量控制规则。三个能力由当前主代理按顺序执行，不要求创建三个独立 Agent，也不替代后续的需求/TMP 分析。
+本文件定义新设计任务进入测试点分析前的质量控制规则。准入、感知与可测试性由当前主代理完成，不要求创建独立 Agent。规模、复杂度、输入质量和风险的统一路由见 [自适应决策层](decision-routing.md)：决策评估应与本阶段同轮完成，不得重复完整分析。
 
 ## 1. 目标与边界
 
@@ -90,6 +90,7 @@
 {
   "contract_version": 1,
   "decision": "PARTIAL_PASS",
+  "routing": {"contract_version": 1, "task_type": "new_design", "assessment": {"scope": "small", "complexity": "low", "input_quality": "high", "risk": "low", "confidence": "high", "signals": []}, "route": {"base_mode": "fast", "risk_overlay": "none", "rationale": ["范围小且规则明确"]}, "execution_plan": {"requirement_perception": "compact", "business_testability": "required", "req_tmp_analysis": "compact", "functional_cases": "required", "e2e_cases": "conditional", "risk_analysis": "skipped", "coverage_check": "required", "semantic_review": "standard"}, "constraints": {"preserve_traceability": true, "allow_assumption": false, "partial_blocking": true}, "escalation_triggers": ["critical_rule_missing", "source_conflict", "cross_module_dependency_found", "high_risk_behavior_found"], "history": [], "usage": {"input_tokens": null, "output_tokens": null, "tool_calls": null, "elapsed_seconds": null, "rework_rounds": null}},
   "sources": [],
   "source_check": {"status": "PASS", "unreadable_sections": []},
   "baseline": {"version": "需求版本或 UNKNOWN", "scope": [], "excluded_scope": []},
@@ -127,7 +128,7 @@
 }
 ```
 
-该报告是准入与判断记录，不是第二份需求正文；避免复制大段原文。每条结论应能回溯来源位置。若某维度不适用，记录 `NOT_APPLICABLE` 及简短理由，不得将其误判为缺失。完成后运行 `python -X utf8 -B <skill-root>/scripts/intake_contract.py --input work/intake_report.json --cases work/cases.json`；非零退出时不得将准入阶段标记为完成。校验器检查状态枚举、必需数组、独立可推进范围、来源/需求 ID、被阻断 REQ 不得被 TMP 继续引用等机器可判定约束。
+该报告是准入与判断记录，不是第二份需求正文；避免复制大段原文。新设计必须包含符合 decision-routing.md 契约的 routing；既有报告可在迁移期间暂不包含该字段。每条结论应能回溯来源位置。若某维度不适用，记录 `NOT_APPLICABLE` 及简短理由，不得将其误判为缺失。完成后运行 `python -X utf8 -B <skill-root>/scripts/intake_contract.py --input work/intake_report.json --cases work/cases.json --require-routing`；非零退出时不得将准入阶段标记为完成。校验器检查状态枚举、必需数组、独立可推进范围、来源/需求 ID、被阻断 REQ 不得被 TMP 继续引用等机器可判定约束。
 
 ## 6. 与后续阶段的交接
 
