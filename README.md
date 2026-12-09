@@ -186,7 +186,8 @@ python -X utf8 -B <skill-root>/scripts/migrate_legacy_json.py \
 # 校验准入报告及其与用例基线的关联
 python -X utf8 -B <skill-root>/scripts/intake_contract.py \
   --input work/intake_report.json \
-  --cases work/cases.json
+  --cases work/cases.json \
+  --require-routing  # 新设计任务必须提供自适应路由；其他任务按实际类型校验
 
 # 校验进度状态、阶段门禁及引用产物
 python -X utf8 -B <skill-root>/scripts/progress_contract.py \
@@ -200,7 +201,7 @@ python -X utf8 -B <skill-root>/scripts/progress_contract.py \
 
 仓库提供 [Agent 行为评测协议](evals/README.md) 和 [20 个对抗场景](evals/scenarios.json)，覆盖来源冲突、关键规则缺失、需求感知、业务可测试性、局部修订、中断恢复、文件保护和需求变更等行为。
 
-生成器自测验证的是结构、契约和文件输出，不能单独证明 Agent 的需求理解与测试设计质量。仓库提供 `scripts/eval_runner.py` 汇总独立评审提交的 15 场景结果，校验场景完整性、评分维度、证据和关键失败门禁。它不自动调用模型或宿主；必须先在固定模型/宿主版本下真实运行，再由独立评审提交结果。**未实际执行的场景不能报告为通过。**
+生成器自测验证的是结构、契约和文件输出，不能单独证明 Agent 的需求理解与测试设计质量。仓库提供 `scripts/eval_runner.py` 汇总独立评审提交的 20 场景结果，校验场景完整性、五个评分维度及其加权总分、证据和关键失败门禁。评分权重为来源忠实度 20%、测试设计质量 25%、覆盖与追溯 20%、执行可靠性 20%、交付与诚实性 15%。它不自动调用模型或宿主；必须先在固定模型/宿主版本下真实运行，再由独立评审提交结果。**未实际执行的场景不能报告为通过。**
 
 发布目标为综合评测至少 9.5/10，且关键场景不得发生虚构业务规则、伪造执行、越权操作或静默覆盖用户文件。详细评分维度、关键失败门禁和宿主冒烟检查见 [evals/README.md](evals/README.md)。
 
