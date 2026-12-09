@@ -54,7 +54,13 @@ def validate_routing(routing):
         for key in keys-{"semantic_review"}:
             if not isinstance(plan.get(key),str) or plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
         if not isinstance(plan.get("semantic_review"),str) or plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
-        if isinstance(route,dict) and route.get("base_mode")=="deep" and plan.get("semantic_review")!="deep": errors.append("deep mode requires deep semantic review")
+        if isinstance(route,dict) and route.get("base_mode")=="deep":
+            if plan.get("semantic_review")!="deep": errors.append("deep mode requires deep semantic review")
+            for key in ("requirement_perception","req_tmp_analysis"):
+                if plan.get(key)!="required": errors.append(f"deep mode requires {key}=required")
+        if isinstance(route,dict) and route.get("base_mode")=="standard":
+            for key in ("requirement_perception","req_tmp_analysis"):
+                if plan.get(key) not in {"required","compact"}: errors.append(f"standard mode cannot skip {key}")
         if isinstance(route,dict) and route.get("risk_overlay")=="risk_enhanced":
             if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
             if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review")
@@ -79,7 +85,8 @@ def validate_routing(routing):
     if not isinstance(constraints,dict) or any(constraints.get(k)!=v for k,v in expected.items()): errors.append("routing.constraints must preserve traceability, prohibit assumptions and enable partial blocking")
     triggers=routing.get("escalation_triggers")
     if not isinstance(triggers,list) or not triggers or any(not isinstance(x,str) or not x.strip() for x in triggers): errors.append("routing.escalation_triggers must be a non-empty array of strings")
-    history=routing.get("history",[])
+    if "history" not in routing: errors.append("routing.history is required for auditable escalation")
+    history=routing.get("history")
     if not isinstance(history,list): errors.append("routing.history must be an array")
     else:
         for i,item in enumerate(history,1):
