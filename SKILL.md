@@ -9,7 +9,7 @@ metadata:
 
 # 功能测试用例设计与交付
 
-基于需求文档设计可执行的测试用例，并按原模板生成 Excel。当前宿主主代理负责协调需求分析、用例设计和交付。默认流程为：需求准入 → 需求感知与业务可测试性判断 → 需求分析/TMP 测试要点 → 功能与端到端用例 → 去重归并与校对 → 按原模板交付本地 `.xlsx`。设计完成后直接交付，不进入产品、研发、QA 评审或评审后修订流程；用户明确要求评审、复评或按意见修订时，才启用对应分支。
+基于需求文档设计可执行的测试用例，并按原模板生成 Excel。当前宿主主代理负责协调需求分析、用例设计和交付。默认流程为：需求准入与需求感知（同步完成决策评估）→ 决策路由 → 按选定深度完成需求分析/TMP → 功能与端到端用例 → 覆盖与语义校验 → 按原模板交付本地 `.xlsx`。快速模式不得跳过可测试性、追溯、覆盖和语义质量底线。设计完成后直接交付，不进入产品、研发、QA 评审或评审后修订流程；用户明确要求评审、复评或按意见修订时，才启用对应分支。
 
 Excel 和在线表格行数据仅输出一个 `测试用例` sheet。需求、TMP、疑点、追溯、差集及真实评审/修订记录留在任务 `work/` 数据中参与设计和校验，不追加辅助 sheet；重要未决事项在最终回复中简要说明。
 
@@ -46,7 +46,8 @@ Excel 和在线表格行数据仅输出一个 `测试用例` sheet。需求、TM
 
 ## 按需读取
 
-- 完整新设计：先读 [需求准入、需求感知与业务可测试性](references/requirement-intake-and-testability.md)、[设计规范](references/design-standard.md)、[工作流程](references/codex-workflow.md) 与 [Agent 执行可靠性契约](references/agent-execution-contract.md)，先完成准入与可测试性判断，再进入需求/TMP 分析；每个阶段再读对应角色。
+- 决策层在同一次准入/感知中评估需求规模、业务复杂度、输入质量和业务风险，选择 fast / standard / deep，并可叠加风险强化；不得为决策重复执行一轮完整需求分析。新设计将路由计划写入 intake_report.json 的 routing 字段。
+- 完整新设计：先读 [自适应需求分析与测试设计决策层](references/decision-routing.md)，再读 [需求准入、需求感知与业务可测试性](references/requirement-intake-and-testability.md)、[设计规范](references/design-standard.md)、[工作流程](references/codex-workflow.md) 与 [Agent 执行可靠性契约](references/agent-execution-contract.md)，先完成准入与可测试性判断，再进入需求/TMP 分析；每个阶段再读对应角色。
 - 新设计、修订、压量和长任务恢复：按 [Agent 执行可靠性契约](references/agent-execution-contract.md) 维护检查点、UNKNOWN/CONFLICT、幂等更新和最终交付门；不得只凭进度标记跳过实际文件校验。
 - 新设计、补漏及覆盖分析：读 [原文范围与覆盖核对](references/coverage-checks.md)。先声明原文的对象与检查项，再逐格关联实际用例步骤，避免仅某类对象有用例却因 TMP 关联完整而误判无遗漏。
 - 字段、TMP、数量、追溯或覆盖问题：读 [字段规范](references/field-spec.md)。TMP 为关联验证目标，一个 TMP 可按独立数据、边界或入口派生多条用例；单条正向用例只覆盖一个可独立执行的正向测试点，不将 TMP 数量等同于用例数量。
