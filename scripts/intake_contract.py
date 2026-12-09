@@ -7,6 +7,9 @@ from pathlib import Path
 DECISIONS={"PASS","PARTIAL_PASS","BLOCKED"}
 TESTABILITY={"TESTABLE","PARTIALLY_TESTABLE","NOT_TESTABLE"}
 KNOWLEDGE={"KNOWN","UNKNOWN","CONFLICT","NOT_APPLICABLE"}
+ROUTING_TASKS={"new_design","revision","review","compression","tmp_only","export_only"}
+ROUTING_MODES={"fast","standard","deep"}
+ROUTING_LEVELS={"required","compact","conditional","skipped"}
 
 def _items(value,label,errors):
     if not isinstance(value,list):
@@ -15,10 +18,58 @@ def _items(value,label,errors):
         if not isinstance(item,dict): errors.append(f"{label}[{i}] must be an object")
     return [x for x in value if isinstance(x,dict)]
 
+def validate_routing(routing):
+    """Validate adaptive routing; legacy intake reports may omit this extension."""
+    errors=[]
+    if not isinstance(routing,dict): return ["routing must be an object"]
+    if routing.get("contract_version")!=1 or isinstance(routing.get("contract_version"),bool): errors.append("routing.contract_version must be integer 1")
+    if routing.get("task_type") not in ROUTING_TASKS: errors.append("routing.task_type is invalid")
+    assessment=routing.get("assessment")
+    if not isinstance(assessment,dict): errors.append("routing.assessment must be an object")
+    else:
+        enums={"scope":{"small","medium","large","unknown"},"complexity":{"low","medium","high","unknown"},"input_quality":{"high","medium","low","unknown"},"risk":{"low","medium","high","unknown"},"confidence":{"high","medium","low"}}
+        for key,allowed in enums.items():
+            if assessment.get(key) not in allowed: errors.append(f"routing.assessment.{key} is invalid")
+        if not isinstance(assessment.get("signals"),list) or any(not isinstance(x,str) for x in assessment.get("signals",[])): errors.append("routing.assessment.signals must be an array of strings")
+    route=routing.get("route")
+    if not isinstance(route,dict): errors.append("routing.route must be an object")
+    else:
+        if route.get("base_mode") not in ROUTING_MODES: errors.append("routing.route.base_mode is invalid")
+        if route.get("risk_overlay") not in {"none","risk_enhanced"}: errors.append("routing.route.risk_overlay is invalid")
+        if not isinstance(route.get("rationale"),list) or not route.get("rationale") or any(not isinstance(x,str) or not x.strip() for x in route.get("rationale",[])): errors.append("routing.route.rationale must be a non-empty array of strings")
+        if isinstance(assessment,dict):
+            safe={"scope":"small","complexity":"low","input_quality":"high","risk":"low","confidence":"high"}
+            if route.get("base_mode")=="fast" and any(assessment.get(k)!=v for k,v in safe.items()): errors.append("fast route requires small scope, low complexity/risk, high input quality and confidence")
+            if assessment.get("risk")=="high" and route.get("risk_overlay")!="risk_enhanced": errors.append("high risk requires risk_enhanced overlay")
+    plan=routing.get("execution_plan")
+    keys={"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis","coverage_check","semantic_review"}
+    if not isinstance(plan,dict): errors.append("routing.execution_plan must be an object")
+    else:
+        if set(plan)!=keys: errors.append("routing.execution_plan must contain exactly the defined stages")
+        for key in keys-{"semantic_review"}:
+            if plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
+        if plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
+        for key in ("business_testability","functional_cases","coverage_check"):
+            if plan.get(key)!="required": errors.append(f"routing.execution_plan.{key} must remain required")
+        if plan.get("requirement_perception")=="skipped" or plan.get("req_tmp_analysis")=="skipped": errors.append("requirement perception and REQ/TMP analysis cannot be skipped")
+    expected={"preserve_traceability":True,"allow_assumption":False,"partial_blocking":True}
+    constraints=routing.get("constraints")
+    if not isinstance(constraints,dict) or any(constraints.get(k)!=v for k,v in expected.items()): errors.append("routing.constraints must preserve traceability, prohibit assumptions and enable partial blocking")
+    triggers=routing.get("escalation_triggers")
+    if not isinstance(triggers,list) or not triggers or any(not isinstance(x,str) or not x.strip() for x in triggers): errors.append("routing.escalation_triggers must be a non-empty array of strings")
+    usage=routing.get("usage")
+    if not isinstance(usage,dict): errors.append("routing.usage must be an object")
+    else:
+        for key in ("input_tokens","output_tokens","tool_calls","elapsed_seconds","rework_rounds"):
+            value=usage.get(key)
+            if value is not None and (not isinstance(value,(int,float)) or isinstance(value,bool) or value<0): errors.append(f"routing.usage.{key} must be a non-negative number or null")
+    return errors
+
 def validate_intake(report,cases=None):
     errors=[]
     if not isinstance(report,dict): return ["intake report must be a JSON object"]
     if report.get("contract_version")!=1 or isinstance(report.get("contract_version"),bool): errors.append("contract_version must be integer 1")
+    if "routing" in report: errors.extend(validate_routing(report.get("routing")))
     decision=report.get("decision")
     if not isinstance(decision,str) or decision not in DECISIONS: errors.append("decision must be PASS, PARTIAL_PASS or BLOCKED")
     sources=_items(report.get("sources"),"sources",errors)
