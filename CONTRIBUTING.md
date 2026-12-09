@@ -27,14 +27,21 @@ git push -u origin improve/example-change
 
 ## 本地验证
 
-要求 Python 3.10+，生成器和自测仅依赖标准库。在仓库根目录执行：
+要求 Python 3.10+，生成器和自测仅依赖标准库。在仓库根目录执行与 CI 一致的回归检查：
 
 ```sh
 python -X utf8 -B scripts/selftest.py
 python -X utf8 -B scripts/selftest_contract.py
 python -X utf8 -B scripts/selftest_io.py
+python -X utf8 -B scripts/selftest_progress.py
+python -X utf8 -B scripts/selftest_intake.py
+python -X utf8 -B scripts/selftest_decision.py
+python -X utf8 -B scripts/selftest_eval.py
+python -X utf8 -B scripts/validate_skill.py
 python -X utf8 -B scripts/build_testcase_workbook.py --input examples/minimal.json --output outputs/example.xlsx
 ```
+
+上述检查覆盖核心生成、结构与 I/O、进度和准入契约、自适应决策、Agent 评测门禁、发布包完整性及示例导出。修改新设计准入逻辑时，还应确认 `intake_contract.py` 对新设计启用 `--require-routing`；任务级校验仍按 `task_type` 区分评审、导出等非新设计任务。
 
 部分系统使用 `python3` 或 `py -3`。若修改技能入口，可另用独立安装的 skill-creator 执行 `quick_validate.py`；它及其 PyYAML 开发依赖不属于生成器运行依赖。
 

@@ -1,70 +1,174 @@
-# testcase-design-assistant
+<div align="center">
+  <img src="https://raw.githubusercontent.com/QAFlowStudio/testcase-design-assistant/feat/adaptive-design-decision-layer/assets/testcase-design-assistant-logo.svg" alt="Testcase Design Assistant" width="80" height="80">
 
-将需求文档整理为 TMP 测试要点及功能、端到端测试用例，默认输出一个 `测试用例` sheet 的 Excel。支持已有用例修订、归并与用户要求的复评；不执行产品测试，也不生成自动化测试脚本。
+  <h1>Testcase Design Assistant</h1>
+  <h3>From Requirements to Quality Test Cases</h3>
+  <p><strong>面向 AI Agent 的智能测试设计 Skill</strong></p>
+  <p>把软件需求转化为可追溯、可审核的功能与 E2E 测试用例，并交付 Excel。</p>
 
-## 使用许可与公开协作
+  <p>
+    <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=feat%2Fadaptive-design-decision-layer" alt="CI"></a>
+    <img src="https://img.shields.io/badge/Skill-v3.7.0-2563EB" alt="Skill version 3.7.0">
+    <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
+    <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
+    <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
+  </p>
+</div>
 
-本公开协作版本已获权利人授权，由 [@QAFlowStudio](https://github.com/QAFlowStudio) 在本仓库发布和维护，并接受外部 PR。任何人可查看、下载、Fork，并为提交 PR 修改 Fork；具体范围见 [LICENSE.txt 第五节](LICENSE.txt)。现有商业使用授权要求继续有效，公开可见不等于无限制使用或再分发。
+<p align="center">
+  不只是生成用例：从<strong>需求理解 → 测试分析 → 用例设计 → 质量校验 → Excel 交付</strong>，形成完整的测试设计流程。
+</p>
 
-欢迎通过 Issue 讨论问题，或 Fork 后提交面向 `main` 的 PR，详见 [贡献指南](CONTRIBUTING.md)。外部贡献者不获得主仓库写权限，PR 由仓库所有者审核和合并；不启用自动合并。`CODEOWNERS` 用于标记审核责任人，实际合并权限由 GitHub 仓库访问权限和分支规则控制。
+---
 
-保留的 [provenance/README.source.md](provenance/README.source.md) 是历史来源归档，不代表当前输出契约。其中标题为 v3.2，而归档命令包含 v3.6；`source-version: 3.6.0` 沿用安装记录，当前 Codex 适配以 `SKILL.md` 为准。
+## 能做什么
 
-## 本地安装与使用
+<table>
+  <tr>
+    <td width="50%">🔎 <strong>需求准入与分析</strong><br><sub>核对来源、版本、范围，识别业务对象、规则与依赖</sub></td>
+    <td width="50%">☷ <strong>测试要点</strong><br><sub>先梳理 REQ / TMP，明确可判定的验证目标</sub></td>
+  </tr>
+  <tr>
+    <td>🧪 <strong>用例设计</strong><br><sub>按适用范围设计功能、异常边界及跨模块 E2E 场景</sub></td>
+    <td>⑂ <strong>覆盖追溯</strong><br><sub>核对 REQ → TMP → 用例及步骤证据，定位遗漏与待确认项</sub></td>
+  </tr>
+  <tr>
+    <td>☑ <strong>用例维护</strong><br><sub>评审、修订、补漏、去重与压量</sub></td>
+    <td>📊 <strong>Excel 交付</strong><br><sub>生成单 Sheet 测试用例，便于审核</sub></td>
+  </tr>
+</table>
 
-仅适用于已获得有效使用授权的主体。在 Codex 的技能目录中保留 `testcase-design-assistant/` 整个相对结构；常见目录为 `$CODEX_HOME/skills/`，未设置时为用户目录下的 `.codex/skills/`。任务工作目录须位于安装目录之外。用 `$testcase-design-assistant` 指定本技能，或由 Codex 根据请求自动发现；未禁用自动发现。
+## 核心特点
 
-新设计唯一必填输入是需求文档，模板选填。功能用例按一级模块连续成组，模块按需求首次来源位置排序，组内遵循章节/条目；E2E 集中置后。默认九列、前提条件一行、每步骤一行且默认 NOT RUN，仅一个“测试用例”sheet。标题≤150字符、前提整格≤100字符。内部 JSON 保存来源与追溯并执行分组校验；业务分类仍需内容自检。用户模板支持范围见 SKILL.md。
+| 能力 | 带来的价值 |
+|---|---|
+| **自适应设计深度** | 根据规模、复杂度、输入质量和判断置信度选择 fast / standard / deep；高风险范围再独立叠加风险强化。 |
+| **局部阻断，持续推进** | 缺失或冲突只冻结直接受影响范围；仍有独立范围时继续设计，不让局部问题拖停整体。 |
+| **步骤级覆盖追溯** | 不只检查需求是否关联用例，还核对 TMP、实际步骤与预期结果是否形成有效承接。 |
+| **多层质量门禁** | 脚本校验结构、字段和追溯；Agent 结合原文核对业务语义、E2E 分类及覆盖有效性。 |
+| **动态升级，减少重复分析** | 发现新风险或依赖时，重新评估并局部升级，只重算受影响范围，复用已验证结果。 |
 
-运行要求为 **Python 3.10+**，生成器与自测仅使用标准库，无需 pip 运行依赖。维护验证工具 `skill-creator/scripts/quick_validate.py` 来自单独安装的 skill-creator，并非本包脚本；其 PyYAML 是开发工具依赖，可装在独立虚拟环境中，不要为运行生成器全局安装。本地维护验证环境为 Windows / Python 3.13；GitHub Actions 已验证 Windows / Linux、Python 3.10 / 3.13 的自测与示例导出，macOS 尚未验证。
+## 工作流程
 
-最小示例 [examples/minimal.json](examples/minimal.json) 全由虚构规则构造：示例表单接收名称“演示条目”，提交后在列表显示该名称；无企业、账号、手机号或真实业务文档。它演示 schema_version 1 和 title_contract 1，并非实际产品需求。
+从需求输入到用例交付，按任务类型和需求风险动态选择执行路径，不要求每次都完整执行所有阶段。
 
-新设计还启用 coverage_contract 1：先从原文建立对象/检查项范围，再逐格关联实际用例步骤，缺格或无效证据阻断导出；待确认和不设计分别留据，矩阵只保存在内部 JSON。旧 schema-v1 无矩阵时仍可导出，但摘要显示未核验；结构校验不能证明原文提取和动作/断言语义完整。详见 [原文覆盖核对](references/coverage-checks.md)。
+<p align="center">
+  <img src="assets/workflow-overview.svg" width="85%" alt="智能测试设计工作流程">
+</p>
 
-从安装目录之外的任务目录执行，以下变量指向实际安装目录：
 
-```powershell
-# Windows PowerShell：先设置 $boardSkillRoot 为实际 skill 目录
-New-Item -ItemType Directory -Path 'work', 'outputs' -Force | Out-Null
-Copy-Item -LiteralPath (Join-Path $boardSkillRoot 'examples/minimal.json') -Destination 'work/cases.json'
-python -X utf8 -B (Join-Path $boardSkillRoot 'scripts/build_testcase_workbook.py') --input 'work/cases.json' --output 'outputs/示例.xlsx'
-# 没有 python 命令时，使用已安装的 py -3，并保留 -X utf8 -B
-```
+- **按任务路由：** 新建、需求变更、用例评审、补漏压量、仅梳理 TMP 或仅导出，按需进入对应阶段，避免无关步骤重复执行。
+- **局部阻断：** 仅暂停缺少依据或存在冲突的受影响范围；其他独立且可推进的范围继续处理，并明确标记待确认事项。
+- **动态反馈：** 执行中发现新风险、依赖或覆盖缺口时重新评估决策，只升级和重算受影响范围，复用已验证结果。
 
-```sh
-# macOS/Linux：先设置 board_skill_root 为实际 skill 目录
-mkdir -p work outputs
-cp "$board_skill_root/examples/minimal.json" work/cases.json
-python3 -X utf8 -B "$board_skill_root/scripts/build_testcase_workbook.py" --input work/cases.json --output 'outputs/示例.xlsx'
-```
+各阶段的执行规则与判断标准见[自适应决策规则](references/decision-routing.md)、[需求准入与可测试性](references/requirement-intake-and-testability.md)及[工作流与自动交付](references/codex-workflow.md)。
 
-命令应返回退出码 0 及 JSON 摘要。中文路径和带空格路径均须引用；文件使用 UTF-8，Windows 标准流使用进程级 UTF-8，勿修改全局编码。数据错误时生成器返回非零且不覆盖现有工作簿；XLSX 压缩写入失败时保留原文件。成功导出会替换指定输出，请选择任务目录中的正确路径。文件锁定或文件系统故障会报错，不构成整组交付物的事务保证。
+## 输出是什么
 
-更多入口、模板支持、迁移及错误码见 [references/codex-runtime.md](references/codex-runtime.md)，字段见 [references/output-formats.md](references/output-formats.md)。`export_feishu_rows.py` 只生成本地 JSON/TSV，**不连接飞书、不提供内置权限**；实际读写在线文档需要宿主工具及用户授权。规则检查不证明业务完整、零错误或测试已执行通过。
+默认交付 **一个 Excel 文件、一个「测试用例」Sheet**。
 
-## 维护自测与文件范围
+<table>
+  <thead>
+    <tr>
+      <th>用例编号</th>
+      <th>用例标题</th>
+      <th>优先级</th>
+      <th>用例类型</th>
+      <th>标识</th>
+      <th>用例内容</th>
+      <th>预期结果</th>
+      <th>执行结果</th>
+      <th>备注</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>TC-001</td>
+      <td>示例：正常提交</td>
+      <td>P1</td>
+      <td>功能</td>
+      <td><strong>前置条件</strong></td>
+      <td>用户已登录，且具备提交权限</td>
+      <td>—</td>
+      <td></td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td><strong>操作步骤</strong></td>
+      <td>进入提交页面，填写必填信息并点击「提交」</td>
+      <td>系统提示提交成功，记录状态更新为已提交</td>
+      <td>NOT RUN</td>
+      <td></td>
+    </tr>
+  </tbody>
+</table>
 
-在任务目录逐条执行并检查退出码；Windows 的命令前缀为 `python -X utf8 -B`，macOS/Linux 为 `python3 -X utf8 -B`：
+<sub>以上仅展示交付字段结构。需求分析、TMP、追溯、疑点和执行检查点保留在任务工作区，不额外塞进 Excel。</sub>
 
-```powershell
-python -X utf8 -B (Join-Path $boardSkillRoot 'scripts/selftest.py')
-python -X utf8 -B (Join-Path $boardSkillRoot 'scripts/selftest_contract.py')
-python -X utf8 -B (Join-Path $boardSkillRoot 'scripts/selftest_io.py')
-```
+## 怎么使用
 
-另用已安装的 skill-creator 执行 `python -X utf8 -B <skill-creator目录>/scripts/quick_validate.py <本skill目录>`。缺少 yaml 时，仅在独立开发虚拟环境中执行 `python -m pip install PyYAML==6.0.4`（本次验证版本）；这不是生成器运行前置条件。
+**不需要记命令或手动走流程。** 安装 Skill 后，把需求文档交给 AI Agent，直接描述任务即可。
 
-[RELEASE_FILES.txt](RELEASE_FILES.txt) 是公开发布的逐文件白名单，许可范围见 LICENSE.txt。发布前检查实际文件与清单一致；从本地安装目录准备发布包时，只复制清单中的普通文件到空目录。保留 LICENSE 和来源归档。`.gitignore` 排除缓存、任务输入/输出、日志与备份，但不能替代白名单和内容检查，也不能移除已经跟踪的文件。真实需求、Excel、cases.json、运行记录及本机备份不得作为公开样例。
+| 任务 | 示例指令 |
+|---|---|
+| 新建用例 | 「根据这份需求设计功能测试用例，并输出 Excel。」 |
+| 仅梳理测试要点 | 「分析这份需求，输出 REQ / TMP，不生成用例。」 |
+| 评审用例 | 「评审现有测试用例，找出遗漏和不合理的用例。」 |
+| 需求变更 | 「根据本次需求变更，只修订受影响的测试用例。」 |
+| 用例压量 | 「检查重复和可合并场景，在不损失覆盖的前提下精简用例。」 |
+| 检查覆盖 / 导出 | 「检查需求覆盖并补齐遗漏。」 / 「校验现有设计后重新导出 Excel。」 |
 
-## 通过 GitHub 维护
+提供 **Codex** 和 **Claude Code** 的运行说明，共用同一套设计规则；实际文件读取、命令执行和外部工具能力取决于宿主版本、会话权限及环境。Claude Code 的安装发现与端到端行为需在目标环境验收。详见：[Codex](references/codex-runtime.md) · [Claude Code](references/claude-code-runtime.md)。
 
-仓库地址：https://github.com/QAFlowStudio/testcase-design-assistant 。在技能目录的父目录中执行以下命令，可将仓库克隆为技能目录；已有同名目录时先备份并检查本地改动，不要直接覆盖：
+## 能力边界
 
-```sh
-git clone https://github.com/QAFlowStudio/testcase-design-assistant.git
-```
+<table>
+  <tr>
+    <th width="50%">✅ 可以完成</th>
+    <th width="50%">⛔ 不负责 / 不会擅自做</th>
+  </tr>
+  <tr>
+    <td>需求分析、测试要点梳理、功能与 E2E 用例设计</td>
+    <td>不执行真实产品测试</td>
+  </tr>
+  <tr>
+    <td>用例评审、修订、补漏、覆盖检查和 Excel 交付</td>
+    <td>不生成或执行自动化测试脚本</td>
+  </tr>
+  <tr>
+    <td>标记需求冲突、规则缺失和待确认范围</td>
+    <td>不编造业务规则、预期结果或缺失信息</td>
+  </tr>
+  <tr>
+    <td>根据真实输入调整分析深度并执行结构、追溯及语义核对</td>
+    <td>不把仓库自测通过等同于真实业务质量已验证</td>
+  </tr>
+  <tr>
+    <td>按用户要求生成 TMP 清单、评审记录或修订结果</td>
+    <td>不默认安排人工评审，也不把评审意见视为已自动采纳</td>
+  </tr>
+  <tr>
+    <td>默认生成本地 Excel；在具备授权和连接器时可准备在线表格写入</td>
+    <td>不绕过授权写入在线文档；仅生成 JSON / TSV 不代表已写入在线表格</td>
+  </tr>
+</table>
 
-后续在该仓库目录运行 `git pull --ff-only` 获取已合并更新。开发请新建分支并提交 PR，保持任务输入和输出位于仓库外部。GitHub Actions 对 PR 和 `main` 运行现有回归测试及虚构示例导出，覆盖 Windows / Linux、Python 3.10 / 3.13；验证是否通过以对应运行记录为准。
+## 了解更多
 
-`main` 的 PR 和检查要求对仓库所有者同样生效，不允许直接推送、强制推送或删除。外部贡献者通过 Fork 提交 PR，只有仓库所有者具有合并权限；本地开发步骤见 [贡献指南](CONTRIBUTING.md)。
+- [自适应决策规则](references/decision-routing.md)：fast / standard / deep 的选择与动态升级。
+- [需求准入与可测试性](references/requirement-intake-and-testability.md)：需求来源、范围级阻断和业务可测试性判断。
+- [设计规范](references/design-standard.md)：TMP 优先、用例粒度、功能 / E2E 分类与表达要求。
+- [覆盖核对](references/coverage-checks.md)：原文范围、对象枚举及逐格覆盖证据。
+- [执行可靠性](references/agent-execution-contract.md)：检查点、任务恢复、幂等和文件安全。
+- [工作流与自动交付](references/codex-workflow.md) · [自动交付规则](references/autonomous-delivery.md)：任务阶段路由、修复边界与交付门禁。
+- [输出格式](references/output-formats.md)：JSON、Excel、模板及在线表格输出契约。
+- [Agent 行为评测](evals/README.md)：固定场景与独立判分协议；评测汇总器不自动调用模型或宿主。
+- [贡献指南](CONTRIBUTING.md) · [许可说明](LICENSE.txt)
+
+## 许可
+
+本仓库按 [LICENSE.txt](LICENSE.txt) 授权。公开可见不代表可不受限制地商业使用或再分发。
