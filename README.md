@@ -1,8 +1,25 @@
-# testcase-design-assistant
+<div align="center">
+  <img src="https://raw.githubusercontent.com/QAFlowStudio/testcase-design-assistant/feat/adaptive-design-decision-layer/assets/testcase-design-assistant-logo.svg" alt="Testcase Design Assistant" width="112" height="112">
 
-**把软件需求转化为可追溯、可执行、便于审核的功能测试用例，并交付 Excel。**
+  <h1>Testcase Design Assistant</h1>
+  <h3>From Requirements to Quality Test Cases</h3>
+  <p><strong>面向 AI Agent 的智能测试设计 Skill</strong></p>
+  <p>把软件需求转化为可追溯、可审核的功能与 E2E 测试用例，并交付 Excel。</p>
 
-面向 Codex、Claude Code 等 AI Agent 的测试设计 Skill。它不只是生成用例，而是先理解需求、判断可测试性，再按业务复杂度选择合适的设计深度。
+  <p>
+    <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=feat%2Fadaptive-design-decision-layer" alt="CI"></a>
+    <img src="https://img.shields.io/badge/Skill-v3.7.0-2563EB" alt="Skill version 3.7.0">
+    <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
+    <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
+    <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
+  </p>
+</div>
+
+<p align="center">
+  不只是生成用例：从<strong>需求理解 → 测试分析 → 用例设计 → 质量校验 → Excel 交付</strong>，形成完整的测试设计流程。
+</p>
+
+---
 
 ## 能做什么
 
