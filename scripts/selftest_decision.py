@@ -50,4 +50,12 @@ class RoutingTests(unittest.TestCase):
         r=sample(); r["history"]=[{"from_mode":"fast"}]
         self.assertTrue(validate_routing(r))
 
+    def test_unhashable_enum_values_return_validation_errors(self):
+        r=sample(); r["assessment"]["scope"]=[]
+        r["assessment"]["signals"]=[{"unexpected":"object"}]
+        self.assertTrue(validate_routing(r))
+    def test_unhashable_task_type_returns_validation_error(self):
+        r=sample(); r["task_type"]=[]
+        self.assertTrue(validate_routing(r))
+
 if __name__=="__main__": unittest.main(verbosity=2)
