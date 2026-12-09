@@ -96,8 +96,9 @@ def validate_routing(routing):
             if value is not None and (not isinstance(value,(int,float)) or isinstance(value,bool) or value<0): errors.append(f"routing.usage.{key} must be a non-negative number or null")
     return errors
 
-def validate_intake(report,cases=None):
+def validate_intake(report,cases=None,require_routing=False):
     errors=[]
+    if require_routing and (not isinstance(report,dict) or "routing" not in report): errors.append("new design intake requires routing")
     if not isinstance(report,dict): return ["intake report must be a JSON object"]
     if report.get("contract_version")!=1 or isinstance(report.get("contract_version"),bool): errors.append("contract_version must be integer 1")
     if "routing" in report: errors.extend(validate_routing(report.get("routing")))
@@ -172,10 +173,10 @@ def validate_intake(report,cases=None):
     return errors
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument("--input",required=True); p.add_argument("--cases"); a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument("--input",required=True); p.add_argument("--cases"); p.add_argument("--require-routing",action="store_true",help="require adaptive routing for new-design intake reports"); a=p.parse_args()
     try:
         report=json.loads(Path(a.input).read_text(encoding="utf-8")); cases=json.loads(Path(a.cases).read_text(encoding="utf-8")) if a.cases else None
     except (OSError,UnicodeDecodeError,json.JSONDecodeError) as exc:
         print(json.dumps({"ok":False,"errors":[f"cannot_read_input: {exc}"]},ensure_ascii=False,indent=2)); return 1
-    errors=validate_intake(report,cases); print(json.dumps({"ok":not errors,"errors":errors},ensure_ascii=False,indent=2)); return 0 if not errors else 1
+    errors=validate_intake(report,cases,require_routing=a.require_routing); print(json.dumps({"ok":not errors,"errors":errors},ensure_ascii=False,indent=2)); return 0 if not errors else 1
 if __name__=="__main__": raise SystemExit(main())
