@@ -52,7 +52,9 @@
 
 从需求输入到用例交付，按任务类型和需求风险动态选择执行路径，不要求每次都完整执行所有阶段。
 
-![智能测试设计工作流程](assets/workflow-overview.svg)
+<p align="center">
+  <img src="assets/workflow-overview.svg" width="85%" alt="智能测试设计工作流程">
+</p>
 
 
 - **按任务路由：** 新建、需求变更、用例评审、补漏压量、仅梳理 TMP 或仅导出，按需进入对应阶段，避免无关步骤重复执行。
