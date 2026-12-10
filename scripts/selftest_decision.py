@@ -37,7 +37,7 @@ class RoutingTests(unittest.TestCase):
         self.assertTrue(any("non-negative" in x for x in validate_routing(r)))
     def test_high_complexity_requires_deep(self):
         r=sample(); r["assessment"]["complexity"]="high"
-        self.assertTrue(any("high complexity requires deep" in x for x in validate_routing(r)))
+        self.assertTrue(any("high complexity or explicit deep trigger requires deep mode" in x for x in validate_routing(r)))
     def test_critical_conflict_blocks_fast(self):
         r=sample(); r["assessment"]["signals"]=["source_conflict"]
         self.assertTrue(any("prohibited by unresolved" in x for x in validate_routing(r)))
