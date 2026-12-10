@@ -4,6 +4,7 @@
 .github/workflows/validate.yml
 .gitignore
 CHANGELOG.md
+CAPABILITY-ASSESSMENT.md
 CONTRIBUTING.md
 LICENSE.txt
 README.md
