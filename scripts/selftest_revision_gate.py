@@ -26,8 +26,8 @@ def data():
             ],
         },
         "cases": [
-            {"case_uid": "case-a", "用例编号": "TC-001"},
-            {"case_uid": "case-b", "用例编号": "TC-002"},
+            {"case_uid": "case-a", "用例编号": "TC-001", "_scope_ids": ["REQ-001"]},
+            {"case_uid": "case-b", "用例编号": "TC-002", "_scope_ids": ["REQ-002"]},
         ],
     }
 
@@ -89,6 +89,18 @@ class RevisionGateContractTests(unittest.TestCase):
         data["meta"].pop("revision_contract")
         with self.assertRaises(DesignValidationError):
             B.validate_source_order(data, [{"id": "TC-001"}, {"id": "TC-003"}], [])
+
+    def test_blocked_scope_case_cannot_be_exported(self):
+        d = data()
+        d["cases"][0]["_scope_ids"] = ["REQ-003"]
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
+
+    def test_missing_case_scope_is_fail_closed(self):
+        d = data()
+        d["cases"][0].pop("_scope_ids")
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
 
     def test_task_blocked_cannot_contain_cases(self):
         d = data()
