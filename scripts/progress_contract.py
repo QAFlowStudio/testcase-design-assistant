@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json,zipfile
 from pathlib import Path
-from intake_contract import validate_intake
+from intake_contract import DESIGN_TASKS, ROUTING_TASKS, validate_intake
 STAGES=("SOURCE_READY","ANALYSIS_READY","DESIGN_READY","VALIDATED","EXPORTED","DELIVERED")
 STAGE_INDEX={s:i for i,s in enumerate(STAGES)}
 GATES={"SOURCE_READY":{"source_read","requirement_perception","business_testability"},"ANALYSIS_READY":{"requirements_and_tmp"},"DESIGN_READY":{"case_design","coverage_traceability"},"VALIDATED":{"structural_validation","semantic_review"},"EXPORTED":{"export_verified"},"DELIVERED":{"delivery_confirmed"}}
@@ -16,11 +16,13 @@ def _json_artifact(base,artifacts,name,errors):
  if not path.is_file(): errors.append(f"artifact {name} must be a file: {rel}"); return None
  try: return json.loads(path.read_text(encoding="utf-8"))
  except (OSError,UnicodeDecodeError,json.JSONDecodeError) as exc: errors.append(f"artifact {name} is not valid JSON: {exc}"); return None
-def validate_progress(data,root):
+def validate_progress(data,root,require_routing=False):
  errors=[]; base=Path(root).resolve()
  if not isinstance(data,dict): return ["progress must be a JSON object"]
  if data.get("contract_version")!=1 or isinstance(data.get("contract_version"),bool): errors.append("contract_version must be integer 1")
  if not isinstance(data.get("task_id"),str) or not data["task_id"].strip(): errors.append("task_id must be a non-empty string")
+ task_type=data.get("task_type")
+ if task_type is not None and (not isinstance(task_type,str) or task_type not in ROUTING_TASKS): errors.append("task_type must be one of "+", ".join(sorted(ROUTING_TASKS)))
  status=data.get("status"); checkpoint=data.get("last_valid_checkpoint")
  if status!="BLOCKED" and (not isinstance(status,str) or status not in STAGES): errors.append(f"status must be one of {', '.join(STAGES)} or BLOCKED")
  if not isinstance(checkpoint,str) or checkpoint not in STAGES: errors.append(f"last_valid_checkpoint must be one of {', '.join(STAGES)}")
@@ -66,7 +68,12 @@ def validate_progress(data,root):
   intake=_json_artifact(base,artifacts,"intake_report",errors)
   cases=_json_artifact(base,artifacts,"cases",errors) if effective>=1 else None
   if intake is not None:
-   errors.extend("intake_report: "+e for e in validate_intake(intake,cases))
+   design=isinstance(task_type,str) and task_type in DESIGN_TASKS
+   errors.extend("intake_report: "+e for e in validate_intake(intake,cases,require_routing=require_routing or design))
+   if isinstance(task_type,str) and isinstance(intake.get("routing"),dict):
+    routing=intake["routing"]; sequence=routing.get("task_sequence")
+    if routing.get("task_type")!=task_type and not (isinstance(sequence,list) and task_type in sequence):
+     errors.append("progress.task_type must match intake_report routing task_type or appear in task_sequence")
    gate={"PASS":"intake_pass","PARTIAL_PASS":"intake_partial_pass","BLOCKED":"intake_blocked"}.get(intake.get("decision"))
    if gate and gate not in gates: errors.append(f"intake decision requires completed_gates: {gate}")
    if effective>=1 and intake.get("decision")=="BLOCKED": errors.append("BLOCKED intake cannot advance to ANALYSIS_READY")
@@ -101,8 +108,8 @@ def validate_progress(data,root):
    if isinstance(delivery,dict) and delivery.get("confirmed") is not True: errors.append("DELIVERED requires delivery_summary.confirmed=true")
  return errors
 def main():
- p=argparse.ArgumentParser(description=__doc__); p.add_argument("--input",required=True); p.add_argument("--root",default="."); a=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__); p.add_argument("--input",required=True); p.add_argument("--root",default="."); p.add_argument("--require-routing",action="store_true",help="require a routing block in the intake report even when task_type is absent or non-design"); a=p.parse_args()
  try: data=json.loads(Path(a.input).read_text(encoding="utf-8"))
  except (OSError,UnicodeDecodeError,json.JSONDecodeError) as exc: print(json.dumps({"ok":False,"errors":[f"cannot_read_progress: {exc}"]},ensure_ascii=False,indent=2)); return 1
- errors=validate_progress(data,a.root); print(json.dumps({"ok":not errors,"errors":errors},ensure_ascii=False,indent=2)); return 0 if not errors else 1
+ errors=validate_progress(data,a.root,require_routing=a.require_routing); print(json.dumps({"ok":not errors,"errors":errors},ensure_ascii=False,indent=2)); return 0 if not errors else 1
 if __name__=="__main__": raise SystemExit(main())

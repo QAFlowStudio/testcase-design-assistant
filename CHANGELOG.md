@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 进度门禁补齐路由强制：progress.json 新增 `task_type`，`new_design`/`revision`/`tmp_only` 会触发 intake routing 强制校验（等价 `--require-routing`），并校验 progress 与 routing 的 task_type 一致；`progress_contract.py` 增加 `--require-routing` 开关，旧任务缺省时保持兼容。同步 agent-execution-contract 与回归测试。
+
 - 清理评测清单伪配置：移除 `evals/scenarios.json` 中从未被 `eval_runner.py` 读取的 `per_scenario_min`、`per_scenario_max`、`critical_failure_overrides_score`；0–4 量表与关键失败否决改为文档明确的协议固定项，并补充越界分数拒绝回归测试。
 
 - 质检修复：准入校验器对 `route.risk_scopes` 中的非字符串值不再抛异常；`NOT_APPLICABLE` 按已判定维度处理（TESTABLE 允许 KNOWN/NOT_APPLICABLE，PARTIALLY_TESTABLE/NOT_TESTABLE 各要求至少一个 UNKNOWN 或 CONFLICT，PARTIALLY 另要求至少一个 KNOWN）；删除永不触发的 PARTIAL_PASS 分支；FAST 模式补齐 requirement_perception / req_tmp_analysis 仅 required 或 compact 的校验；`blocked_scopes` 增加 scope_type、blocked_by、dependencies 条目类型校验，并修正「其他 REQ 的阻断记录经 dependencies 误匹配本 REQ」；同步 decision-routing、requirement-intake 与 evals README（深度信号清单、fast 与 tmp_only 执行计划、stage_execution 精确集合、风险范围 ID 口径、关键场景清单及结果 JSON 示例），并补充回归测试。

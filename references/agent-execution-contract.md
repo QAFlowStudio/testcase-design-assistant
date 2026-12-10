@@ -42,6 +42,7 @@
 {
   "contract_version": 1,
   "task_id": "task-local-id",
+  "task_type": "new_design",
   "status": "DESIGN_READY",
   "last_valid_checkpoint": "ANALYSIS_READY",
   "artifacts": {
@@ -53,6 +54,8 @@
   "completed_gates": ["source_read", "intake_pass", "requirement_perception", "business_testability", "requirements_and_tmp"]
 }
 ```
+
+`task_type` 与 routing 联动：`new_design`、`revision`、`tmp_only` 必须在 progress.json 写入 `task_type`，`progress_contract.py` 据此要求 intake_report 含合法 routing（等价于 intake 校验器的 `--require-routing`），并校验两处 task_type 一致（复合任务允许 progress 的 task_type 出现在 `routing.task_sequence` 中）。纯 review / compression / export_only 不强制 routing，若提供仍按路由契约校验。旧任务可暂不写 `task_type`，此时保持兼容校验；需要无条件强制时使用 `progress_contract.py --require-routing`。
 
 ## 3. 准入、感知与可测试性门禁
 
