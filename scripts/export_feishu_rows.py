@@ -80,18 +80,26 @@ def build(
     before_data: dict | None = None,
 ) -> dict:
     revision_report = None
-    if (data.get("meta") or {}).get("revision_contract") == 1:
-        if before_data is None:
-            raise ValueError("增量修订在线行数据导出必须提供修订前基线 --before；不得跳过影响集与引用同步")
-        revision_report = impact(before_data, data)
-        data, sync_errors = synchronize(data, before=before_data)
-        if sync_errors:
-            raise ValueError("增量修订引用同步失败：" + "；".join(sync_errors))
-        post_sync = impact(before_data, data)
-        revision_report["stale_coverage_evidence"] = post_sync["stale_coverage_evidence"]
-        revision_report["affected_coverage_cell_indexes"] = sorted(set(
-            revision_report["affected_coverage_cell_indexes"] + post_sync["affected_coverage_cell_indexes"]
-        ))
+    meta = data.get("meta") or {}
+    if meta.get("revision_contract") == 1:
+        revision_mode = meta.get("revision_mode")
+        if revision_mode == "incremental":
+            if before_data is None:
+                raise ValueError("增量修订在线行数据导出必须提供修订前基线 --before；不得跳过影响集与引用同步")
+            revision_report = impact(before_data, data)
+            data, sync_errors = synchronize(data, before=before_data)
+            if sync_errors:
+                raise ValueError("增量修订引用同步失败：" + "；".join(sync_errors))
+            post_sync = impact(before_data, data)
+            revision_report["stale_coverage_evidence"] = post_sync["stale_coverage_evidence"]
+            revision_report["affected_coverage_cell_indexes"] = sorted(set(
+                revision_report["affected_coverage_cell_indexes"] + post_sync["affected_coverage_cell_indexes"]
+            ))
+        elif revision_mode == "initial":
+            if before_data is not None:
+                raise ValueError("初次建立稳定用例身份基线不得传入 --before；修订任务须显式标记 revision_mode=incremental")
+        else:
+            raise ValueError("启用 revision_contract 时必须显式声明 revision_mode=initial 或 incremental")
     elif before_data is not None:
         raise ValueError("仅启用 revision_contract 的增量修订允许提供 --before")
 
