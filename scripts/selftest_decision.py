@@ -45,7 +45,7 @@ class RoutingTests(unittest.TestCase):
         r=sample(); r["route"]["risk_overlay"]="risk_enhanced"; r["route"]["risk_scopes"]=["REQ-1"]
         self.assertTrue(any("risk_analysis" in x for x in validate_routing(r)))
     def test_unknown_risk_requires_scoped_overlay(self):
-        r=sample(); r["assessment"]["risk"]="unknown"; r["route"]["risk_overlay"]="risk_enhanced"
+        r=sample(); r["assessment"]["risk"]="unknown"; r["route"]["base_mode"]="standard"; r["route"]["risk_overlay"]="risk_enhanced"
         r["route"]["risk_scopes"]=["REQ-1"]; r["execution_plan"]["risk_analysis"]="required"
         r["execution_plan"]["semantic_review"]="deep"
         self.assertEqual(validate_routing(r),[])
