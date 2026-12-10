@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Regression tests for stable case identity and unified quality-gate semantics."""
+import unittest
+from revision_gate_contract import validate_revision_identity, validate_gate_contract
+from design_validation import DesignValidationError
+
+
+def data():
+    return {
+        "schema_version": 1,
+        "meta": {
+            "revision_contract": 1,
+            "case_identity": [
+                {"case_uid": "case-a", "case_id": "TC-001", "previous_case_ids": ["TC-004"]},
+                {"case_uid": "case-b", "case_id": "TC-002", "previous_case_ids": []},
+            ],
+            "task_gate": "PARTIAL_PASS",
+            "gate_findings": [
+                {"id": "G-1", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-003"],
+                 "rationale": "仅退款规则未确认"},
+                {"id": "G-2", "level": "WARNING", "disposition": "accepted",
+                 "rationale": "非关键展示差异已接受"},
+                {"id": "G-3", "level": "ADVISORY", "rationale": "用例数量仅供参考"},
+            ],
+        },
+        "cases": [
+            {"case_uid": "case-a", "用例编号": "TC-001"},
+            {"case_uid": "case-b", "用例编号": "TC-002"},
+        ],
+    }
+
+
+class RevisionGateContractTests(unittest.TestCase):
+    def test_valid_identity_and_partial_gate(self):
+        d = data()
+        validate_revision_identity(d)
+        validate_gate_contract(d)
+
+    def test_missing_or_duplicate_uid_is_blocked(self):
+        d = data()
+        d["cases"][1]["case_uid"] = "case-a"
+        with self.assertRaises(DesignValidationError):
+            validate_revision_identity(d)
+        d = data()
+        d["cases"][0].pop("case_uid")
+        with self.assertRaises(DesignValidationError):
+            validate_revision_identity(d)
+
+    def test_mapping_must_match_cases(self):
+        d = data()
+        d["meta"]["case_identity"][0]["case_id"] = "TC-099"
+        with self.assertRaises(DesignValidationError):
+            validate_revision_identity(d)
+
+    def test_error_blocks_export(self):
+        d = data()
+        d["meta"]["gate_findings"].append({"id": "G-4", "level": "ERROR"})
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
+
+    def test_warning_requires_disposition_and_reason(self):
+        d = data()
+        d["meta"]["gate_findings"][1].pop("disposition")
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
+
+    def test_scope_block_does_not_block_independent_cases(self):
+        d = data()
+        d["meta"]["gate_findings"] = [
+            {"id": "G-1", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-003"]}
+        ]
+        validate_gate_contract(d)
+
+    def test_task_blocked_cannot_contain_cases(self):
+        d = data()
+        d["meta"]["task_gate"] = "BLOCKED"
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
