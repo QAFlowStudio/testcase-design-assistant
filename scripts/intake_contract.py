@@ -137,8 +137,8 @@ def validate_routing(routing,cases=None):
     if not isinstance(plan,dict): errors.append("routing.execution_plan must be an object"); plan={}
     if set(plan)!=STAGE_KEYS: errors.append("routing.execution_plan must contain exactly the defined stages")
     for key in STAGE_KEYS-{"semantic_review"}:
-        if plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
-    if plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
+        if not isinstance(plan.get(key),str) or plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
+    if not isinstance(plan.get("semantic_review"),str) or plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
     if has_design:
         if mode=="deep":
             if plan.get("semantic_review")!="deep": errors.append("deep mode requires deep semantic review")
