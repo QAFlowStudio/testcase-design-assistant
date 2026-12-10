@@ -109,6 +109,8 @@ def main() -> int:
             "scripts/migrate_legacy_json.py",
             "scripts/selftest_migration.py",
             "scripts/revision_impact.py",
+            "scripts/validation_contract.py",
+            "scripts/selftest_validation_contract.py",
             "scripts/selftest_revision_impact.py",
         ):
             if required not in entries:
