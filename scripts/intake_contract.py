@@ -35,7 +35,7 @@ def _sequence_errors(sequence,task):
     if "review" in sequence and sequence[0]!="review": errors.append("review must be the first stage")
     if "review" in sequence and ("new_design" in sequence or "tmp_only" in sequence): errors.append("review cannot be combined with new_design or tmp_only")
     if "tmp_only" in sequence and len(sequence)>1: errors.append("tmp_only cannot be combined with other task stages")
-    if "export_only" in sequence and (sequence[-1]!="export_only" or not ({"revision","compression"}&set(sequence)) or "new_design" in sequence or "tmp_only" in sequence):
+    if "export_only" in sequence and len(sequence)>1 and (sequence[-1]!="export_only" or not ({"revision","compression"}&set(sequence)) or "new_design" in sequence or "tmp_only" in sequence):
         errors.append("export_only must be last and follow revision or compression; it cannot follow new_design or tmp_only")
     order={"review":0,"new_design":1,"revision":1,"tmp_only":1,"compression":2,"export_only":3}
     if sequence!=sorted(sequence,key=lambda x:order[x]): errors.append("task_sequence stages are out of order")
