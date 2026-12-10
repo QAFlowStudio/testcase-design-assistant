@@ -103,7 +103,7 @@ def build(
     elif before_data is not None:
         raise ValueError("仅启用 revision_contract 的增量修订允许提供 --before")
 
-    if (data.get("meta") or {}).get("validation_contract") == 1:
+    if "validation_contract" in (data.get("meta") or {}):
         from validation_contract import validate as validate_snapshot
         snapshot_errors = validate_snapshot(data)
         if snapshot_errors:
