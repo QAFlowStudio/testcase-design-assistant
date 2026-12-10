@@ -30,22 +30,24 @@ def _valid_nonempty_strings(value):
 def _sequence_errors(sequence,task):
     errors=[]
     if len(sequence)!=len(set(sequence)): errors.append("routing.task_sequence cannot contain duplicate stages")
-    allowed={
-        ("new_design",): "new_design",
-        ("revision",): "revision",
-        ("review",): "review",
-        ("compression",): "compression",
-        ("tmp_only",): "tmp_only",
-        ("export_only",): "export_only",
-        ("review","revision"): "revision",
-        ("review","revision","export_only"): "revision",
-        ("revision","export_only"): "revision",
-        ("compression","export_only"): "compression",
-    }
-    if tuple(sequence) not in allowed: errors.append("routing.task_sequence is not an allowed ordered workflow")
-    elif allowed[tuple(sequence)]!=task: errors.append("routing.task_type does not match the primary task for task_sequence")
+    design=[x for x in sequence if x in {"new_design","revision","tmp_only"}]
+    if len(design)>1: errors.append("task_sequence can contain at most one design-producing stage")
+    if "review" in sequence and sequence[0]!="review": errors.append("review must be the first stage")
+    if "review" in sequence and ("new_design" in sequence or "tmp_only" in sequence): errors.append("review cannot be combined with new_design or tmp_only")
+    if "tmp_only" in sequence and len(sequence)>1: errors.append("tmp_only cannot be combined with other task stages")
+    if "export_only" in sequence and (sequence[-1]!="export_only" or not ({"revision","compression"}&set(sequence)) or "new_design" in sequence or "tmp_only" in sequence):
+        errors.append("export_only must be last and follow revision or compression; it cannot follow new_design or tmp_only")
+    order={"review":0,"new_design":1,"revision":1,"tmp_only":1,"compression":2,"export_only":3}
+    if sequence!=sorted(sequence,key=lambda x:order[x]): errors.append("task_sequence stages are out of order")
+    if "compression" in sequence and sequence.index("compression")>0 and sequence[sequence.index("compression")-1] not in {"new_design","revision","review"}:
+        errors.append("compression must follow new_design, revision or review")
+    if "review" in sequence and len(sequence)>1 and sequence[1] not in {"revision","compression"}:
+        errors.append("review may only be followed by revision or compression")
+    if "new_design" in sequence and len(sequence)>1 and sequence not in (["new_design","compression"]):
+        errors.append("new_design may only be followed by compression in a composite task")
+    primary=next((x for x in ("revision","new_design","tmp_only","compression","review","export_only") if x in sequence),None)
+    if primary!=task: errors.append("routing.task_type does not match the primary task for task_sequence")
     return errors
-
 def validate_routing(routing,cases=None):
     """Validate routing as an executable contract, not merely a set of labels."""
     errors=[]
