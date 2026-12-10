@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 闭环强化自适应决策：复合任务增加逐阶段 stage_execution；非设计任务不再强制伪造需求 assessment；准入 decision/source_check/testability/blocked_scopes 与 REQ 映射强一致；Medium 风险的不可逆/高后果信号触发范围强化；risk_scopes 必须与 scope_execution 一一对应；路由降级/关闭强化需要证据、连续 history、影响集重算和校验失效。
+- 新增 EVAL-28～EVAL-31，覆盖准入与可测试性一致性、复合任务分阶段执行、Medium 风险高后果触发、路由转换证据与重新验证；决策回归测试同步扩展。
+
 - 完善任务类型、设计模式与风险强化三项决策契约：增加复合任务 task_sequence、既有基线核验、非设计任务模式不适用；明确 FAST 与风险强化互斥、风险 UNKNOWN 保守处理、risk_scopes 范围化执行及证据化关闭；补充复杂规则/状态/跨模块依赖触发 DEEP 和局部深化边界。
 - 新增 EVAL-25～EVAL-27，覆盖复合任务路由、设计模式触发与局部深度、风险强化范围及生命周期；评测总数扩展至 27 个，并纳入关键失败门禁。
 
