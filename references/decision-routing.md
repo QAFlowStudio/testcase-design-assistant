@@ -237,3 +237,50 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 - 既有 decision 字段继续表示 PASS / PARTIAL_PASS / BLOCKED，不得改成路由对象。
 - work/cases.json schema 与 Excel 输出契约不变；不增加用户工作簿 sheet。
 - 现有准入、可测试性、风险深化、按需读取、工作流阶段及评测门禁继续有效；本规范统一其路由，不替代业务规则。
+
+
+## 9. 决策契约闭环增强（contract v1 补充约束）
+
+本节补充并收紧前述规则；与旧示例冲突时，以本节及 scripts/intake_contract.py 的可执行校验为准。
+
+### 9.1 复合任务必须逐阶段执行
+
+task_type 表示主要内容生产/修改任务，task_sequence 表示完整顺序。复合任务必须额外提供 stage_execution，每个阶段一条记录，顺序与 task_sequence 完全一致：
+
+```json
+{
+  "task_type": "revision",
+  "task_sequence": ["review", "revision"],
+  "stage_execution": [
+    {"task":"review","required_stages":["coverage_check","semantic_review"],"skipped_stages":["functional_cases"]},
+    {"task":"revision","required_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"],"skipped_stages":[]}
+  ]
+}
+```
+
+允许的复合序列为 review → revision、review → revision → export_only、revision → export_only 和 compression → export_only。不得重复阶段、倒置阶段或用主任务覆盖子阶段门禁。每阶段的 required_stages / skipped_stages 不得重叠，且必须满足该阶段契约。首次设计的正常导出仍属于 new_design 的交付，不伪装为 export_only。
+
+### 9.2 设计评估与非设计任务隔离
+
+只有序列中含 new_design、revision 或 tmp_only 时，才要求完整 assessment（scope、complexity、input_quality、risk、confidence、signals）。纯 review、compression、export_only 不强制提供需求评估；其 base_mode 必须为 not_applicable，设计专属执行阶段必须 skipped，不能为了填字段伪造评估。纯非设计任务的 risk_overlay 必须为 none。
+
+### 9.3 准入、可测试性与范围强一致性
+
+- 新设计/修订/TMP-only 的每个纳入 REQ 必须恰有一条 testability 记录；记录不得引用不存在的 REQ。
+- TESTABLE 要求 preconditions、inputs_and_actions、expected_outcome、observable_evidence 全部 KNOWN。
+- PARTIALLY_TESTABLE 必须同时存在已明确与未明确维度，并将阻断子范围写入 blocked_scopes；NOT_TESTABLE 必须有阻断原因和匹配的 blocked scope。
+- PASS 不允许存在 blocked_scopes、PARTIALLY_TESTABLE 或 NOT_TESTABLE；PARTIAL_PASS 必须同时存在阻断范围和至少一个独立可继续范围；BLOCKED 不允许存在可独立设计的 TESTABLE / PARTIALLY_TESTABLE 范围。
+- source_check=BLOCKED 只能对应 decision=BLOCKED；source_check=PARTIAL 对应 PARTIAL_PASS。若来源部分不可用但不影响本次范围，应明确排除该来源，不把它计入本次准入范围。
+- 与 cases.json 联检时，所有 REQ 的 testability 覆盖必须完整；TMP、用例和风险范围中的关联值必须是字符串且引用真实对象。
+
+### 9.4 风险等级与业务后果分开判断
+
+风险触发不仅看 risk 枚举。Medium 风险下，若出现 high_consequence_behavior、irreversible_operation、difficult_recovery 或 critical_money_permission_data，仍必须启用 risk_enhanced。High / Unknown 风险对设计任务始终要求强化。Low / Medium 且无上述后果信号时，不因标签本身自动全局深化。
+
+### 9.5 风险强化必须映射到范围级执行
+
+启用风险强化时，除 risk_scopes 外必须提供 scope_execution，且 scope_id 集合与 risk_scopes 完全相同、无重复。每个范围必须明确 analysis_depth=deep、risk_analysis=required、semantic_review=deep。风险范围必须引用真实 REQ/TMP；未强化范围继续使用基础模式，不得因为全局 execution_plan 的 semantic_review=deep 而宣称所有范围都执行了深度分析。Agent 必须按 scope_execution 实际分配分析，不得只写标签。
+
+### 9.6 路由转换是状态迁移，不是字段覆盖
+
+每条 history 必须包含有效 from_mode / to_mode、reason、非空 affected_scopes、非空 recomputed_stages。连续记录的 from_mode 必须等于上一条 to_mode，当前 route 必须等于最后一条 to_mode。模式降级必须有新证据；风险强化关闭必须同时提供 overlay_reason 与 evidence。每次转换还必须计算业务依赖闭包、执行受影响阶段、使旧校验/覆盖证据失效，并在语义回归、结构校验和重新封存后才恢复 VALIDATED / EXPORTED。history 是审计记录，不是重新执行的替代品。
