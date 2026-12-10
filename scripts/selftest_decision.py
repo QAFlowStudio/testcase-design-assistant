@@ -76,7 +76,7 @@ class RoutingTests(unittest.TestCase):
         r=sample(); r["task_type"]="revision"; r["task_sequence"]=["review","revision"]
         self.assertTrue(any("stage_execution" in x for x in validate_routing(r)))
         r["stage_execution"]=[
-            {"task":"review","required_stages":["coverage_check","semantic_review"],"skipped_stages":["functional_cases"]},
+            {"task":"review","required_stages":["coverage_check","semantic_review"],"skipped_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"]},
             {"task":"revision","required_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"],"skipped_stages":[]}
         ]
         self.assertEqual(validate_routing(r),[])
