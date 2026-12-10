@@ -72,6 +72,14 @@ def validate_routing(routing,cases=None):
                 "compression":{"coverage_check","semantic_review"},
                 "export_only":{"structural_validation","export_validation"}
             }
+            skipped_by_task={
+                "new_design":set(), "revision":set(),
+                "tmp_only":{"functional_cases","e2e_cases"},
+                "review":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"},
+                "compression":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"},
+                "export_only":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis","semantic_review"}
+            }
+            allowed_stage_names=set().union(*required_by_task.values(),*skipped_by_task.values())
             for i,(expected_task,item) in enumerate(zip(sequence,stage_execution),1):
                 if not isinstance(item,dict):
                     errors.append(f"stage_execution[{i}] must be an object"); continue
@@ -81,6 +89,8 @@ def validate_routing(routing,cases=None):
                     errors.append(f"stage_execution[{i}] requires non-empty required_stages and an array skipped_stages"); continue
                 if set(required)&set(skipped): errors.append(f"stage_execution[{i}] required_stages and skipped_stages overlap")
                 if set(required)!=required_by_task[expected_task]: errors.append(f"stage_execution[{i}] required_stages do not satisfy {expected_task} contract")
+                if set(skipped)!=skipped_by_task[expected_task]: errors.append(f"stage_execution[{i}] skipped_stages do not satisfy {expected_task} contract")
+                if not (set(required)|set(skipped))<=allowed_stage_names: errors.append(f"stage_execution[{i}] contains unknown stage names")
                 if len(required)!=len(set(required)) or len(skipped)!=len(set(skipped)): errors.append(f"stage_execution[{i}] contains duplicate stages")
     elif "stage_execution" in routing:
         errors.append("stage_execution is only allowed for composite task_sequence")
@@ -146,7 +156,7 @@ def validate_routing(routing,cases=None):
         if any(plan.get(k)!="skipped" for k in ("requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis")): errors.append("non-design task sequence must skip design-only stages")
         if plan.get("semantic_review") not in {"standard","deep"}: errors.append("non-design task still requires an explicit review depth")
     # Every stage in a composite sequence contributes its own contract; no stage may be hidden by task_type.
-    for stage in sequence:
+    for stage in ([task] if isinstance(task,str) else []):
         if stage in {"new_design","revision"}:
             for key in ("business_testability","functional_cases","coverage_check"):
                 if plan.get(key)!="required": errors.append(f"{stage} stage requires execution_plan.{key}=required")
@@ -285,6 +295,7 @@ def validate_intake(report,cases=None,require_routing=False):
     if decision=="PARTIAL_PASS" and not any(x.get("status")=="NOT_TESTABLE" for x in testability) and not blocked:
         errors.append("PARTIAL_PASS requires a genuinely blocked scope")
     if isinstance(routing,dict) and any(x in DESIGN_TASKS for x in routing.get("task_sequence",[]) if isinstance(routing.get("task_sequence",[]),list)):
+        if not testability: errors.append("design task requires at least one testability record")
         if cases is not None and isinstance(cases,dict):
             reqs=_items(cases.get("requirements",[]),"cases.requirements",errors)
             req_ids={x.get("需求编号") for x in reqs if isinstance(x.get("需求编号"),str)}
