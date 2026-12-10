@@ -115,6 +115,29 @@ def impact(before, after):
             changed_uids.add(uid)
     changed_case_ids = {cid(row) for uid in changed_uids for row in (old_by_uid.get(uid), new_by_uid.get(uid)) if isinstance(row, dict)}
     affected_cases.update(changed_case_ids)
+
+    # Regression impact follows downstream business dependencies, not only
+    # direct TMP/REQ links. A changed prerequisite invalidates dependent cases.
+    dependency_seeds = set(affected_uids) | set(changed_uids)
+    dependency_affected_uids = set()
+    changed = True
+    while changed:
+        changed = False
+        for case in after.get("cases", []):
+            if not isinstance(case, dict):
+                continue
+            uid = case.get("case_uid")
+            deps = case.get("_depends_on_case_uids", [])
+            if (isinstance(uid, str) and uid not in dependency_seeds
+                    and uid not in dependency_affected_uids
+                    and isinstance(deps, list)
+                    and set(deps) & (dependency_seeds | dependency_affected_uids)):
+                dependency_affected_uids.add(uid)
+                changed = True
+    for uid in dependency_affected_uids:
+        current_case = new_by_uid.get(uid)
+        if isinstance(current_case, dict) and isinstance(cid(current_case), str):
+            affected_cases.add(cid(current_case))
     stale_evidence = []
     scope_to_req = {}
     for source in (before, after):
@@ -142,10 +165,12 @@ def impact(before, after):
         "affected_tmp_ids": sorted(affected_tmps),
         "affected_case_ids": sorted(v for v in affected_cases if isinstance(v, str)),
         "changed_case_uids": sorted(changed_uids),
+        "dependency_affected_case_uids": sorted(dependency_affected_uids),
         "affected_coverage_cell_indexes": affected_coverage_cells,
         "stale_coverage_evidence": stale_evidence,
         "unaffected_case_uids": sorted(uid for uid in set(old_by_uid) & set(new_by_uid)
-                                       if uid not in changed_uids and uid not in affected_uids),
+                                       if uid not in changed_uids and uid not in affected_uids
+                                       and uid not in dependency_affected_uids),
     }
 
 
