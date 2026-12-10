@@ -81,7 +81,11 @@ def validate_gate_contract(data):
     meta = data.get("meta") or {}
     if not isinstance(meta, dict):
         raise DesignValidationError([issue("shape", "meta", "必须是对象")])
-    findings = meta.get("gate_findings", [])
+    if "task_gate" not in meta:
+        raise DesignValidationError([issue("task_gate_required", "meta.task_gate", "每次新设计/修订必须明确声明 PASS / PARTIAL_PASS / BLOCKED；不得省略门禁结论")])
+    if "gate_findings" not in meta:
+        raise DesignValidationError([issue("gate_findings_required", "meta.gate_findings", "必须显式提供门禁记录数组；无问题时填写 []")])
+    findings = meta.get("gate_findings")
     if not isinstance(findings, list):
         raise DesignValidationError([issue("gate_findings_shape", "meta.gate_findings",
                                            "必须是数组")])
