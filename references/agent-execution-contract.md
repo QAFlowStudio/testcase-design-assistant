@@ -97,7 +97,7 @@
 ### 校验结果失效机制
 
 - 新设计/修订在语义复核和完整结构校验通过后，设置 `meta.validation_contract=1`，运行 `scripts/validation_contract.py --input work/cases.json --output work/cases.validated.json --seal`；增量修订追加 `--before work/cases.before.json`，再将封存结果作为唯一基线。
-- 指纹覆盖需求、TMP、用例、疑点、覆盖证据、红队差集及门禁/身份元数据。上述任一内容变化都会使指纹失效；Excel 和飞书导出预检必须验证指纹，失效或缺失时阻断导出。
+- 指纹覆盖需求、TMP、用例、疑点、覆盖证据、红队差集及门禁/身份元数据。上述任一内容变化都会使指纹失效；Excel 和飞书导出预检必须验证指纹，失效或缺失时阻断导出；`progress_contract.py` 在 VALIDATED 检查点也会核对指纹，禁止沿用过期状态。
 - 修改后先按回归矩阵复核受影响语义和引用，再重新运行完整结构校验并重新封存。不得仅把 `progress.json` 状态改回 VALIDATED，也不得复用旧校验摘要。
 - 增量修订在引用同步完成后封存；若导出前同步再次改变数据，必须重新封存。封存脚本的结构预检不能替代 Agent 的需求语义复核。
 
