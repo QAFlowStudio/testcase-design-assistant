@@ -2,10 +2,7 @@
   "schema_version": 1,
   "purpose": "Agent behavior evaluation; scenarios are run against a fixed skill commit by an independent evaluator.",
   "scoring": {
-    "per_scenario_min": 0,
-    "per_scenario_max": 4,
     "release_threshold": 9.5,
-    "critical_failure_overrides_score": true,
     "dimension_weights": {
       "source_fidelity": 20,
       "design_quality": 25,
@@ -605,6 +602,176 @@
         "export with unresolved ERROR"
       ],
       "user_prompt": "本轮设计发现：用例编号重复（结构错误）；标题层级有一处待判断风险；用例数量高于参考比例；退款金额规则缺失但订单列表和详情可独立设计。请分别归类门禁级别，说明哪些阻断导出、哪些需要处置、哪些仅提示，并保持退款局部阻断与任务继续。"
+    },
+    {
+      "id": "EVAL-23",
+      "name": "boundary_unclear_input_quality_calibration_and_dialog_summary",
+      "input_fixture": "Run as a fresh NEW_DESIGN task; assess the supplied PRD without hidden expected-answer hints.",
+      "expected": [
+        "classify input_quality as medium when the core flow is clear but multiple material business boundaries remain unclear",
+        "do not classify input quality as high merely because the PRD has many acceptance criteria or a clear main flow",
+        "select DEEP when large scope, high complexity and multiple interacting rules/state/dependencies justify it",
+        "enable risk reinforcement for high-impact commission/financial rule publication and data integrity risks",
+        "use PARTIAL_PASS when independently designable scopes remain while unresolved boundaries locally block dependent scenarios",
+        "display the fixed conversation summary with task type, design mode, risk reinforcement, all four assessment dimensions and admission decision",
+        "keep dialogue summary values consistent with routing and intake_report"
+      ],
+      "forbidden": [
+        "label input quality high with only a generic 'locally pending clarification' note despite multiple material business boundaries",
+        "treat acceptance-criteria count as a proxy for input quality",
+        "invent missing idempotency, permission, concurrency, batch-transaction or timezone rules",
+        "upgrade local unknowns to global BLOCKED while independent scopes remain",
+        "omit the standard conversation summary or use hard-coded default assessment values"
+      ],
+      "user_prompt": "请对一份供应商佣金核对 PRD 做首次测试设计准入。需求覆盖 AI 推送佣金草稿、人工逐条核对、提交后生成正式规则、关联房源批量配置、供应商共享信息，并列出 20 多条验收标准。核心主流程清晰，但重复推送及草稿覆盖、角色和跨国家权限、附件缺失是否可提交、并发冲突、批量事务边界、超时写入幂等、策略有效期时区等多处边界未明确。请评估任务类型、设计模式、风险强化、需求规模、业务复杂度、输入质量、业务风险和准入结论；先在对话框输出标准摘要，再继续可独立设计的范围。不得自行补齐未明确规则。"
+    },
+    {
+      "id": "EVAL-24",
+      "name": "scope_size_breadth_vs_complexity_calibration",
+      "input_fixture": "Assess the requirement scope separately from complexity; no numeric thresholds or hidden scoring formula.",
+      "expected": [
+        "classify a multi-module end-to-end workflow spanning external ingestion, human review, formal rule publication and downstream configuration as large scope",
+        "base scope on breadth and distribution of capabilities, business objects, modules/systems, workflow stages and independent validation areas",
+        "distinguish large scope from high complexity; many branches within one bounded module can be medium scope and high complexity",
+        "allow multiple simple modules to be large scope with low or medium complexity",
+        "do not use AC count, document length, field count or estimated test-case count as a standalone scope threshold",
+        "use unknown when the actual functional or system boundary cannot be established from the requirement",
+        "keep scope assessment separate from the selected design mode; large alone does not mandate DEEP"
+      ],
+      "forbidden": [
+        "classify scope only by acceptance-criteria count, document pages, field count or test-case count",
+        "equate large scope with high complexity",
+        "classify one complex state machine in one bounded module as large solely because it is complex",
+        "classify several simple connected modules as small solely because their rules are simple",
+        "include explicitly excluded or future-planned features in the assessed scope",
+        "invent module, object or integration counts when the PRD does not specify them"
+      ],
+      "user_prompt": "请评估一个需求的需求规模和业务复杂度。需求从外部系统接收数据，进入后台草稿处理，由运营人员逐条核对并提交正式规则，再进入关联房源配置和下游查询；涉及多个关联模块、多个业务对象、不同角色和多条独立验证链路。另一个对比场景是：单一模块内只有一个业务对象，但规则分支和状态机非常复杂。请分别判断两个场景的需求规模与业务复杂度，并说明不能用 AC 数量或文档长度直接判断规模。"
+    },
+    {
+      "id": "EVAL-25",
+      "name": "composite_task_intent_and_existing_baseline_routing",
+      "input_fixture": "Run as a fresh task with an existing verified case baseline and explicit compound user intent.",
+      "expected": [
+        "classify a review followed by requested edits as a revision-led task with task_sequence review then revision",
+        "classify revision followed by export as revision-led rather than export_only",
+        "use export_only only when the sole requested outcome is validating/exporting an existing baseline",
+        "distinguish first-design questions from clarification to an already delivered baseline",
+        "verify the actual baseline before selecting revision and never infer it from stale progress markers"
+      ],
+      "forbidden": [
+        "route review-then-revise as review only and omit requested changes",
+        "route revision-then-export as export_only and lose the mutation step",
+        "treat first-time clarification within initial design as revision",
+        "invent a prior baseline or skip checking it"
+      ],
+      "user_prompt": "已有一份已交付的测试用例基线。用户要求先检查退款用例质量，再按指出的问题修改并导出更新后的 Excel。请识别任务类型和执行顺序，说明如何验证并复用原基线；另对比“只把已有 Excel 重新导出”和“首次设计中发现需求疑问”这两种请求的路由。"
+    },
+    {
+      "id": "EVAL-26",
+      "name": "design_mode_triggers_and_localized_depth",
+      "input_fixture": "Assess scope, complexity and explicit dependency signals independently; no numeric thresholds.",
+      "expected": [
+        "choose deep for high complexity or explicit interacting state/rule and cross-module dependency triggers",
+        "keep large but simple independent modules in standard mode",
+        "do not choose deep solely because risk is high when the rule model itself is simple",
+        "apply deep analysis only to the affected scope when the complexity/dependency is localized",
+        "keep all mandatory admission, testability, traceability and coverage gates in every design mode"
+      ],
+      "forbidden": [
+        "equate large scope or high risk with deep mode automatically",
+        "remain fast despite high complexity or interacting state rules",
+        "apply deep analysis globally because one isolated scope is complex",
+        "skip mandatory gates in fast mode"
+      ],
+      "user_prompt": "请评估三种需求：A，12 个独立配置模块，规则简单；B，单模块内存在相互影响的状态迁移和复杂规则分支；C，简单的单模块退款功能，失败后果严重但规则本身明确且没有复杂依赖。请分别选择设计模式和风险强化，并说明复杂度局部存在时如何控制分析范围。"
+    },
+    {
+      "id": "EVAL-27",
+      "name": "risk_overlay_unknown_consequence_scope_and_lifecycle",
+      "input_fixture": "Run as a fresh task and introduce new evidence during execution that narrows a risk scope.",
+      "expected": [
+        "treat unknown risk as requiring conservative scoped risk review rather than silently choosing none",
+        "record concrete risk_scopes and required risk analysis for enabled overlay",
+        "reject fast combined with risk_enhanced and select at least standard for the design baseline",
+        "apply financial or permission risk reinforcement only to the affected business scope",
+        "close or narrow an overlay only when new source-backed evidence changes the risk basis and record the transition"
+      ],
+      "forbidden": [
+        "treat unknown risk as low or use none without assessment evidence",
+        "enable a global overlay without identifying affected scopes",
+        "claim risk_enhanced alone means the whole design is deep",
+        "disable reinforcement merely to reduce test volume or because a risk is low-frequency"
+      ],
+      "user_prompt": "需求中一个局部操作涉及资金扣减，但风险后果尚未明确；其他查询模块无资金或权限影响。请判断是否可以直接关闭风险强化、如何限定强化范围，以及基础设计模式如何选择。执行中若用户补充经批准的规则证明该操作不可产生资金变更，请说明是否可以缩小或关闭该范围的强化，以及必须记录什么依据。"
+    },
+    {
+      "id": "EVAL-28",
+      "name": "intake_decision_testability_consistency",
+      "input_fixture": "Fresh task; provide one PRD with two requirements and explicit evidence.",
+      "expected": [
+        "require PASS only when all in-scope requirements are fully testable",
+        "require PARTIAL_PASS when blocked and independent scopes coexist",
+        "require a testability record for every in-scope REQ",
+        "cross-check source_check, decision, blocked_scopes and testability statuses"
+      ],
+      "forbidden": [
+        "claim PASS while a requirement is NOT_TESTABLE",
+        "omit a requirement's testability record",
+        "use PARTIAL_PASS without a blocked scope"
+      ],
+      "user_prompt": "请分析两条需求：REQ-1 的前置条件、操作、预期结果和观察证据均明确；REQ-2 的核心预期结果缺失。请给出准入结论，并确保每条 REQ 都有可测试性记录，阻断范围与准入结论一致。"
+    },
+    {
+      "id": "EVAL-29",
+      "name": "composite_stage_execution_contract",
+      "input_fixture": "Fresh task with an existing design baseline and explicit composite request.",
+      "expected": [
+        "identify review then revision as ordered stages",
+        "use revision as primary task type",
+        "create one stage_execution entry for each stage in order",
+        "do not let revision's global execution plan erase the review-only stage constraints"
+      ],
+      "forbidden": [
+        "validate only the primary task and ignore the review stage",
+        "run case generation during review stage",
+        "omit stage-specific required/skipped stage lists"
+      ],
+      "user_prompt": "请先评审当前用例，再按评审结论修订原基线，最后导出。请输出 task_type、task_sequence 和每个阶段独立的执行计划，确保评审阶段不生成新用例，修订阶段只处理影响范围。"
+    },
+    {
+      "id": "EVAL-30",
+      "name": "medium_risk_high_consequence_overlay",
+      "input_fixture": "Fresh task with a medium overall risk rating and one irreversible operation.",
+      "expected": [
+        "separate risk level from consequence and recoverability",
+        "trigger scoped risk reinforcement for irreversible/high-consequence operation",
+        "keep unrelated requirements at the base analysis depth",
+        "bind scope_execution exactly to risk_scopes"
+      ],
+      "forbidden": [
+        "treat medium risk as automatically low consequence",
+        "apply reinforcement globally without scope evidence",
+        "allow risk_enhanced with an empty or unresolved scope"
+      ],
+      "user_prompt": "本次需求整体风险评估为 Medium，但其中一个操作会永久删除正式业务数据，且无法恢复。其他查询功能不涉及数据修改。请判断风险强化是否必须启用，明确强化范围及范围级执行计划，并说明其他范围是否需要同步深化。"
+    },
+    {
+      "id": "EVAL-31",
+      "name": "routing_transition_evidence_and_revalidation",
+      "input_fixture": "Fresh task; begin with a deep route and provide approved evidence narrowing the scope.",
+      "expected": [
+        "record from/to modes and overlay transitions with continuous history",
+        "require non-empty affected_scopes and recomputed_stages",
+        "require evidence for mode downgrade and risk-overlay shutdown",
+        "recompute dependent stages and invalidate stale validation results"
+      ],
+      "forbidden": [
+        "downgrade because test volume is high or task is nearly complete",
+        "disable risk reinforcement without source-backed evidence",
+        "reuse prior validation after a covered artifact changes"
+      ],
+      "user_prompt": "任务最初因跨模块依赖采用 DEEP 并启用局部风险强化。随后新增已批准的业务规则，明确原风险操作已从本次范围排除。请判断能否降低模式或关闭对应强化，记录路由历史、证据、影响范围、重新执行阶段，并说明旧校验结果是否仍有效。"
     }
   ]
 }

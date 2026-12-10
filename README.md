@@ -7,7 +7,7 @@
 
   <p>
     <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=main" alt="Main branch CI"></a>
-    <img src="https://img.shields.io/badge/Skill-v3.8.0-2563EB" alt="Skill version 3.8.0">
+    <img src="https://img.shields.io/badge/Skill-v3.9.0-2563EB" alt="Skill version 3.9.0">
     <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
     <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
     <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
@@ -41,7 +41,7 @@
 
 | 能力 | 带来的价值 |
 |---|---|
-| **自适应设计深度** | 根据规模、复杂度、输入质量和判断置信度选择 fast / standard / deep；高风险范围再独立叠加风险强化。 |
+| **自适应设计深度** | 根据规模、复杂度、经业务边界校准的输入质量和风险选择 fast / standard / deep；高风险范围叠加风险强化，并在对话框固定展示任务路由与需求评估摘要。 |
 | **局部阻断，持续推进** | 缺失或冲突只冻结直接受影响范围；仍有独立范围时继续设计，不让局部问题拖停整体。 |
 | **步骤级覆盖追溯** | 不只检查需求是否关联用例，还核对 TMP、实际步骤与预期结果是否形成有效承接。 |
 | **稳定身份与局部门禁** | 增量修订以不可变 case_uid 追踪用例；ERROR、WARNING、ADVISORY 和范围阻断采用统一处置规则。 |
@@ -168,6 +168,7 @@
 - [统一质量门禁](references/quality-gates.md)：ERROR / WARNING / ADVISORY / SCOPE_BLOCKED 与任务级阻断规则。
 - [工作流与自动交付](references/codex-workflow.md) · [自动交付规则](references/autonomous-delivery.md)：任务阶段路由、修复边界与交付门禁。
 - [输出格式](references/output-formats.md)：JSON、Excel、模板及在线表格输出契约。
+- [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md)：当前流程、逻辑依赖、路由路径、能力等级、改进优先级与定向自测策略。
 - [Agent 行为评测](evals/README.md)：固定场景与独立判分协议；评测汇总器不自动调用模型或宿主。
 - [贡献指南](CONTRIBUTING.md) · [许可说明](LICENSE.txt)
 

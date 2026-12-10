@@ -44,4 +44,21 @@ class ProgressTests(unittest.TestCase):
  def test_malformed_status_never_raises(self):
   self.assertTrue(validate_progress(dict(self.progress,status=[]),self.root))
   d=dict(self.progress,status="BLOCKED",resume_status=[],blocked_items=[]); self.assertTrue(validate_progress(d,self.root))
+ def fast_routing(self):
+  return {"contract_version":1,"task_type":"new_design","task_sequence":["new_design"],"assessment":{"scope":"small","complexity":"low","input_quality":"high","risk":"low","confidence":"high","signals":["single module"]},"route":{"base_mode":"fast","risk_overlay":"none","rationale":["small"]},"execution_plan":{"requirement_perception":"compact","business_testability":"required","req_tmp_analysis":"compact","functional_cases":"required","e2e_cases":"conditional","risk_analysis":"skipped","coverage_check":"required","semantic_review":"standard"},"constraints":{"preserve_traceability":True,"allow_assumption":False,"partial_blocking":True},"escalation_triggers":["source_conflict"],"history":[],"usage":{"input_tokens":None,"output_tokens":None,"tool_calls":None,"elapsed_seconds":None,"rework_rounds":None}}
+ def write_intake(self,data): (self.root/"work"/"intake_report.json").write_text(json.dumps(data),encoding="utf-8")
+ def test_design_task_requires_routing(self):
+  self.assertTrue(any("requires routing" in x for x in validate_progress(dict(self.progress,task_type="new_design"),self.root)))
+ def test_design_task_with_routing_passes(self):
+  self.write_intake(dict(self.intake,routing=self.fast_routing()))
+  self.assertEqual(validate_progress(dict(self.progress,task_type="new_design"),self.root),[])
+ def test_non_design_task_without_routing_passes(self):
+  self.assertEqual(validate_progress(dict(self.progress,task_type="review"),self.root),[])
+ def test_progress_task_type_must_match_routing(self):
+  self.write_intake(dict(self.intake,routing=self.fast_routing()))
+  self.assertTrue(any("must match intake_report routing" in x for x in validate_progress(dict(self.progress,task_type="revision"),self.root)))
+ def test_unknown_task_type_rejected(self):
+  self.assertTrue(any("task_type must be one of" in x for x in validate_progress(dict(self.progress,task_type="bogus"),self.root)))
+ def test_require_routing_flag_forces_routing(self):
+  self.assertTrue(any("requires routing" in x for x in validate_progress(self.progress,self.root,require_routing=True)))
 if __name__=="__main__": unittest.main(verbosity=2)

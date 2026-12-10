@@ -41,6 +41,28 @@
 
 不使用 80%、90% 等总分阈值。一个关键资金、权限或状态规则缺失，即使文档其他部分完整，也必须阻断直接依赖该规则的范围；但不得连带阻断无依赖关系的范围。
 
+## 2.1 输入质量评估：重点检查边界，而非文档表面完整度
+
+输入质量分级遵循 [自适应决策层](decision-routing.md) §2 的 high / medium / low 标准。准入时必须额外执行一次「边界清晰度检查」，至少逐项判断本需求适用的以下边界是否明确：
+
+- 业务规则：适用对象、触发条件、优先级、互斥/叠加关系、计算口径及例外；
+- 状态：初始状态、允许/禁止的迁移、终态、重复操作及状态回退；
+- 数据：新增/修改/删除/覆盖、重复输入、数据归属、共享/隔离及历史数据处理；
+- 权限：角色、操作范围、跨组织/国家/租户边界及越权结果；
+- 时间：时区、起止边界、临界时刻、有效期变更及时间来源；
+- 并发与批量：冲突检测、幂等、重试、原子性、部分成功和回滚；
+- 异常：超时、失败、重复提交、依赖不可用、部分失败及恢复后的最终状态。
+
+对每个适用维度标记 `KNOWN`、`UNKNOWN` 或 `CONFLICT`，记录其影响的 REQ/TMP/测试范围。不要要求每份需求都必须包含所有技术细节；只有与当前业务行为或验证目标相关的边界才纳入检查。
+
+**特别防止输入质量过度乐观：**
+
+1. 需求有清晰背景、目标、功能清单和较多 AC，不代表业务边界已明确；必须检查 AC 是否给出可执行条件和可判定结果。
+2. 若主流程明确，但多个关键边界仍需产品/研发解释，整体输入质量评为 `medium`，附「存在多处边界待澄清」；不能使用 `high，局部待确认` 弱化问题。
+3. `high` 只适用于主要业务规则和关键边界已经明确、剩余疑点不改变主要测试预期的情况。
+4. `low` 用于核心业务目标/流程难以理解，或大部分关键范围都无法形成可靠判定的情况；不能因单个局部疑点机械降为 low。
+5. 输入质量等级是任务级综合判断；具体 UNKNOWN/CONFLICT 仍必须按 REQ/依赖范围局部阻断。`medium` 不意味着全局阻断，也不妨碍明确范围继续设计。
+
 ## 3. 需求感知
 
 对可准入范围逐项感知并保留原文位置，至少检查与需求相关的维度：
@@ -79,6 +101,15 @@
 - `TESTABLE`：关键条件和预期有来源依据，存在可观察、可判定的验证方式。
 - `PARTIALLY_TESTABLE`：部分行为可验证；明确拆分可测与不可测范围，只阻断缺失部分。
 - `NOT_TESTABLE`：核心预期、关键条件或验证依据缺失/冲突，当前无法可靠设计该范围。
+
+四个知识状态维度按同一口径判定，避免把「不适用」误当成「缺失」：
+
+- `NOT_APPLICABLE` 表示该维度对当前业务行为不适用（例如无前置条件的查询），必须附简短理由，属于**已判定**维度，不得按缺失或未明确处理。
+- `TESTABLE`：前置条件、输入/动作、预期结果、可观察证据均为 `KNOWN` 或 `NOT_APPLICABLE`，不存在 `UNKNOWN`/`CONFLICT`。
+- `PARTIALLY_TESTABLE`：至少一个维度为 `UNKNOWN`/`CONFLICT`，同时至少一个维度为 `KNOWN`；只阻断缺失部分并拆分到 `blocked_scopes`。
+- `NOT_TESTABLE`：至少一个维度为 `UNKNOWN`/`CONFLICT`，且核心预期或验证依据确实缺失；必须提供 `blocked_reason` 与匹配的范围级阻断。
+
+**局部阻断的记录方式**：`blocked_scopes[].scope_id` 必须能落回对应 REQ——等于该 REQ 编号（整体阻断）、`REQ-001:子范围`（局部阻断），或采用 TMP/业务对象/规则级范围并在 `dependencies` 中写入该 REQ 编号。其他 REQ 的整体阻断记录即使把该 REQ 列为依赖，也不视为本 REQ 的阻断。`NOT_APPLICABLE` 的不适用理由记录在关联的 `open_questions` 或来源说明中；校验器只校验枚举与关联关系，不校验理由文本。
 
 不要把技术实现细节作为普遍前提。没有接口文档不代表页面业务不可测；没有数据库表名不代表不能验证业务结果。只有当某个测试目标确实依赖该技术证据时，才标记对应范围不可测。
 
@@ -128,7 +159,7 @@
 }
 ```
 
-该报告是准入与判断记录，不是第二份需求正文；避免复制大段原文。新设计必须包含符合 decision-routing.md 契约的 routing；既有报告可在迁移期间暂不包含该字段。每条结论应能回溯来源位置。若某维度不适用，记录 `NOT_APPLICABLE` 及简短理由，不得将其误判为缺失。完成后运行 `python -X utf8 -B <skill-root>/scripts/intake_contract.py --input work/intake_report.json --cases work/cases.json --require-routing`；非零退出时不得将准入阶段标记为完成。校验器检查状态枚举、必需数组、独立可推进范围、来源/需求 ID、被阻断 REQ 不得被 TMP 继续引用等机器可判定约束。
+该报告是准入与判断记录，不是第二份需求正文；避免复制大段原文。新设计必须包含符合 decision-routing.md 契约的 routing；任务级 `BLOCKED` 且尚无任何可识别 REQ/TMP 范围时，不生成设计 routing，routing 字段可省略（继续推进由 intake_blocked 门禁阻断）。既有报告可在迁移期间暂不包含该字段。每条结论应能回溯来源位置。若某维度不适用，记录 `NOT_APPLICABLE` 及简短理由，不得将其误判为缺失。完成后运行 `python -X utf8 -B <skill-root>/scripts/intake_contract.py --input work/intake_report.json --cases work/cases.json --require-routing`；非零退出时不得将准入阶段标记为完成。校验器检查状态枚举、必需数组、独立可推进范围、来源/需求 ID、被阻断 REQ 不得被 TMP 继续引用等机器可判定约束。
 
 ## 6. 与后续阶段的交接
 
@@ -149,3 +180,20 @@
 - 不把 UNKNOWN 写成默认值，不把 CONFLICT 自动合并。
 - 不将可测试性检查变成重复的完整用例设计；本阶段只判断能否设计、缺少什么依据及影响范围。
 - 不得把局部 `BLOCKED` 解释为全局停工；不得把全局 `BLOCKED` 降级成“带风险继续”。
+
+
+## 7. 准入与可测试性的机器一致性约束
+
+decision、source_check、testability 与 blocked_scopes 必须作为一个整体校验，不得各自独立通过：
+
+| decision | 必须满足 | 禁止情况 |
+|---|---|---|
+| PASS | 所有纳入 REQ 均有唯一 testability 记录且状态为 TESTABLE；关键维度为 KNOWN 或 NOT_APPLICABLE（不适用须有理由）；无 blocked_scopes | NOT_TESTABLE、PARTIALLY_TESTABLE、来源整体 BLOCKED |
+| PARTIAL_PASS | 至少一个独立可继续范围；至少一个明确 blocked scope；受阻 REQ 与疑点/依赖可追溯 | 无阻断范围、无独立可继续范围 |
+| BLOCKED | 不存在可独立推进范围；全局来源/范围/基线无法建立 | 仍存在可独立设计的 TESTABLE / PARTIALLY_TESTABLE 范围 |
+
+可测试性字段规则：TESTABLE 的前置条件、输入/动作、预期结果、可观察证据均为 `KNOWN` 或 `NOT_APPLICABLE`（不适用维度须记录理由）；PARTIALLY_TESTABLE 必须同时存在至少一个 `KNOWN` 维度与至少一个 `UNKNOWN`/`CONFLICT` 维度，并拆分阻断子范围；NOT_TESTABLE 必须至少有一个 `UNKNOWN`/`CONFLICT` 维度，提供 blocked_reason 并有匹配的范围级阻断记录。
+
+对启用自适应路由的新设计/修订/TMP-only，cases.json 中每个纳入 requirements 的 REQ 都必须有且仅有一条 testability 记录；遗漏记录不能被解释为不适用。纯 review/compression/export_only 不强制重跑需求准入，也不得伪造 assessment。
+
+机器校验器只证明字段和引用关系满足契约，不代替 Agent 判断范围是否真正独立、依赖闭包是否完整及预期是否有来源依据。

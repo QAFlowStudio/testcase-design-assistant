@@ -42,6 +42,7 @@
 {
   "contract_version": 1,
   "task_id": "task-local-id",
+  "task_type": "new_design",
   "status": "DESIGN_READY",
   "last_valid_checkpoint": "ANALYSIS_READY",
   "artifacts": {
@@ -53,6 +54,8 @@
   "completed_gates": ["source_read", "intake_pass", "requirement_perception", "business_testability", "requirements_and_tmp"]
 }
 ```
+
+`task_type` 与 routing 联动：`new_design`、`revision`、`tmp_only` 必须在 progress.json 写入 `task_type`，`progress_contract.py` 据此要求 intake_report 含合法 routing（等价于 intake 校验器的 `--require-routing`），并校验两处 task_type 一致（复合任务允许 progress 的 task_type 出现在 `routing.task_sequence` 中）。纯 review / compression / export_only 不强制 routing，若提供仍按路由契约校验。旧任务可暂不写 `task_type`，此时保持兼容校验；需要无条件强制时使用 `progress_contract.py --require-routing`。
 
 ## 3. 准入、感知与可测试性门禁
 
@@ -139,3 +142,17 @@
 8. 实际交付位置可访问，未决事项与未验证能力如实说明。
 
 任何一项不满足，都应报告“部分完成”或“受阻”，不得声称达到全量覆盖或零缺陷。
+
+
+## 10. 路由变更与校验新鲜度联动
+
+路由 history 写入成功不代表变更执行完成。任何模式升级/降级、风险强化启用/关闭或范围变化，都必须形成以下闭环：
+
+1. **证据登记**：记录来源位置、规则变化或经批准的范围排除；风险强化关闭必须有可核验的新证据，不能只写主观理由。
+2. **影响集计算**：从受影响 REQ/TMP/业务对象出发，沿依赖关系计算用例、覆盖格和下游阶段闭包；保留独立范围。
+3. **阶段重算**：history.recomputed_stages 必须对应真实执行；不得仅修改 routing 或 progress 标记。
+4. **旧结果失效**：任何被影响的需求、TMP、用例、步骤、覆盖证据、风险范围或门禁变化，均使关联校验指纹失效；禁止复用旧 VALIDATED / EXPORTED 状态。
+5. **重新封存**：完成受影响语义回归、全局结构校验和新指纹封存后，才可重新进入 VALIDATED。
+6. **最终核验**：导出前再检查风险范围引用、scope_execution、执行阶段和最新校验指纹。
+
+降级/关闭强化时，即使只缩小一个 scope，也必须记录 from/to、evidence、affected_scopes 和 recomputed_stages；其他未受影响范围的已验证产物可以复用，但全局一致性门禁仍须重跑。

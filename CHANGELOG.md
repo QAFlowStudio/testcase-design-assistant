@@ -2,12 +2,34 @@
 
 ## Unreleased
 
+- 准入补齐 BLOCKED 合法出口：任务级 `BLOCKED` 且尚无可识别 REQ/TMP 范围时允许省略 routing（不再要求为 unknown 风险虚构 risk_scopes），并同步 decision-routing / requirement-intake 说明与回归测试。
+
+- 进度门禁补齐路由强制：progress.json 新增 `task_type`，`new_design`/`revision`/`tmp_only` 会触发 intake routing 强制校验（等价 `--require-routing`），并校验 progress 与 routing 的 task_type 一致；`progress_contract.py` 增加 `--require-routing` 开关，旧任务缺省时保持兼容。同步 agent-execution-contract 与回归测试。
+
+- 清理评测清单伪配置：移除 `evals/scenarios.json` 中从未被 `eval_runner.py` 读取的 `per_scenario_min`、`per_scenario_max`、`critical_failure_overrides_score`；0–4 量表与关键失败否决改为文档明确的协议固定项，并补充越界分数拒绝回归测试。
+
+- 质检修复：准入校验器对 `route.risk_scopes` 中的非字符串值不再抛异常；`NOT_APPLICABLE` 按已判定维度处理（TESTABLE 允许 KNOWN/NOT_APPLICABLE，PARTIALLY_TESTABLE/NOT_TESTABLE 各要求至少一个 UNKNOWN 或 CONFLICT，PARTIALLY 另要求至少一个 KNOWN）；删除永不触发的 PARTIAL_PASS 分支；FAST 模式补齐 requirement_perception / req_tmp_analysis 仅 required 或 compact 的校验；`blocked_scopes` 增加 scope_type、blocked_by、dependencies 条目类型校验，并修正「其他 REQ 的阻断记录经 dependencies 误匹配本 REQ」；同步 decision-routing、requirement-intake 与 evals README（深度信号清单、fast 与 tmp_only 执行计划、stage_execution 精确集合、风险范围 ID 口径、关键场景清单及结果 JSON 示例），并补充回归测试。
+
+- 新增根目录 `CAPABILITY-ASSESSMENT.md`：建立当前流程、逻辑依赖、任务路由、能力成熟度等级、证据边界和 P1/P2/P3 改进基线；明确按变更影响范围定向自测，避免每次无目标全量质检。同步 README / SKILL 渐进加载索引，并将 Agent 行为评测文档与门禁场景数统一到 EVAL-01～EVAL-31。
+
+- 闭环强化自适应决策：复合任务增加逐阶段 stage_execution；非设计任务不再强制伪造需求 assessment；准入 decision/source_check/testability/blocked_scopes 与 REQ 映射强一致；Medium 风险的不可逆/高后果信号触发范围强化；risk_scopes 必须与 scope_execution 一一对应；路由降级/关闭强化需要证据、连续 history、影响集重算和校验失效。
+- 新增 EVAL-28～EVAL-31，覆盖准入与可测试性一致性、复合任务分阶段执行、Medium 风险高后果触发、路由转换证据与重新验证；决策回归测试同步扩展。
+
+- 完善任务类型、设计模式与风险强化三项决策契约：增加复合任务 task_sequence、既有基线核验、非设计任务模式不适用；明确 FAST 与风险强化互斥、风险 UNKNOWN 保守处理、risk_scopes 范围化执行及证据化关闭；补充复杂规则/状态/跨模块依赖触发 DEEP 和局部深化边界。
+- 新增 EVAL-25～EVAL-27，覆盖复合任务路由、设计模式触发与局部深度、风险强化范围及生命周期；评测总数扩展至 27 个，并纳入关键失败门禁。
+
+- 明确需求规模（Scope）Small/Medium/Large/Unknown 分级逻辑，以功能能力、业务对象、模块/系统分布、流程覆盖和独立验证范围评估；与业务复杂度分离，不以 AC 数量或文档长度单独判定。
+- 新增 EVAL-24，验证需求规模与业务复杂度的独立校准，并将评测场景扩展至 24 个。
+
+- 校准输入质量分级：主流程明确但多处业务规则、状态、数据、权限、时间、并发、批量或异常边界不清时评为 Medium；AC 数量不再作为输入质量高的替代证据。
+- 固定对话框任务路由与需求评估摘要，展示任务类型、设计模式、风险强化、需求规模、业务复杂度、输入质量、业务风险和准入结论；新增 EVAL-23 并将行为评测门禁扩展至 23 个场景。
+
 - 修复局部范围阻断的交付隔离：内部基线保留阻断范围用例并参与完整追溯校验；Excel 与飞书行数据只导出独立范围，混合关联阻断范围的用例整体隔离。
 - 修复增量修订引用同步：按不可变 case_uid 同步 TMP 反向关联、组合模型用例编号及 coverage evidence 的 case_id；编号复用歧义和同步错误阻断导出。
 - 将影响集计算与引用同步接入本地 Excel、飞书行数据两个正式导出入口。启用 revision_contract 时必须提供 --before 修订前基线；缺失基线或同步失败均拒绝导出，并重新运行完整结构/覆盖校验。
 - 新增局部范围导出、覆盖证据 UID 同步、组合模型引用同步、编号复用歧义和导出前置门禁回归测试。
 
-- 新增增量修订影响集计算器：对比修订前后 REQ/TMP/用例，识别受影响与未受影响 case_uid；自动同步 TMP→用例引用和 UID→当前编号映射，报告失效覆盖证据但不伪造证据。新增独立回归测试并纳入跨平台 CI。\n- 正式导出强制要求 task_gate 与 gate_findings 显式存在；局部阻断时要求每条交付用例标注独立范围归属，阻断范围或归属不明的用例不得导出。\n- 旧 JSON 迁移为用例生成确定性 case_uid 与当前编号映射，保留原始记录和编号，不自动生成业务编号；新增迁移回归测试并纳入 CI。\n- 明确 Agent 行为评测仍需固定模型/宿主并由独立评审实际执行；CI 脚本自测不替代 22 个场景的行为评测。\n\n- 正式导出强制要求 task_gate 与 gate_findings 显式存在；局部阻断时要求每条交付用例标注独立范围归属，阻断范围或归属不明的用例不得导出。\n- 旧 JSON 迁移为用例生成确定性 case_uid 与当前编号映射，保留原始记录和编号，不自动生成业务编号；新增迁移回归测试并纳入跨平台 CI。\n- CI 新增迁移契约测试；明确结构门禁与 Agent 行为评测的边界，后者仍需固定模型/宿主并由独立评审实际执行。\n\n- 新增统一质量门禁契约：ERROR 阻断导出，WARNING 必须记录处置与理由，ADVISORY 不阻断，SCOPE_BLOCKED 只冻结明确范围；任务级 BLOCKED 仅用于无独立可推进范围的情况。导出预检已接入机器校验。
+- 新增增量修订影响集计算器：对比修订前后 REQ/TMP/用例，识别受影响与未受影响 case_uid；自动同步 TMP→用例引用和 UID→当前编号映射，报告失效覆盖证据但不伪造证据。新增独立回归测试并纳入跨平台 CI。\n- 正式导出强制要求 task_gate 与 gate_findings 显式存在；局部阻断时要求每条交付用例标注独立范围归属，阻断范围或归属不明的用例不得导出。\n- 旧 JSON 迁移为用例生成确定性 case_uid 与当前编号映射，保留原始记录和编号，不自动生成业务编号；新增迁移回归测试并纳入 CI。\n- 明确 Agent 行为评测仍需固定模型/宿主并由独立评审实际执行；CI 脚本自测不替代 24 个场景的行为评测。\n\n- 正式导出强制要求 task_gate 与 gate_findings 显式存在；局部阻断时要求每条交付用例标注独立范围归属，阻断范围或归属不明的用例不得导出。\n- 旧 JSON 迁移为用例生成确定性 case_uid 与当前编号映射，保留原始记录和编号，不自动生成业务编号；新增迁移回归测试并纳入跨平台 CI。\n- CI 新增迁移契约测试；明确结构门禁与 Agent 行为评测的边界，后者仍需固定模型/宿主并由独立评审实际执行。\n\n- 新增统一质量门禁契约：ERROR 阻断导出，WARNING 必须记录处置与理由，ADVISORY 不阻断，SCOPE_BLOCKED 只冻结明确范围；任务级 BLOCKED 仅用于无独立可推进范围的情况。导出预检已接入机器校验。
 - 新增稳定用例身份契约与回归测试：revision_contract 校验 case_uid 唯一性及当前编号映射；增量修订允许保留未受影响编号并验证唯一性，不再因局部修改强制全量重编号。
 - 新增 EVAL-21 / EVAL-22，覆盖局部修订身份稳定性和统一门禁分级；评测汇总器与 CI 自测扩展到 22 个场景。
 - 梳理规范唯一来源：明确准入、字段、覆盖、门禁、执行可靠性、输出格式和自动交付各自的规范边界，减少角色文档之间的重复定义。
