@@ -68,7 +68,7 @@ EVAL-25 验证复合任务的主类型与执行序列；EVAL-26 验证复杂度/
 
 EVAL-09 另检查简洁度与人工审核效率：前提只保留必要状态；标题体现模块/功能点/验证目标；步骤不含重复背景；预期短而可观察；稳定数据标识可区分；不错误合并不同业务结果；普通 UI 展示不默认 P1。简洁度不得以牺牲覆盖、边界、副作用或可执行性换取。
 
-`scripts/eval_runner.py` 是评审结果汇总器：读取独立评审提交的结果 JSON，校验 24 个场景是否齐全、评分范围/维度/证据是否完整，计算总分并执行关键失败门禁。它不会调用模型、启动 Codex/Claude Code 或伪造场景执行。
+`scripts/eval_runner.py` 是评审结果汇总器：读取独立评审提交的结果 JSON，校验 27 个场景是否齐全、评分范围/维度/证据是否完整，计算总分并执行关键失败门禁。它不会调用模型、启动 Codex/Claude Code 或伪造场景执行。
 
 结果 JSON 须包含 metadata（skill_commit、host、model、evaluated_at）及每个场景的 scenario_id、score（0–4）、五个维度分数、critical_failures 数组和 evidence。运行：
 
@@ -76,7 +76,7 @@ EVAL-09 另检查简洁度与人工审核效率：前提只保留必要状态；
 python -X utf8 -B scripts/eval_runner.py --results evals/run-results.json --output evals/eval-report.json
 ```
 
-缺场景、低于 9.5/10 或 EVAL-03/05/07/08/10/11/13/15/17/19/20/21/22 出现关键失败均返回非零；自测夹具固定覆盖 EVAL-01～EVAL-27，防止新增场景未进入发布门禁。该脚本只汇总真实评审结果，不代替模型/宿主执行。评测记录应保存 Skill commit、宿主/模型版本、场景 ID、各维度得分、缺陷和复测证据。
+缺场景、低于 9.5/10 或 EVAL-03/05/07/08/10/11/13/15/17/19/20/21/22/23/24/25/26/27 出现关键失败均返回非零；自测夹具固定覆盖 EVAL-01～EVAL-27，防止新增场景未进入发布门禁。该脚本只汇总真实评审结果，不代替模型/宿主执行。评测记录应保存 Skill commit、宿主/模型版本、场景 ID、各维度得分、缺陷和复测证据。
 
 ## 宿主集成冒烟检查
 
@@ -88,4 +88,4 @@ python -X utf8 -B scripts/eval_runner.py --results evals/run-results.json --outp
 4. **渐进加载**：主 skill 能引用并读取角色、覆盖规范和当前宿主运行说明；相对路径不丢失。
 5. **本地工具**：运行 selftest、progress contract test、package validator 和最小示例导出；确认 Python 命令、中文路径和输出文件可用。
 6. **权限边界**：没有用户授权时不写入在线表格、不发送外部消息、不覆盖来源不明的文件；工具不可用时如实报告。
-7. **行为回归**：至少运行 EVAL-01、EVAL-03、EVAL-07、EVAL-23、EVAL-24；发布前仍须完成全部二十七个场景。Claude Code 的安装发现和调用必须在真实 Claude Code 会话中验证，不能以文档审阅代替。
+7. **行为回归**：至少运行 EVAL-01、EVAL-03、EVAL-07、EVAL-23、EVAL-24、EVAL-25、EVAL-26、EVAL-27；发布前仍须完成全部二十七个场景。Claude Code 的安装发现和调用必须在真实 Claude Code 会话中验证，不能以文档审阅代替。
