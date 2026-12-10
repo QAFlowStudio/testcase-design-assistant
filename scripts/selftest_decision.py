@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for adaptive routing embedded in intake_report.json."""
 import unittest
-from intake_contract import validate_routing
+from intake_contract import validate_routing, validate_intake
 
 def sample():
     return {
