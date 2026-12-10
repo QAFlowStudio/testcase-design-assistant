@@ -90,6 +90,33 @@ def migrate(data: dict) -> tuple[dict, dict]:
             else:
                 conversion_errors.append({"severity": "error", "code": "migration_pairing", "location": loc + ".steps",
                                           "message": "旧步骤与预期无法明确逐项配对；保留原文，需人工据原需求整理"})
+    # Assign deterministic stable identities without changing visible legacy IDs.
+    # The original input is archived above; ordinal is included to distinguish exact duplicates.
+    identity_map = []
+    for index, case in enumerate(draft.get("cases", []), 1):
+        if not isinstance(case, dict):
+            continue
+        case_id = case.get("用例编号", case.get("case_id", case.get("Case ID")))
+        if not isinstance(case_id, str) or not case_id.strip():
+            conversion_errors.append({"severity": "error", "code": "migration_case_id", "location": f"cases[{index}]",
+                                      "message": "旧用例缺少可识别的当前编号；迁移不擅自生成业务编号"})
+            continue
+        uid = case.get("case_uid")
+        if not isinstance(uid, str) or not uid.strip():
+            identity_source = json.dumps({"ordinal": index, "case_id": case_id.strip(), "case": case},
+                                         ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            uid = "case-" + hashlib.sha256(identity_source.encode("utf-8")).hexdigest()[:20]
+            case["case_uid"] = uid
+            changes.append({"location": f"cases[{index}].case_uid", "action": "按原始记录内容与原始顺序生成确定性 UID；可重复迁移，不改当前编号"})
+        previous = case.get("previous_case_ids", [])
+        if not isinstance(previous, list) or any(not isinstance(v, str) or not v.strip() for v in previous):
+            conversion_errors.append({"severity": "error", "code": "migration_identity_history", "location": f"cases[{index}].previous_case_ids",
+                                      "message": "历史编号必须是非空字符串数组；请人工核对"})
+            previous = []
+        identity_map.append({"case_uid": uid, "case_id": case_id.strip(), "previous_case_ids": previous})
+    if identity_map:
+        draft.setdefault("meta", {})["revision_contract"] = 1
+        draft["meta"]["case_identity"] = identity_map
     errors, warnings = list(conversion_errors), []
     try:
         _, _, warnings = prepare_design(draft)
