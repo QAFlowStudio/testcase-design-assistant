@@ -43,6 +43,8 @@ scripts/coverage_contract.py
 scripts/design_validation.py
 scripts/export_feishu_rows.py
 scripts/migrate_legacy_json.py
+scripts/selftest_revision_impact.py
+scripts/revision_impact.py
 scripts/selftest_migration.py
 scripts/proofread.py
 scripts/progress_contract.py
