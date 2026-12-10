@@ -14,19 +14,11 @@ CONTRACT = 1
 # Include every design-bearing collection and gate/identity metadata. Exclude only
 # the seal fields themselves so the digest is stable after it is written.
 def validation_payload(data):
-    meta = copy.deepcopy(data.get("meta") or {})
+    payload = copy.deepcopy(data)
+    meta = payload.setdefault("meta", {})
     for key in ("validation_snapshot", "validation_status", "validation_contract"):
         meta.pop(key, None)
-    return {
-        "schema_version": data.get("schema_version"),
-        "meta": meta,
-        "requirements": data.get("requirements"),
-        "tmps": data.get("tmps"),
-        "cases": data.get("cases"),
-        "open_questions": data.get("open_questions"),
-        "coverage_cells": data.get("coverage_cells"),
-        "red_team": data.get("red_team"),
-    }
+    return payload
 
 
 def fingerprint(data):
