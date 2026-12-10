@@ -188,6 +188,8 @@ def synchronize(data, before=None):
             tmp["关联用例"] = sorted(set(case_ids_by_tmp.get(key, [])))
     if meta.get("revision_contract") == 1:
         meta["case_identity"] = identity
+    if before is not None:
+        meta["revision_mode"] = "incremental"
 
     # Resolve coverage evidence by immutable UID before changing visible case IDs.
     # If an old ID has been reused by another UID, fail closed rather than guessing.
