@@ -33,7 +33,7 @@ def base_data() -> dict:
     """最小可用数据：2 条测试要点、3 条用例；数量提示与质量问题分别报告。"""
     return {
         "schema_version": 1,
-        "meta": {"requirement": "自检需求", "version": "selftest"},
+        "meta": {"requirement": "自检需求", "version": "selftest", "task_gate": "PASS", "gate_findings": []},
         "requirements": [
             {
                 "需求编号": "REQ-001",
