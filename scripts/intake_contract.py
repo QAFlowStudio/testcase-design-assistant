@@ -27,7 +27,7 @@ def validate_routing(routing):
     sequence=routing.get("task_sequence",[routing.get("task_type")])
     if not isinstance(sequence,list) or not sequence or any(not isinstance(x,str) or x not in ROUTING_TASKS for x in sequence):
         errors.append("routing.task_sequence must be a non-empty array of valid task types")
-        sequence=[routing.get("task_type")]
+        sequence=[routing.get("task_type")] if isinstance(routing.get("task_type"),str) else []
     design_tasks={"new_design","revision","tmp_only"}
     has_design=any(x in design_tasks for x in sequence)
     assessment=routing.get("assessment")
@@ -51,7 +51,7 @@ def validate_routing(routing):
             if route.get("base_mode")=="fast" and signals & fast_blockers: errors.append("fast route is prohibited by unresolved critical, interacting-rule or cross-module signals")
             deep_triggers={"interacting_state_rules","complex_rule_branches","temporal_concurrency_dependency","complex_cross_module_dependency"}
             if (assessment.get("complexity")=="high" or signals & deep_triggers) and route.get("base_mode")!="deep": errors.append("high complexity or explicit deep trigger requires deep mode")
-            if assessment.get("risk") in {"high","unknown"} and route.get("risk_overlay")!="risk_enhanced": errors.append("high or unknown risk requires risk_enhanced overlay")
+            if has_design and assessment.get("risk") in {"high","unknown"} and route.get("risk_overlay")!="risk_enhanced": errors.append("high or unknown risk requires risk_enhanced overlay")
             if "high_risk_behavior_found" in signals and route.get("risk_overlay")!="risk_enhanced": errors.append("high-risk behavior signal requires risk_enhanced overlay")
             if route.get("base_mode")=="fast" and route.get("risk_overlay")=="risk_enhanced": errors.append("fast mode cannot be combined with risk_enhanced overlay")
             scopes=route.get("risk_scopes",[])
@@ -77,7 +77,7 @@ def validate_routing(routing):
         if isinstance(route,dict) and route.get("risk_overlay")=="risk_enhanced":
             if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
             if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review on the reinforced scope")
-        if isinstance(assessment,dict) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
+        if has_design and isinstance(assessment,dict) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
         if not has_design:
             if isinstance(route,dict) and route.get("base_mode")!="not_applicable": errors.append("non-design task sequence requires base_mode=not_applicable")
         elif isinstance(route,dict) and route.get("base_mode")=="not_applicable":
