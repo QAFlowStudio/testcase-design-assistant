@@ -162,21 +162,79 @@ def validate_gate_contract(data):
             if not case_scopes <= allowed_ids:
                 errors.append(issue("undeclared_case_scope", loc,
                                     "用例范围必须全部属于阻断范围或 independent_scope_ids；未知范围不得导出"))
+    # Explicit dependency edges extend a local block through business flows.
+    # A dependent case is held if any prerequisite case/scope is held.
+    cases = [x for x in data.get("cases", []) if isinstance(x, dict)]
+    uid_to_case = {x.get("case_uid"): x for x in cases if isinstance(x.get("case_uid"), str)}
+    for index, case in enumerate(cases, 1):
+        deps = case.get("_depends_on_case_uids", [])
+        scope_deps = case.get("_depends_on_scope_ids", [])
+        if not isinstance(deps, list) or any(not isinstance(v, str) or not v.strip() for v in deps):
+            errors.append(issue("case_dependency_shape", f"cases[{index}]._depends_on_case_uids",
+                                "必须是稳定 case_uid 字符串数组"))
+            continue
+        if not isinstance(scope_deps, list) or any(not isinstance(v, str) or not v.strip() for v in scope_deps):
+            errors.append(issue("case_dependency_scope_shape", f"cases[{index}]._depends_on_scope_ids",
+                                "必须是 scope ID 字符串数组"))
+            continue
+        if case.get("case_uid") in deps:
+            errors.append(issue("case_dependency_self", f"cases[{index}]._depends_on_case_uids",
+                                "用例不能依赖自身"))
+        missing = [v for v in deps if v not in uid_to_case]
+        if missing:
+            errors.append(issue("case_dependency_unknown", f"cases[{index}]._depends_on_case_uids",
+                                "依赖 UID 不存在：" + ", ".join(missing)))
     if errors:
         raise DesignValidationError(errors)
 
 
-def is_exportable_case(data, case):
-    """Keep blocked-scope cases in the internal baseline, but never in Excel."""
+def blocked_case_uids(data):
+    """Return the transitive closure of cases affected by blocked scopes."""
     meta = data.get("meta") or {}
-    blocked = {
-        scope
-        for finding in meta.get("gate_findings", [])
+    blocked_scopes = {
+        scope for finding in meta.get("gate_findings", [])
         if isinstance(finding, dict) and finding.get("level") == "SCOPE_BLOCKED"
-        for scope in finding.get("scope_ids", [])
-        if isinstance(scope, str)
+        for scope in finding.get("scope_ids", []) if isinstance(scope, str)
     }
-    if not blocked:
+    cases = [x for x in data.get("cases", []) if isinstance(x, dict)]
+    blocked = set()
+    for case in cases:
+        scopes = case.get("_scope_ids", [])
+        scope_deps = case.get("_depends_on_scope_ids", [])
+        if (isinstance(scopes, list) and set(scopes) & blocked_scopes) or (
+            isinstance(scope_deps, list) and set(scope_deps) & blocked_scopes
+        ):
+            uid = case.get("case_uid")
+            if isinstance(uid, str):
+                blocked.add(uid)
+    changed = True
+    while changed:
+        changed = False
+        for case in cases:
+            uid = case.get("case_uid")
+            deps = case.get("_depends_on_case_uids", [])
+            if isinstance(uid, str) and uid not in blocked and isinstance(deps, list) and set(deps) & blocked:
+                blocked.add(uid)
+                changed = True
+    return blocked
+
+
+def is_exportable_case(data, case):
+    """Exclude direct and transitive business dependencies of blocked scopes."""
+    meta = data.get("meta") or {}
+    has_blocks = any(isinstance(x, dict) and x.get("level") == "SCOPE_BLOCKED"
+                     for x in meta.get("gate_findings", []))
+    if not has_blocks:
         return True
+    uid = case.get("case_uid") if isinstance(case, dict) else None
+    if not isinstance(uid, str):
+        return False
+    if uid in blocked_case_uids(data):
+        return False
     scopes = case.get("_scope_ids") if isinstance(case, dict) else None
-    return isinstance(scopes, list) and bool(scopes) and not (set(scopes) & blocked)
+    blocked_scopes = {
+        scope for finding in meta.get("gate_findings", [])
+        if isinstance(finding, dict) and finding.get("level") == "SCOPE_BLOCKED"
+        for scope in finding.get("scope_ids", []) if isinstance(scope, str)
+    }
+    return isinstance(scopes, list) and bool(scopes) and not (set(scopes) & blocked_scopes)
