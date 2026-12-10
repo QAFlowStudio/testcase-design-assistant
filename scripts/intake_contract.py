@@ -192,7 +192,7 @@ def validate_routing(routing,cases=None):
             if not _valid_nonempty_strings(item.get("affected_scopes")) or not _valid_nonempty_strings(item.get("recomputed_stages")): errors.append(f"routing.history[{i}] requires non-empty affected_scopes and recomputed_stages")
             if previous_mode is not None and fm!=previous_mode: errors.append(f"routing.history[{i}] does not continue the previous mode")
             previous_mode=tm
-            if fm in MODE_RANK and tm in MODE_RANK and MODE_RANK[tm]<MODE_RANK[fm]:
+            if isinstance(fm,str) and isinstance(tm,str) and fm in MODE_RANK and tm in MODE_RANK and MODE_RANK[tm]<MODE_RANK[fm]:
                 if not isinstance(item.get("evidence"),str) or not item["evidence"].strip(): errors.append(f"routing.history[{i}] mode downgrade requires evidence")
             if any(k in item for k in ("from_overlay","to_overlay","overlay_reason")):
                 fo,to=item.get("from_overlay"),item.get("to_overlay")
