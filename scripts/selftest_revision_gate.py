@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Regression tests for stable case identity and unified quality-gate semantics."""
 import unittest
+import copy
+import tempfile
+import zipfile
+from pathlib import Path
 from revision_gate_contract import validate_revision_identity, validate_gate_contract, is_exportable_case
 from design_validation import DesignValidationError
 import build_testcase_workbook as B
@@ -105,6 +109,48 @@ class RevisionGateContractTests(unittest.TestCase):
         d["meta"]["independent_scope_ids"].append("REQ-003")
         with self.assertRaises(DesignValidationError):
             validate_gate_contract(d)
+
+    def test_workbook_contains_only_independent_scope_cases(self):
+        example = Path(__file__).resolve().parents[1] / "examples" / "minimal.json"
+        d = B.load_json(str(example))
+        d["meta"]["task_gate"] = "PARTIAL_PASS"
+        d["meta"]["independent_scope_ids"] = ["REQ-001"]
+        d["meta"]["gate_findings"] = [
+            {"id": "G-BLOCK", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-002"],
+             "rationale": "第二需求规则待确认"}
+        ]
+        d["meta"].pop("coverage_contract", None)
+        d.pop("coverage_cells", None)
+        for req in d["requirements"]:
+            req.pop("coverage_scopes", None)
+        d["cases"][0]["_scope_ids"] = ["REQ-001"]
+
+        req2 = copy.deepcopy(d["requirements"][0])
+        req2.update({"需求编号": "REQ-002", "需求条目": "第二需求示例", "章节顺序": 2})
+        d["requirements"].append(req2)
+        tmp2 = copy.deepcopy(d["tmps"][0])
+        tmp2.update({"要点编号": "TMP-002", "测试要点": "第二测试要点", "关联需求": ["REQ-002"],
+                     "关联用例": ["TC-002"]})
+        d["tmps"].append(tmp2)
+        case2 = copy.deepcopy(d["cases"][0])
+        case2.update({"用例编号": "TC-002", "用例标题": "提交按钮_第二需求示例",
+                      "_order_requirement_id": "REQ-002", "_testpoints": ["TMP-002"],
+                      "_scope_ids": ["REQ-002"]})
+        case2["_title_path"] = dict(case2["_title_path"], testpoint="第二需求示例")
+        d["cases"].append(case2)
+
+        with tempfile.TemporaryDirectory() as folder:
+            output = str(Path(folder) / "partial.xlsx")
+            result = B.build(d, output, None)
+            self.assertEqual(result["cases"], 1)
+            self.assertEqual(result["internal_cases"], 2)
+            self.assertEqual(result["scope_blocked_cases"], 1)
+            with zipfile.ZipFile(output) as workbook:
+                sheet_xml = workbook.read("xl/worksheets/sheet1.xml").decode("utf-8")
+                shared = workbook.read("xl/sharedStrings.xml").decode("utf-8")
+                payload = sheet_xml + shared
+                self.assertIn("TC-001", payload)
+                self.assertNotIn("TC-002", payload)
 
     def test_revision_export_requires_before_baseline(self):
         d = data()
