@@ -28,6 +28,8 @@ def validate_routing(routing):
     if not isinstance(sequence,list) or not sequence or any(not isinstance(x,str) or x not in ROUTING_TASKS for x in sequence):
         errors.append("routing.task_sequence must be a non-empty array of valid task types")
         sequence=[routing.get("task_type")] if isinstance(routing.get("task_type"),str) else []
+    if isinstance(routing.get("task_type"),str) and routing.get("task_type") in ROUTING_TASKS and routing.get("task_type") not in sequence:
+        errors.append("routing.task_type must be included in task_sequence")
     design_tasks={"new_design","revision","tmp_only"}
     has_design=any(x in design_tasks for x in sequence)
     assessment=routing.get("assessment")
@@ -112,6 +114,10 @@ def validate_routing(routing):
                 if not isinstance(item.get(key),str) or not item[key].strip(): errors.append(f"routing.history[{i}].{key} is required")
             for key in ("affected_scopes","recomputed_stages"):
                 if not isinstance(item.get(key),list) or any(not isinstance(x,str) or not x.strip() for x in item.get(key,[])): errors.append(f"routing.history[{i}].{key} must be an array of strings")
+            overlay_keys=("from_overlay","to_overlay","overlay_reason")
+            if any(key in item for key in overlay_keys):
+                if item.get("from_overlay") not in {"none","risk_enhanced"} or item.get("to_overlay") not in {"none","risk_enhanced"} or not isinstance(item.get("overlay_reason"),str) or not item["overlay_reason"].strip():
+                    errors.append(f"routing.history[{i}] overlay transition requires valid from_overlay, to_overlay and overlay_reason")
     usage=routing.get("usage")
     if not isinstance(usage,dict): errors.append("routing.usage must be an object")
     else:
