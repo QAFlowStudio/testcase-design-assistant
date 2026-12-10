@@ -8,7 +8,7 @@ DECISIONS={"PASS","PARTIAL_PASS","BLOCKED"}
 TESTABILITY={"TESTABLE","PARTIALLY_TESTABLE","NOT_TESTABLE"}
 KNOWLEDGE={"KNOWN","UNKNOWN","CONFLICT","NOT_APPLICABLE"}
 ROUTING_TASKS={"new_design","revision","review","compression","tmp_only","export_only"}
-ROUTING_MODES={"fast","standard","deep"}
+ROUTING_MODES={"fast","standard","deep","not_applicable"}
 ROUTING_LEVELS={"required","compact","conditional","skipped"}
 
 def _items(value,label,errors):
@@ -24,6 +24,12 @@ def validate_routing(routing):
     if not isinstance(routing,dict): return ["routing must be an object"]
     if routing.get("contract_version")!=1 or isinstance(routing.get("contract_version"),bool): errors.append("routing.contract_version must be integer 1")
     if not isinstance(routing.get("task_type"),str) or routing.get("task_type") not in ROUTING_TASKS: errors.append("routing.task_type is invalid")
+    sequence=routing.get("task_sequence",[routing.get("task_type")])
+    if not isinstance(sequence,list) or not sequence or any(not isinstance(x,str) or x not in ROUTING_TASKS for x in sequence):
+        errors.append("routing.task_sequence must be a non-empty array of valid task types")
+        sequence=[routing.get("task_type")]
+    design_tasks={"new_design","revision","tmp_only"}
+    has_design=any(x in design_tasks for x in sequence)
     assessment=routing.get("assessment")
     if not isinstance(assessment,dict): errors.append("routing.assessment must be an object")
     else:
@@ -41,11 +47,18 @@ def validate_routing(routing):
             safe={"scope":"small","complexity":"low","input_quality":"high","risk":"low","confidence":"high"}
             if route.get("base_mode")=="fast" and any(assessment.get(k)!=v for k,v in safe.items()): errors.append("fast route requires small scope, low complexity/risk, high input quality and confidence")
             signals={x for x in assessment.get("signals",[]) if isinstance(x,str)} if isinstance(assessment.get("signals"),list) else set()
-            fast_blockers={"critical_rule_missing","source_conflict","unresolved_conflict","complex_cross_module_dependency"}
-            if route.get("base_mode")=="fast" and signals & fast_blockers: errors.append("fast route is prohibited by unresolved critical or cross-module signals")
-            if assessment.get("complexity")=="high" and route.get("base_mode")!="deep": errors.append("high complexity requires deep mode")
-            if assessment.get("risk")=="high" and route.get("risk_overlay")!="risk_enhanced": errors.append("high risk requires risk_enhanced overlay")
+            fast_blockers={"critical_rule_missing","source_conflict","unresolved_conflict","complex_cross_module_dependency","interacting_state_rules","complex_rule_branches","risk_unknown_requires_review"}
+            if route.get("base_mode")=="fast" and signals & fast_blockers: errors.append("fast route is prohibited by unresolved critical, interacting-rule or cross-module signals")
+            deep_triggers={"interacting_state_rules","complex_rule_branches","temporal_concurrency_dependency","complex_cross_module_dependency"}
+            if (assessment.get("complexity")=="high" or signals & deep_triggers) and route.get("base_mode")!="deep": errors.append("high complexity or explicit deep trigger requires deep mode")
+            if assessment.get("risk") in {"high","unknown"} and route.get("risk_overlay")!="risk_enhanced": errors.append("high or unknown risk requires risk_enhanced overlay")
             if "high_risk_behavior_found" in signals and route.get("risk_overlay")!="risk_enhanced": errors.append("high-risk behavior signal requires risk_enhanced overlay")
+            if route.get("base_mode")=="fast" and route.get("risk_overlay")=="risk_enhanced": errors.append("fast mode cannot be combined with risk_enhanced overlay")
+            scopes=route.get("risk_scopes",[])
+            if route.get("risk_overlay")=="risk_enhanced":
+                if not isinstance(scopes,list) or not scopes or any(not isinstance(x,str) or not x.strip() for x in scopes): errors.append("risk_enhanced requires non-empty route.risk_scopes")
+            elif scopes not in ([],None):
+                errors.append("route.risk_scopes must be empty when risk_overlay is none")
     plan=routing.get("execution_plan")
     keys={"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis","coverage_check","semantic_review"}
     if not isinstance(plan,dict): errors.append("routing.execution_plan must be an object")
@@ -63,8 +76,12 @@ def validate_routing(routing):
                 if plan.get(key) not in {"required","compact"}: errors.append(f"standard mode cannot skip {key}")
         if isinstance(route,dict) and route.get("risk_overlay")=="risk_enhanced":
             if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
-            if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review")
-        if isinstance(assessment,dict) and assessment.get("risk")=="high" and plan.get("risk_analysis")!="required": errors.append("high risk requires risk_analysis")
+            if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review on the reinforced scope")
+        if isinstance(assessment,dict) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
+        if not has_design:
+            if isinstance(route,dict) and route.get("base_mode")!="not_applicable": errors.append("non-design task sequence requires base_mode=not_applicable")
+        elif isinstance(route,dict) and route.get("base_mode")=="not_applicable":
+            errors.append("design task sequence requires fast, standard or deep base_mode")
         task=routing.get("task_type") if isinstance(routing.get("task_type"),str) else None
         if task in {"new_design","revision"}:
             for key in ("business_testability","functional_cases","coverage_check"):
