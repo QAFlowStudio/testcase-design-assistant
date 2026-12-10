@@ -125,7 +125,53 @@ class IntakeConsistencyTests(unittest.TestCase):
         self.assertTrue(any("PASS cannot include" in x for x in validate_intake(report,self.cases())))
     def test_testable_requires_all_evidence_dimensions_known(self):
         report=self.report(); report["testability"][0]["expected_outcome"]="UNKNOWN"
-        self.assertTrue(any("TESTABLE requires all four" in x for x in validate_intake(report,self.cases())))
+        self.assertTrue(any("TESTABLE requires" in x for x in validate_intake(report,self.cases())))
+    def test_not_applicable_dimension_is_not_a_knowledge_gap(self):
+        report=self.report(); report["testability"][0]["preconditions"]="NOT_APPLICABLE"
+        self.assertEqual(validate_intake(report,self.cases()),[])
+    def test_partially_testable_requires_an_unresolved_dimension(self):
+        report=self.report(); report["decision"]="PARTIAL_PASS"
+        item=report["testability"][0]; item["status"]="PARTIALLY_TESTABLE"; item["preconditions"]="NOT_APPLICABLE"
+        error=any("PARTIALLY_TESTABLE requires at least one UNKNOWN" in x for x in validate_intake(report,self.cases()))
+        self.assertTrue(error)
+    def test_partially_testable_requires_a_known_dimension(self):
+        report=self.report(); report["decision"]="PARTIAL_PASS"
+        item=report["testability"][0]; item["status"]="PARTIALLY_TESTABLE"
+        item["preconditions"]="UNKNOWN"; item["inputs_and_actions"]="CONFLICT"
+        item["expected_outcome"]="NOT_APPLICABLE"; item["observable_evidence"]="NOT_APPLICABLE"
+        error=any("requires at least one KNOWN dimension" in x for x in validate_intake(report,self.cases()))
+        self.assertTrue(error)
+    def test_not_testable_requires_an_unresolved_dimension(self):
+        report=self.report(); report["decision"]="PARTIAL_PASS"
+        item=report["testability"][0]; item["status"]="NOT_TESTABLE"; item["blocked_reason"]="core rule missing"
+        item["preconditions"]="NOT_APPLICABLE"; item["inputs_and_actions"]="NOT_APPLICABLE"
+        report["blocked_scopes"]=[{"scope_id":"REQ-1","reason":"core rule missing","status":"BLOCKED"}]
+        error=any("NOT_TESTABLE requires at least one UNKNOWN" in x for x in validate_intake(report,self.cases()))
+        self.assertTrue(error)
+    def test_blocked_scope_of_another_requirement_cannot_satisfy_not_testable(self):
+        report=self.report(); report["decision"]="PARTIAL_PASS"
+        item=report["testability"][0]; item["status"]="NOT_TESTABLE"; item["blocked_reason"]="rule missing"
+        report["blocked_scopes"]=[{"scope_id":"REQ-2","reason":"blocked elsewhere","status":"BLOCKED","dependencies":["REQ-1"]}]
+        self.assertTrue(any("must have a matching blocked scope" in x for x in validate_intake(report,self.cases())))
+    def test_fast_mode_cannot_skip_requirement_perception(self):
+        r=sample(); r["task_type"]="tmp_only"; r["task_sequence"]=["tmp_only"]
+        r["execution_plan"].update({"functional_cases":"skipped","e2e_cases":"skipped"})
+        self.assertEqual(validate_routing(r),[])
+        r["execution_plan"]["requirement_perception"]="skipped"
+        self.assertTrue(any("fast mode may only use required or compact" in x for x in validate_routing(r)))
+    def test_malformed_risk_scope_values_are_reported_not_crashed(self):
+        r=sample(); r["assessment"]["risk"]="high"; r["route"]["base_mode"]="standard"
+        r["route"]["risk_overlay"]="risk_enhanced"; r["route"]["risk_scopes"]=[[],{}]
+        self.assertTrue(any("risk_scopes entries must be non-empty strings" in x for x in validate_routing(r)))
+    def test_malformed_blocked_scope_links_are_reported(self):
+        report=self.report(); report["decision"]="PARTIAL_PASS"
+        report["testability"][0]["status"]="NOT_TESTABLE"; report["testability"][0]["blocked_reason"]="x"
+        report["testability"][0]["expected_outcome"]="UNKNOWN"
+        report["blocked_scopes"]=[{"scope_id":"REQ-1","reason":"x","status":"BLOCKED","scope_type":1,"blocked_by":[[]],"dependencies":[2]}]
+        errors=validate_intake(report,self.cases())
+        self.assertTrue(any("blocked_by entries must be non-empty strings" in x for x in errors))
+        self.assertTrue(any("dependencies entries must be non-empty strings" in x for x in errors))
+        self.assertTrue(any("scope_type must be a non-empty string" in x for x in errors))
     def test_every_requirement_needs_testability_record(self):
         report=self.report(); report["testability"]=[]; report["routing"]=sample()
         self.assertTrue(any("missing testability" in x for x in validate_intake(report,self.cases(),require_routing=True)))

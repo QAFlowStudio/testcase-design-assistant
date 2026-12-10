@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 质检修复：准入校验器对 `route.risk_scopes` 中的非字符串值不再抛异常；`NOT_APPLICABLE` 按已判定维度处理（TESTABLE 允许 KNOWN/NOT_APPLICABLE，PARTIALLY_TESTABLE/NOT_TESTABLE 各要求至少一个 UNKNOWN 或 CONFLICT，PARTIALLY 另要求至少一个 KNOWN）；删除永不触发的 PARTIAL_PASS 分支；FAST 模式补齐 requirement_perception / req_tmp_analysis 仅 required 或 compact 的校验；`blocked_scopes` 增加 scope_type、blocked_by、dependencies 条目类型校验，并修正「其他 REQ 的阻断记录经 dependencies 误匹配本 REQ」；同步 decision-routing、requirement-intake 与 evals README（深度信号清单、fast 与 tmp_only 执行计划、stage_execution 精确集合、风险范围 ID 口径、关键场景清单及结果 JSON 示例），并补充回归测试。
+
 - 新增根目录 `CAPABILITY-ASSESSMENT.md`：建立当前流程、逻辑依赖、任务路由、能力成熟度等级、证据边界和 P1/P2/P3 改进基线；明确按变更影响范围定向自测，避免每次无目标全量质检。同步 README / SKILL 渐进加载索引，并将 Agent 行为评测文档与门禁场景数统一到 EVAL-01～EVAL-31。
 
 - 闭环强化自适应决策：复合任务增加逐阶段 stage_execution；非设计任务不再强制伪造需求 assessment；准入 decision/source_check/testability/blocked_scopes 与 REQ 映射强一致；Medium 风险的不可逆/高后果信号触发范围强化；risk_scopes 必须与 scope_execution 一一对应；路由降级/关闭强化需要证据、连续 history、影响集重算和校验失效。

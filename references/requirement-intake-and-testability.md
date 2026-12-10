@@ -102,6 +102,15 @@
 - `PARTIALLY_TESTABLE`：部分行为可验证；明确拆分可测与不可测范围，只阻断缺失部分。
 - `NOT_TESTABLE`：核心预期、关键条件或验证依据缺失/冲突，当前无法可靠设计该范围。
 
+四个知识状态维度按同一口径判定，避免把「不适用」误当成「缺失」：
+
+- `NOT_APPLICABLE` 表示该维度对当前业务行为不适用（例如无前置条件的查询），必须附简短理由，属于**已判定**维度，不得按缺失或未明确处理。
+- `TESTABLE`：前置条件、输入/动作、预期结果、可观察证据均为 `KNOWN` 或 `NOT_APPLICABLE`，不存在 `UNKNOWN`/`CONFLICT`。
+- `PARTIALLY_TESTABLE`：至少一个维度为 `UNKNOWN`/`CONFLICT`，同时至少一个维度为 `KNOWN`；只阻断缺失部分并拆分到 `blocked_scopes`。
+- `NOT_TESTABLE`：至少一个维度为 `UNKNOWN`/`CONFLICT`，且核心预期或验证依据确实缺失；必须提供 `blocked_reason` 与匹配的范围级阻断。
+
+**局部阻断的记录方式**：`blocked_scopes[].scope_id` 必须能落回对应 REQ——等于该 REQ 编号（整体阻断）、`REQ-001:子范围`（局部阻断），或采用 TMP/业务对象/规则级范围并在 `dependencies` 中写入该 REQ 编号。其他 REQ 的整体阻断记录即使把该 REQ 列为依赖，也不视为本 REQ 的阻断。`NOT_APPLICABLE` 的不适用理由记录在关联的 `open_questions` 或来源说明中；校验器只校验枚举与关联关系，不校验理由文本。
+
 不要把技术实现细节作为普遍前提。没有接口文档不代表页面业务不可测；没有数据库表名不代表不能验证业务结果。只有当某个测试目标确实依赖该技术证据时，才标记对应范围不可测。
 
 ## 5. 统一产物
@@ -179,11 +188,11 @@ decision、source_check、testability 与 blocked_scopes 必须作为一个整�
 
 | decision | 必须满足 | 禁止情况 |
 |---|---|---|
-| PASS | 所有纳入 REQ 均有唯一 testability 记录且状态为 TESTABLE；关键维度全 KNOWN；无 blocked_scopes | NOT_TESTABLE、PARTIALLY_TESTABLE、来源整体 BLOCKED |
+| PASS | 所有纳入 REQ 均有唯一 testability 记录且状态为 TESTABLE；关键维度为 KNOWN 或 NOT_APPLICABLE（不适用须有理由）；无 blocked_scopes | NOT_TESTABLE、PARTIALLY_TESTABLE、来源整体 BLOCKED |
 | PARTIAL_PASS | 至少一个独立可继续范围；至少一个明确 blocked scope；受阻 REQ 与疑点/依赖可追溯 | 无阻断范围、无独立可继续范围 |
 | BLOCKED | 不存在可独立推进范围；全局来源/范围/基线无法建立 | 仍存在可独立设计的 TESTABLE / PARTIALLY_TESTABLE 范围 |
 
-可测试性字段规则：TESTABLE 的前置条件、输入/动作、预期结果、可观察证据均为 KNOWN；PARTIALLY_TESTABLE 必须同时存在已明确与未明确维度并拆分阻断子范围；NOT_TESTABLE 必须提供 blocked_reason 并有匹配的范围级阻断记录。
+可测试性字段规则：TESTABLE 的前置条件、输入/动作、预期结果、可观察证据均为 `KNOWN` 或 `NOT_APPLICABLE`（不适用维度须记录理由）；PARTIALLY_TESTABLE 必须同时存在至少一个 `KNOWN` 维度与至少一个 `UNKNOWN`/`CONFLICT` 维度，并拆分阻断子范围；NOT_TESTABLE 必须至少有一个 `UNKNOWN`/`CONFLICT` 维度，提供 blocked_reason 并有匹配的范围级阻断记录。
 
 对启用自适应路由的新设计/修订/TMP-only，cases.json 中每个纳入 requirements 的 REQ 都必须有且仅有一条 testability 记录；遗漏记录不能被解释为不适用。纯 review/compression/export_only 不强制重跑需求准入，也不得伪造 assessment。
 

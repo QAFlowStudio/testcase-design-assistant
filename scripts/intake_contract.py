@@ -7,6 +7,10 @@ from pathlib import Path
 DECISIONS={"PASS","PARTIAL_PASS","BLOCKED"}
 TESTABILITY={"TESTABLE","PARTIALLY_TESTABLE","NOT_TESTABLE"}
 KNOWLEDGE={"KNOWN","UNKNOWN","CONFLICT","NOT_APPLICABLE"}
+# A dimension recorded as NOT_APPLICABLE is a resolved judgement ("this dimension does not
+# apply to the behaviour"), not a knowledge gap; only UNKNOWN/CONFLICT are unresolved.
+RESOLVED_KNOWLEDGE=("KNOWN","NOT_APPLICABLE")
+UNRESOLVED_KNOWLEDGE=("UNKNOWN","CONFLICT")
 ROUTING_TASKS={"new_design","revision","review","compression","tmp_only","export_only"}
 ROUTING_MODES={"fast","standard","deep","not_applicable"}
 ROUTING_LEVELS={"required","compact","conditional","skipped"}
@@ -117,9 +121,15 @@ def validate_routing(routing,cases=None):
     if not isinstance(overlay,str) or overlay not in {"none","risk_enhanced"}: errors.append("routing.route.risk_overlay is invalid")
     if not _valid_nonempty_strings(route.get("rationale")): errors.append("routing.route.rationale must be a non-empty array of strings")
     risk_scopes=route.get("risk_scopes",[])
+    if risk_scopes is None: risk_scopes=[]
+    if not isinstance(risk_scopes,list):
+        errors.append("routing.route.risk_scopes must be an array"); risk_scopes=[]
+    elif any(not isinstance(x,str) or not x.strip() for x in risk_scopes):
+        errors.append("routing.route.risk_scopes entries must be non-empty strings")
+    valid_risk_scopes=[x for x in risk_scopes if isinstance(x,str) and x.strip()]
     if not has_design:
         if mode!="not_applicable": errors.append("non-design task sequence requires base_mode=not_applicable")
-        if overlay!="none" or risk_scopes not in ([],None): errors.append("non-design task sequence cannot apply a design risk overlay")
+        if overlay!="none" or risk_scopes: errors.append("non-design task sequence cannot apply a design risk overlay")
     else:
         if mode=="not_applicable": errors.append("design task sequence requires fast, standard or deep base_mode")
         if isinstance(assessment,dict):
@@ -133,8 +143,8 @@ def validate_routing(routing,cases=None):
         if signals & RISK_TRIGGERS and overlay!="risk_enhanced": errors.append("high-consequence behavior signal requires risk_enhanced overlay")
         if mode=="fast" and overlay=="risk_enhanced": errors.append("fast mode cannot be combined with risk_enhanced overlay")
         if overlay=="risk_enhanced":
-            if not _valid_nonempty_strings(risk_scopes): errors.append("risk_enhanced requires non-empty route.risk_scopes")
-        elif risk_scopes not in ([],None): errors.append("route.risk_scopes must be empty when risk_overlay is none")
+            if not valid_risk_scopes: errors.append("risk_enhanced requires non-empty route.risk_scopes")
+        elif risk_scopes: errors.append("route.risk_scopes must be empty when risk_overlay is none")
     plan=routing.get("execution_plan")
     if not isinstance(plan,dict): errors.append("routing.execution_plan must be an object"); plan={}
     if set(plan)!=STAGE_KEYS: errors.append("routing.execution_plan must contain exactly the defined stages")
@@ -149,6 +159,9 @@ def validate_routing(routing,cases=None):
         if mode=="standard":
             for key in ("requirement_perception","req_tmp_analysis"):
                 if not isinstance(plan.get(key),str) or plan.get(key) not in {"required","compact"}: errors.append(f"standard mode cannot skip {key}")
+        if mode=="fast":
+            for key in ("requirement_perception","req_tmp_analysis"):
+                if not isinstance(plan.get(key),str) or plan.get(key) not in {"required","compact"}: errors.append(f"fast mode may only use required or compact for {key}")
         if plan.get("business_testability")!="required" or plan.get("coverage_check")!="required": errors.append("design stages require business_testability and coverage_check")
         if overlay=="risk_enhanced":
             if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
@@ -172,7 +185,7 @@ def validate_routing(routing,cases=None):
         elif stage=="compression" and plan.get("coverage_check")!="required": errors.append("compression stage requires coverage_check")
         elif stage=="export_only":
             if plan.get("business_testability")!="skipped" or plan.get("functional_cases")!="skipped": errors.append("export_only stage must not rerun testability or case design")
-            if plan.get("coverage_check")!="required": errors.append("export_only stage requires structural and traceability validation")
+            if plan.get("coverage_check")!="required": errors.append("export_only stage requires coverage_check for structural and traceability validation")
     # Scope-level execution plan is mandatory for scoped reinforcement and must exactly match the overlay scope set.
     scope_plan=routing.get("scope_execution")
     if overlay=="risk_enhanced":
@@ -185,7 +198,7 @@ def validate_routing(routing,cases=None):
                 if not isinstance(sid,str) or not sid.strip(): errors.append(f"scope_execution[{i}].scope_id is required")
                 if item.get("analysis_depth")!="deep" or item.get("risk_analysis")!="required" or item.get("semantic_review")!="deep":
                     errors.append(f"scope_execution[{i}] must enforce deep analysis, risk analysis and semantic review")
-            if isinstance(risk_scopes,list) and _valid_nonempty_strings(risk_scopes) and (len(scope_ids)!=len(set(scope_ids)) or set(scope_ids)!=set(risk_scopes)): errors.append("scope_execution scope_ids must exactly match route.risk_scopes without duplicates")
+            if all(isinstance(s,str) for s in scope_ids) and (len(scope_ids)!=len(set(scope_ids)) or set(scope_ids)!=set(valid_risk_scopes)): errors.append("scope_execution scope_ids must exactly match route.risk_scopes without duplicates")
     elif scope_plan not in (None,[]):
         errors.append("routing.scope_execution must be absent or empty without risk_enhanced")
     expected={"preserve_traceability":True,"allow_assumption":False,"partial_blocking":True}
@@ -227,19 +240,26 @@ def validate_routing(routing,cases=None):
         req_ids={x.get("需求编号") for x in reqs if isinstance(x.get("需求编号"),str)}
         tmp_ids={x.get("要点编号") for x in tmps if isinstance(x.get("要点编号"),str)}
         known=req_ids|tmp_ids
-        for scope in risk_scopes if isinstance(risk_scopes,list) else []:
+        for scope in valid_risk_scopes:
             if scope not in known: errors.append(f"risk_scopes references unknown REQ/TMP scope: {scope}")
         if overlay=="risk_enhanced" and not req_ids and not tmp_ids: errors.append("risk reinforcement cannot be scoped without a real REQ/TMP baseline")
     return errors
 
 def _blocked_matches_requirement(requirement_id, blocked_scopes):
+    """True when a blocked scope blocks this requirement (whole or a sub-scope).
+
+    A requirement-level block of a *different* requirement never applies, even when
+    that requirement is listed in its dependencies: dependencies are dependency edges,
+    not evidence that this requirement is blocked.
+    """
     for item in blocked_scopes:
         scope_id=item.get("scope_id")
+        if not isinstance(scope_id,str): continue
+        root=scope_id.split(":",1)[0]
+        if root==requirement_id: return True
+        if root.startswith("REQ-"): continue
         dependencies=item.get("dependencies", [])
-        if isinstance(scope_id,str) and (scope_id==requirement_id or scope_id.startswith(requirement_id+":")):
-            return True
-        if isinstance(dependencies,list) and requirement_id in dependencies:
-            return True
+        if isinstance(dependencies,list) and requirement_id in dependencies: return True
     return False
 def validate_intake(report,cases=None,require_routing=False):
     errors=[]
@@ -280,11 +300,15 @@ def validate_intake(report,cases=None,require_routing=False):
         for k,value in zip(("preconditions","inputs_and_actions","expected_outcome","observable_evidence"),fields):
             if not isinstance(value,str) or value not in KNOWLEDGE: errors.append(f"testability[{i}].{k} must be a knowledge status")
         if not isinstance(state,str) or state not in TESTABILITY: errors.append(f"testability[{i}].status is invalid")
-        if state=="TESTABLE" and any(v!="KNOWN" for v in fields): errors.append(f"testability[{i}] TESTABLE requires all four dimensions KNOWN")
-        if state=="PARTIALLY_TESTABLE" and (all(v=="KNOWN" for v in fields) or all(isinstance(v,str) and v in {"UNKNOWN","CONFLICT","NOT_APPLICABLE"} for v in fields)): errors.append(f"testability[{i}] PARTIALLY_TESTABLE must contain both supported and unresolved dimensions")
+        if state=="TESTABLE" and any(not isinstance(v,str) or v not in RESOLVED_KNOWLEDGE for v in fields): errors.append(f"testability[{i}] TESTABLE requires all four dimensions KNOWN or NOT_APPLICABLE")
+        if state=="PARTIALLY_TESTABLE":
+            has_known=any(v=="KNOWN" for v in fields)
+            has_unresolved=any(isinstance(v,str) and v in UNRESOLVED_KNOWLEDGE for v in fields)
+            if not has_unresolved: errors.append(f"testability[{i}] PARTIALLY_TESTABLE requires at least one UNKNOWN or CONFLICT dimension")
+            elif not has_known: errors.append(f"testability[{i}] PARTIALLY_TESTABLE requires at least one KNOWN dimension to remain designable")
         if state=="NOT_TESTABLE":
             if not (isinstance(x.get("blocked_reason"),str) and x["blocked_reason"].strip()): errors.append(f"testability[{i}] NOT_TESTABLE requires blocked_reason")
-            if all(v=="KNOWN" for v in fields): errors.append(f"testability[{i}] NOT_TESTABLE cannot have all dimensions KNOWN")
+            if not any(isinstance(v,str) and v in UNRESOLVED_KNOWLEDGE for v in fields): errors.append(f"testability[{i}] NOT_TESTABLE requires at least one UNKNOWN or CONFLICT dimension")
     blocked=_items(report.get("blocked_scopes"),"blocked_scopes",errors); blocked_ids=set()
     for i,x in enumerate(blocked,1):
         sid=x.get("scope_id")
@@ -294,8 +318,12 @@ def validate_intake(report,cases=None,require_routing=False):
         for k in ("reason","status"):
             if not isinstance(x.get(k),str) or not x[k].strip(): errors.append(f"blocked_scopes[{i}].{k} must be non-empty")
         if x.get("status")!="BLOCKED": errors.append(f"blocked_scopes[{i}].status must be BLOCKED")
+        if "scope_type" in x and (not isinstance(x["scope_type"],str) or not x["scope_type"].strip()): errors.append(f"blocked_scopes[{i}].scope_type must be a non-empty string")
         for k in ("blocked_by","dependencies"):
-            if k in x and not isinstance(x[k],list): errors.append(f"blocked_scopes[{i}].{k} must be an array")
+            if k in x:
+                value=x[k]
+                if not isinstance(value,list): errors.append(f"blocked_scopes[{i}].{k} must be an array")
+                elif any(not isinstance(v,str) or not v.strip() for v in value): errors.append(f"blocked_scopes[{i}].{k} entries must be non-empty strings")
     open_questions=_items(report.get("open_questions"),"open_questions",errors)
     if decision=="PASS" and blocked: errors.append("PASS cannot contain blocked_scopes")
     if decision=="PARTIAL_PASS":
@@ -303,8 +331,6 @@ def validate_intake(report,cases=None,require_routing=False):
         if not any(isinstance(x.get("status"),str) and x.get("status") in {"TESTABLE","PARTIALLY_TESTABLE"} for x in testability): errors.append("PARTIAL_PASS requires an independently designable requirement")
     if decision=="BLOCKED" and any(isinstance(x.get("status"),str) and x.get("status") in {"TESTABLE","PARTIALLY_TESTABLE"} for x in testability): errors.append("BLOCKED cannot contain an independently designable requirement")
     if decision=="PASS" and any(isinstance(x.get("status"),str) and x.get("status") in {"PARTIALLY_TESTABLE","NOT_TESTABLE"} for x in testability): errors.append("PASS cannot include partially or non-testable requirements")
-    if decision=="PARTIAL_PASS" and not any(x.get("status")=="NOT_TESTABLE" for x in testability) and not blocked:
-        errors.append("PARTIAL_PASS requires a genuinely blocked scope")
     task_sequence=(routing.get("task_sequence",[routing.get("task_type")]) if isinstance(routing,dict) else [])
     if isinstance(task_sequence,list) and any(isinstance(x,str) and x in DESIGN_TASKS for x in task_sequence):
         if not testability: errors.append("design task requires at least one testability record")

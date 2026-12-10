@@ -86,10 +86,12 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 
 规模 large 单独不能触发 deep；大需求若规则简单、对象独立、风险低，优先 standard 并按模块组织。risk=high 单独触发风险强化，不自动触发 deep；只有复杂度/依赖/规则关系达到 deep 条件时才升级基础模式。risk_enhanced 与 base_mode 分别记录，不能用风险强化掩盖基础模式选择依据。
 
+显式深度信号（`assessment.signals`）：`interacting_state_rules`、`complex_rule_branches`、`temporal_concurrency_dependency`、`complex_cross_module_dependency` 任一出现即达到 DEEP 条件，`execution_plan` 必须为 deep，同时禁止 FAST。这些字符串属于对外契约，不得临时发明同义写法；关键词只提示复核，判定仍须有来源证据。
+
 风险强化是**范围级覆盖层**，不替代基础设计模式：
 - risk_overlay = risk_enhanced：risk=high 时必须启用；risk=unknown 时不得直接判 none，先对未知范围做保守强化并明确待核实事项；risk=medium 时，若存在高后果、难恢复或不可逆操作，也应对相应范围启用。
 - risk_overlay = none：仅在风险已完成评估、没有需要专项强化的范围时使用。risk=unknown 不能作为 none 的依据。
-- 启用时必须在 `route.risk_scopes` 列出具体 REQ/TMP/业务对象/操作范围；不得用“整个需求”代替可识别的局部范围。没有可识别范围时，记录风险评估缺口并按准入规则处理。
+- 启用时必须在 `route.risk_scopes` 列出具体 REQ/TMP 范围 ID（业务对象或操作范围须落到对应 REQ/TMP；校验器只识别 cases.json 中真实存在的范围 ID）；不得用“整个需求”代替可识别的局部范围。若连一个可识别的 REQ/TMP 范围都无法建立，说明尚不具备设计路由条件：按准入规则判 `BLOCKED` 并暂停设计，不得虚构范围 ID 通过校验。
 - 强化范围至少执行：来源规则反查、失败后果/恢复性分析、适用的边界/异常/重复/并发/权限/状态场景，以及最终业务状态和必要副作用检查。只执行适用项，不机械枚举全部方法。
 - 风险强化要求 `risk_analysis=required`，并对强化范围执行深度语义复核；这不等于把无关模块的 `base_mode` 自动升级为 deep。
 - FAST 与 risk_enhanced 不允许同时出现。若发现需要风险强化，基础模式至少调整为 STANDARD；若复杂度或规则关系达到 DEEP 条件，再升级为 DEEP。
@@ -164,10 +166,10 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 ~~~
 
 执行计划约束：
-- fast：requirement_perception、req_tmp_analysis 可用 compact / required，不得 skipped。
+- fast：requirement_perception、req_tmp_analysis 仅可用 required / compact，不得 conditional 或 skipped。
 - standard：requirement_perception、req_tmp_analysis 必须 required / compact，不得 skipped。
 - deep：requirement_perception、req_tmp_analysis、semantic_review 必须分别为 required、required、deep；不能只把语义复核标签改为 deep 而仍执行浅层分析。
-- business_testability、functional_cases、coverage_check 必须 required，不能因 fast 模式跳过。
+- new_design、revision：business_testability、functional_cases、coverage_check 必须 required，不能因 fast 模式跳过；tmp_only 按 §4 只要求 business_testability 与 coverage_check，并跳过 functional_cases / e2e_cases。
 - e2e_cases、risk_analysis 按适用性使用 conditional / required / skipped；跳过时须有不适用依据。
 - semantic_review 使用 standard / deep，不能跳过。
 - constraints 固定为 preserve_traceability=true、allow_assumption=false、partial_blocking=true。
@@ -252,13 +254,13 @@ task_type 表示主要内容生产/修改任务，task_sequence 表示完整顺�
   "task_type": "revision",
   "task_sequence": ["review", "revision"],
   "stage_execution": [
-    {"task":"review","required_stages":["coverage_check","semantic_review"],"skipped_stages":["functional_cases"]},
+    {"task":"review","required_stages":["coverage_check","semantic_review"],"skipped_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"]},
     {"task":"revision","required_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"],"skipped_stages":[]}
   ]
 }
 ```
 
-复合序列遵循有序组合规则：review 只能在首位，最多一个设计阶段（new_design / revision / tmp_only），compression 可跟在 new_design / revision / review 后，单阶段 export_only 可独立执行；复合序列中的 export_only 只能作为末阶段且必须跟在 revision 或 compression 后；tmp_only 不与其他阶段组合。典型序列包括 review → revision、review → compression、revision → compression → export_only、review → revision → compression → export_only、compression → export_only。task_type 按主要设计/修改任务确定。不得重复阶段、倒置阶段或用主任务覆盖子阶段门禁。每阶段的 required_stages / skipped_stages 不得重叠，且必须满足该阶段契约。首次设计的正常导出仍属于 new_design 的交付，不伪装为 export_only。
+复合序列遵循有序组合规则：review 只能在首位，最多一个设计阶段（new_design / revision / tmp_only），compression 可跟在 new_design / revision / review 后，单阶段 export_only 可独立执行；复合序列中的 export_only 只能作为末阶段且必须跟在 revision 或 compression 后；tmp_only 不与其他阶段组合。典型序列包括 review → revision、review → compression、revision → compression → export_only、review → revision → compression → export_only、compression → export_only。task_type 按主要设计/修改任务确定。不得重复阶段、倒置阶段或用主任务覆盖子阶段门禁。每阶段的 required_stages / skipped_stages 必须与该阶段契约完全一致（校验器按精确集合比较，不接受子集），两者不得重叠。各阶段固定集合：new_design、revision 要求 requirement_perception、business_testability、req_tmp_analysis、functional_cases、coverage_check、semantic_review，跳过为空；tmp_only 要求 requirement_perception、business_testability、req_tmp_analysis、coverage_check、semantic_review，跳过 functional_cases、e2e_cases；review、compression 要求 coverage_check、semantic_review，跳过 requirement_perception、business_testability、req_tmp_analysis、functional_cases、e2e_cases、risk_analysis；export_only 要求 structural_validation、export_validation，跳过其余七个执行阶段名。export_only 阶段使用导出/结构校验门禁名，其余阶段使用 execution_plan 的阶段名。首次设计的正常导出仍属于 new_design 的交付，不伪装为 export_only。
 
 ### 9.2 设计评估与非设计任务隔离
 
@@ -267,8 +269,8 @@ task_type 表示主要内容生产/修改任务，task_sequence 表示完整顺�
 ### 9.3 准入、可测试性与范围强一致性
 
 - 新设计/修订/TMP-only 的每个纳入 REQ 必须恰有一条 testability 记录；记录不得引用不存在的 REQ。
-- TESTABLE 要求 preconditions、inputs_and_actions、expected_outcome、observable_evidence 全部 KNOWN。
-- PARTIALLY_TESTABLE 必须同时存在已明确与未明确维度，并将阻断子范围写入 blocked_scopes；NOT_TESTABLE 必须有阻断原因和匹配的 blocked scope。
+- TESTABLE 要求 preconditions、inputs_and_actions、expected_outcome、observable_evidence 全部为 KNOWN 或 NOT_APPLICABLE；NOT_APPLICABLE 表示该维度不适用（须记录理由），不得按缺失处理。
+- PARTIALLY_TESTABLE 必须至少有一个 KNOWN 维度与至少一个 UNKNOWN/CONFLICT 维度，并将阻断子范围写入 blocked_scopes；NOT_TESTABLE 必须至少有一个 UNKNOWN/CONFLICT 维度，提供阻断原因和匹配的 blocked scope。
 - PASS 不允许存在 blocked_scopes、PARTIALLY_TESTABLE 或 NOT_TESTABLE；PARTIAL_PASS 必须同时存在阻断范围和至少一个独立可继续范围；BLOCKED 不允许存在可独立设计的 TESTABLE / PARTIALLY_TESTABLE 范围。
 - source_check=BLOCKED 只能对应 decision=BLOCKED；source_check=PARTIAL 对应 PARTIAL_PASS。若来源部分不可用但不影响本次范围，应明确排除该来源，不把它计入本次准入范围。
 - 与 cases.json 联检时，所有 REQ 的 testability 覆盖必须完整；TMP、用例和风险范围中的关联值必须是字符串且引用真实对象。
