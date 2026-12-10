@@ -258,7 +258,7 @@ task_type 表示主要内容生产/修改任务，task_sequence 表示完整顺�
 }
 ```
 
-复合序列遵循有序组合规则：review 只能在首位，最多一个设计阶段（new_design / revision / tmp_only），compression 可跟在 new_design / revision / review 后，export_only 只能作为末阶段且必须跟在 revision 或 compression 后；tmp_only 不与其他阶段组合。典型序列包括 review → revision、review → compression、revision → compression → export_only、review → revision → compression → export_only、compression → export_only。task_type 按主要设计/修改任务确定。不得重复阶段、倒置阶段或用主任务覆盖子阶段门禁。每阶段的 required_stages / skipped_stages 不得重叠，且必须满足该阶段契约。首次设计的正常导出仍属于 new_design 的交付，不伪装为 export_only。
+复合序列遵循有序组合规则：review 只能在首位，最多一个设计阶段（new_design / revision / tmp_only），compression 可跟在 new_design / revision / review 后，单阶段 export_only 可独立执行；复合序列中的 export_only 只能作为末阶段且必须跟在 revision 或 compression 后；tmp_only 不与其他阶段组合。典型序列包括 review → revision、review → compression、revision → compression → export_only、review → revision → compression → export_only、compression → export_only。task_type 按主要设计/修改任务确定。不得重复阶段、倒置阶段或用主任务覆盖子阶段门禁。每阶段的 required_stages / skipped_stages 不得重叠，且必须满足该阶段契约。首次设计的正常导出仍属于 new_design 的交付，不伪装为 export_only。
 
 ### 9.2 设计评估与非设计任务隔离
 
