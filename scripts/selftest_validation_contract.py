@@ -10,6 +10,7 @@ class ValidationSnapshotTests(unittest.TestCase):
         return {
             "schema_version": 1,
             "meta": {"task_gate": "PASS", "gate_findings": [],
+                     "semantic_review": {"status": "passed", "evidence": ["REQ-001 -> TC-001"]},
                      "case_identity": [{"case_uid": "u1", "case_id": "TC-001",
                                         "previous_case_ids": []}]},
             "requirements": [{"需求编号": "REQ-001", "需求条目": "提交"}],
