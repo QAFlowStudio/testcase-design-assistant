@@ -150,7 +150,12 @@ def validate_routing(routing,cases=None):
     if set(plan)!=STAGE_KEYS: errors.append("routing.execution_plan must contain exactly the defined stages")
     for key in STAGE_KEYS-{"semantic_review"}:
         if not isinstance(plan.get(key),str) or plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
-    if not isinstance(plan.get("semantic_review"),str) or plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
+    if has_design:
+        if not isinstance(plan.get("semantic_review"),str) or plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
+    elif task=="export_only":
+        if plan.get("semantic_review")!="skipped": errors.append("pure export_only requires semantic_review=skipped")
+    elif plan.get("semantic_review") not in {"standard","deep"}:
+        errors.append("non-design review/compression tasks require semantic_review=standard or deep")
     if has_design:
         if mode=="deep":
             if plan.get("semantic_review")!="deep": errors.append("deep mode requires deep semantic review")
@@ -169,7 +174,8 @@ def validate_routing(routing,cases=None):
         if isinstance(assessment,dict) and isinstance(assessment.get("risk"),str) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
     else:
         if any(plan.get(k)!="skipped" for k in ("requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis")): errors.append("non-design task sequence must skip design-only stages")
-        if not isinstance(plan.get("semantic_review"),str) or plan.get("semantic_review") not in {"standard","deep"}: errors.append("non-design task still requires an explicit review depth")
+        if task=="export_only" and plan.get("semantic_review")!="skipped": errors.append("pure export_only requires semantic_review=skipped")
+        if task in {"review","compression"} and plan.get("semantic_review") not in {"standard","deep"}: errors.append("review/compression requires semantic_review=standard or deep")
     # Every stage in a composite sequence contributes its own contract; no stage may be hidden by task_type.
     for stage in ([task] if isinstance(task,str) else []):
         if stage in {"new_design","revision"}:
@@ -219,15 +225,15 @@ def validate_routing(routing,cases=None):
             previous_mode=tm
             if isinstance(fm,str) and isinstance(tm,str) and fm in MODE_RANK and tm in MODE_RANK and MODE_RANK[tm]<MODE_RANK[fm]:
                 if not isinstance(item.get("evidence"),str) or not item["evidence"].strip(): errors.append(f"routing.history[{i}] mode downgrade requires evidence")
-            if any(k in item for k in ("from_overlay","to_overlay","overlay_reason")):
-                fo,to=item.get("from_overlay"),item.get("to_overlay")
-                if not isinstance(fo,str) or fo not in {"none","risk_enhanced"} or not isinstance(to,str) or to not in {"none","risk_enhanced"} or not isinstance(item.get("overlay_reason"),str) or not item["overlay_reason"].strip(): errors.append(f"routing.history[{i}] overlay transition requires valid from_overlay, to_overlay and overlay_reason")
-                if previous_overlay is not None and fo!=previous_overlay: errors.append(f"routing.history[{i}] does not continue the previous overlay")
-                previous_overlay=to
-                if fo=="risk_enhanced" and to=="none" and not (isinstance(item.get("evidence"),str) and item["evidence"].strip()): errors.append(f"routing.history[{i}] disabling risk reinforcement requires evidence")
+            fo,to=item.get("from_overlay"),item.get("to_overlay")
+            if not isinstance(fo,str) or fo not in {"none","risk_enhanced"} or not isinstance(to,str) or to not in {"none","risk_enhanced"} or not isinstance(item.get("overlay_reason"),str) or not item["overlay_reason"].strip():
+                errors.append(f"routing.history[{i}] must explicitly record valid from_overlay, to_overlay and overlay_reason, including unchanged overlays")
+            if previous_overlay is not None and fo!=previous_overlay: errors.append(f"routing.history[{i}] does not continue the previous overlay")
+            if isinstance(to,str) and to in {"none","risk_enhanced"}: previous_overlay=to
+            if fo=="risk_enhanced" and to=="none" and not (isinstance(item.get("evidence"),str) and item["evidence"].strip()): errors.append(f"routing.history[{i}] disabling risk reinforcement requires evidence")
         if history and isinstance(route,dict) and isinstance(history[-1],dict):
             if history[-1].get("to_mode")!=mode: errors.append("current base_mode must match the last routing.history to_mode")
-            if "to_overlay" in history[-1] and history[-1].get("to_overlay")!=overlay: errors.append("current risk_overlay must match the last routing.history to_overlay")
+            if history[-1].get("to_overlay")!=overlay: errors.append("current risk_overlay must match the last routing.history to_overlay")
     usage=routing.get("usage")
     if not isinstance(usage,dict): errors.append("routing.usage must be an object")
     else:
@@ -298,8 +304,19 @@ def validate_intake(report,cases=None,require_routing=False):
         elif rid in test_map: errors.append(f"duplicate testability requirement_id: {rid}")
         else: test_map[rid]=x
         fields=[x.get(k) for k in ("preconditions","inputs_and_actions","expected_outcome","observable_evidence")]
-        for k,value in zip(("preconditions","inputs_and_actions","expected_outcome","observable_evidence"),fields):
+        dimension_keys=("preconditions","inputs_and_actions","expected_outcome","observable_evidence")
+        for k,value in zip(dimension_keys,fields):
             if not isinstance(value,str) or value not in KNOWLEDGE: errors.append(f"testability[{i}].{k} must be a knowledge status")
+        na_reasons=x.get("not_applicable_reasons",{})
+        if not isinstance(na_reasons,dict): errors.append(f"testability[{i}].not_applicable_reasons must be an object")
+        else:
+            for key in dimension_keys:
+                if x.get(key)=="NOT_APPLICABLE" and (not isinstance(na_reasons.get(key),str) or not na_reasons[key].strip()):
+                    errors.append(f"testability[{i}].not_applicable_reasons.{key} is required when dimension is NOT_APPLICABLE")
+                if x.get(key)!="NOT_APPLICABLE" and key in na_reasons:
+                    errors.append(f"testability[{i}].not_applicable_reasons.{key} is only allowed for NOT_APPLICABLE dimensions")
+            if any(not isinstance(k,str) or k not in dimension_keys for k in na_reasons):
+                errors.append(f"testability[{i}].not_applicable_reasons contains an unknown dimension")
         if not isinstance(state,str) or state not in TESTABILITY: errors.append(f"testability[{i}].status is invalid")
         if state=="TESTABLE" and any(not isinstance(v,str) or v not in RESOLVED_KNOWLEDGE for v in fields): errors.append(f"testability[{i}] TESTABLE requires all four dimensions KNOWN or NOT_APPLICABLE")
         if state=="PARTIALLY_TESTABLE":
