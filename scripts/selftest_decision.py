@@ -139,4 +139,9 @@ class IntakeConsistencyTests(unittest.TestCase):
         report=self.report(); cases=self.cases(); cases["tmps"]=[{"要点编号":"TMP-1","关联需求":[[]]}]
         self.assertTrue(validate_intake(report,cases))
 
+    def test_partially_testable_requirement_can_block_only_a_subscope(self):
+        report=self.report(); report["decision"]="PARTIAL_PASS"
+        item=report["testability"][0]; item["status"]="PARTIALLY_TESTABLE"; item["expected_outcome"]="UNKNOWN"
+        report["blocked_scopes"]=[{"scope_id":"REQ-1:edge-rule","reason":"edge rule missing","status":"BLOCKED","dependencies":["REQ-1"]}]
+        self.assertEqual(validate_intake(report,self.cases()),[])
 if __name__=="__main__": unittest.main(verbosity=2)
