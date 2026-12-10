@@ -76,8 +76,8 @@ def validate_routing(routing,cases=None):
     if not isinstance(route,dict): errors.append("routing.route must be an object"); route={}
     mode=route.get("base_mode")
     overlay=route.get("risk_overlay")
-    if mode not in ROUTING_MODES: errors.append("routing.route.base_mode is invalid")
-    if overlay not in {"none","risk_enhanced"}: errors.append("routing.route.risk_overlay is invalid")
+    if not isinstance(mode,str) or mode not in ROUTING_MODES: errors.append("routing.route.base_mode is invalid")
+    if not isinstance(overlay,str) or overlay not in {"none","risk_enhanced"}: errors.append("routing.route.risk_overlay is invalid")
     if not _valid_nonempty_strings(route.get("rationale")): errors.append("routing.route.rationale must be a non-empty array of strings")
     risk_scopes=route.get("risk_scopes",[])
     if not has_design:
@@ -91,7 +91,7 @@ def validate_routing(routing,cases=None):
             if mode=="fast" and signals & FAST_BLOCKERS: errors.append("fast route is prohibited by unresolved critical, interacting-rule, high-consequence or cross-module signals")
             if (assessment.get("complexity")=="high" or signals & DEEP_TRIGGERS) and mode!="deep": errors.append("high complexity or explicit deep trigger requires deep mode")
             risk=assessment.get("risk")
-            if risk in {"high","unknown"} and overlay!="risk_enhanced": errors.append("high or unknown risk requires risk_enhanced overlay")
+            if isinstance(risk,str) and risk in {"high","unknown"} and overlay!="risk_enhanced": errors.append("high or unknown risk requires risk_enhanced overlay")
             if risk=="medium" and signals & RISK_TRIGGERS and overlay!="risk_enhanced": errors.append("medium risk with high-consequence, irreversible or difficult-recovery signal requires risk_enhanced overlay")
         if signals & RISK_TRIGGERS and overlay!="risk_enhanced": errors.append("high-consequence behavior signal requires risk_enhanced overlay")
         if mode=="fast" and overlay=="risk_enhanced": errors.append("fast mode cannot be combined with risk_enhanced overlay")
@@ -158,7 +158,7 @@ def validate_routing(routing,cases=None):
         for i,item in enumerate(history,1):
             if not isinstance(item,dict): errors.append(f"routing.history[{i}] must be an object"); continue
             fm,tm=item.get("from_mode"),item.get("to_mode")
-            if fm not in ROUTING_MODES-{ "not_applicable" } or tm not in ROUTING_MODES-{ "not_applicable" }: errors.append(f"routing.history[{i}] has invalid mode transition")
+            if not isinstance(fm,str) or fm not in ROUTING_MODES-{"not_applicable"} or not isinstance(tm,str) or tm not in ROUTING_MODES-{"not_applicable"}: errors.append(f"routing.history[{i}] has invalid mode transition")
             if not isinstance(item.get("reason"),str) or not item["reason"].strip(): errors.append(f"routing.history[{i}].reason is required")
             if not _valid_nonempty_strings(item.get("affected_scopes")) or not _valid_nonempty_strings(item.get("recomputed_stages")): errors.append(f"routing.history[{i}] requires non-empty affected_scopes and recomputed_stages")
             if previous_mode is not None and fm!=previous_mode: errors.append(f"routing.history[{i}] does not continue the previous mode")
@@ -167,7 +167,7 @@ def validate_routing(routing,cases=None):
                 if not isinstance(item.get("evidence"),str) or not item["evidence"].strip(): errors.append(f"routing.history[{i}] mode downgrade requires evidence")
             if any(k in item for k in ("from_overlay","to_overlay","overlay_reason")):
                 fo,to=item.get("from_overlay"),item.get("to_overlay")
-                if fo not in {"none","risk_enhanced"} or to not in {"none","risk_enhanced"} or not isinstance(item.get("overlay_reason"),str) or not item["overlay_reason"].strip(): errors.append(f"routing.history[{i}] overlay transition requires valid from_overlay, to_overlay and overlay_reason")
+                if not isinstance(fo,str) or fo not in {"none","risk_enhanced"} or not isinstance(to,str) or to not in {"none","risk_enhanced"} or not isinstance(item.get("overlay_reason"),str) or not item["overlay_reason"].strip(): errors.append(f"routing.history[{i}] overlay transition requires valid from_overlay, to_overlay and overlay_reason")
                 if previous_overlay is not None and fo!=previous_overlay: errors.append(f"routing.history[{i}] does not continue the previous overlay")
                 previous_overlay=to
                 if fo=="risk_enhanced" and to=="none" and not (isinstance(item.get("evidence"),str) and item["evidence"].strip()): errors.append(f"routing.history[{i}] disabling risk reinforcement requires evidence")
@@ -228,8 +228,8 @@ def validate_intake(report,cases=None,require_routing=False):
         else: test_map[rid]=x
         fields=[x.get(k) for k in ("preconditions","inputs_and_actions","expected_outcome","observable_evidence")]
         for k,value in zip(("preconditions","inputs_and_actions","expected_outcome","observable_evidence"),fields):
-            if value not in KNOWLEDGE: errors.append(f"testability[{i}].{k} must be a knowledge status")
-        if state not in TESTABILITY: errors.append(f"testability[{i}].status is invalid")
+            if not isinstance(value,str) or value not in KNOWLEDGE: errors.append(f"testability[{i}].{k} must be a knowledge status")
+        if not isinstance(state,str) or state not in TESTABILITY: errors.append(f"testability[{i}].status is invalid")
         if state=="TESTABLE" and any(v!="KNOWN" for v in fields): errors.append(f"testability[{i}] TESTABLE requires all four dimensions KNOWN")
         if state=="PARTIALLY_TESTABLE" and (all(v=="KNOWN" for v in fields) or all(v in {"UNKNOWN","CONFLICT","NOT_APPLICABLE"} for v in fields)): errors.append(f"testability[{i}] PARTIALLY_TESTABLE must contain both supported and unresolved dimensions")
         if state=="NOT_TESTABLE":
