@@ -69,7 +69,7 @@ class RevisionGateContractTests(unittest.TestCase):
     def test_scope_block_does_not_block_independent_cases(self):
         d = data()
         d["meta"]["gate_findings"] = [
-            {"id": "G-1", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-003"]}
+            {"id": "G-1", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-003"], "rationale": "规则未确认"}
         ]
         validate_gate_contract(d)
 
