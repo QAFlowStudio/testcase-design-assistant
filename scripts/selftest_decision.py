@@ -86,18 +86,24 @@ class RoutingTests(unittest.TestCase):
     def test_export_only_has_no_design_mode(self):
         r=sample(); r["task_type"]="export_only"; r["task_sequence"]=["export_only"]
         r["route"]["base_mode"]="not_applicable"
-        r["execution_plan"].update({"business_testability":"skipped","functional_cases":"skipped","requirement_perception":"skipped","req_tmp_analysis":"skipped","e2e_cases":"skipped","risk_analysis":"skipped"})
+        r["execution_plan"].update({"business_testability":"skipped","functional_cases":"skipped","requirement_perception":"skipped","req_tmp_analysis":"skipped","e2e_cases":"skipped","risk_analysis":"skipped","semantic_review":"skipped"})
         self.assertEqual(validate_routing(r),[])
+        r["execution_plan"]["semantic_review"]="standard"
+        self.assertTrue(any("pure export_only requires semantic_review=skipped" in x for x in validate_routing(r)))
     def test_task_type_must_be_in_sequence(self):
         r=sample(); r["task_sequence"]=["review"]
         self.assertTrue(any("included in task_sequence" in x for x in validate_routing(r)))
     def test_mode_downgrade_requires_evidence_and_recomputations(self):
         r=sample(); r["route"]["base_mode"]="standard"
-        r["history"]=[{"from_mode":"deep","to_mode":"standard","reason":"scope reduced","affected_scopes":["REQ-1"],"recomputed_stages":["req_tmp_analysis","coverage_check"]}]
+        r["history"]=[{"from_mode":"deep","to_mode":"standard","reason":"scope reduced","affected_scopes":["REQ-1"],"recomputed_stages":["req_tmp_analysis","coverage_check"],"from_overlay":"none","to_overlay":"none","overlay_reason":"unchanged"}]
         self.assertTrue(any("downgrade requires evidence" in x for x in validate_routing(r)))
     def test_history_must_be_continuous_and_match_current_route(self):
-        r=sample(); r["history"]=[{"from_mode":"fast","to_mode":"standard","reason":"new evidence","affected_scopes":["REQ-1"],"recomputed_stages":["req_tmp_analysis"]}]
+        r=sample(); r["history"]=[{"from_mode":"fast","to_mode":"standard","reason":"new evidence","affected_scopes":["REQ-1"],"recomputed_stages":["req_tmp_analysis"],"from_overlay":"none","to_overlay":"none","overlay_reason":"unchanged"}]
         self.assertTrue(any("current base_mode" in x for x in validate_routing(r)))
+    def test_mode_transition_cannot_omit_overlay_state(self):
+        r=sample(); r["route"]["base_mode"]="standard"
+        r["history"]=[{"from_mode":"fast","to_mode":"standard","reason":"new evidence","affected_scopes":["REQ-1"],"recomputed_stages":["req_tmp_analysis"]}]
+        self.assertTrue(any("must explicitly record valid from_overlay" in x for x in validate_routing(r)))
     def test_overlay_shutdown_requires_evidence(self):
         r=sample(); r["route"]["base_mode"]="standard"
         r["history"]=[{"from_mode":"standard","to_mode":"standard","reason":"new control evidence","affected_scopes":["REQ-1"],"recomputed_stages":["risk_analysis"],"from_overlay":"risk_enhanced","to_overlay":"none","overlay_reason":"risk excluded"}]
@@ -137,7 +143,14 @@ class IntakeConsistencyTests(unittest.TestCase):
         self.assertTrue(any("TESTABLE requires" in x for x in validate_intake(report,self.cases())))
     def test_not_applicable_dimension_is_not_a_knowledge_gap(self):
         report=self.report(); report["testability"][0]["preconditions"]="NOT_APPLICABLE"
+        report["testability"][0]["not_applicable_reasons"]={"preconditions":"该流程不需要前置条件"}
         self.assertEqual(validate_intake(report,self.cases()),[])
+    def test_not_applicable_dimension_requires_reason(self):
+        report=self.report(); report["testability"][0]["preconditions"]="NOT_APPLICABLE"
+        self.assertTrue(any("not_applicable_reasons.preconditions is required" in x for x in validate_intake(report,self.cases())))
+    def test_not_applicable_reason_for_known_dimension_is_rejected(self):
+        report=self.report(); report["testability"][0]["not_applicable_reasons"]={"preconditions":"无"}
+        self.assertTrue(any("only allowed for NOT_APPLICABLE" in x for x in validate_intake(report,self.cases())))
     def test_partially_testable_requires_an_unresolved_dimension(self):
         report=self.report(); report["decision"]="PARTIAL_PASS"
         item=report["testability"][0]; item["status"]="PARTIALLY_TESTABLE"; item["preconditions"]="NOT_APPLICABLE"
@@ -207,6 +220,8 @@ class IntakeConsistencyTests(unittest.TestCase):
             {"task":"compression","required_stages":["coverage_check","semantic_review"],"skipped_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"]}
         ]
         self.assertEqual(validate_routing(r),[])
+        r["execution_plan"]["semantic_review"]="skipped"
+        self.assertTrue(any("review/compression requires semantic_review" in x for x in validate_routing(r)))
     def test_revision_compression_export_sequence_is_valid(self):
         r=sample(); r["task_type"]="revision"; r["task_sequence"]=["revision","compression","export_only"]
         r["stage_execution"]=[
