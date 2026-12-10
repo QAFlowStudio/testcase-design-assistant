@@ -70,6 +70,23 @@ def validate_revision_identity(data):
         if actual != set(expected):
             errors.append(issue("case_identity_mismatch", "meta.case_identity",
                                 "映射必须与 cases 中每条用例的 case_uid/当前编号一一对应"))
+    if local_blocks:
+        blocked_ids = {scope for finding in local_blocks for scope in finding.get("scope_ids", []) if isinstance(scope, str)}
+        independent_ids = set(independent)
+        for index, case in enumerate(data.get("cases", []), 1):
+            scopes = case.get("_scope_ids") if isinstance(case, dict) else None
+            loc = f"cases[{index}]._scope_ids"
+            if not isinstance(scopes, list) or not scopes or any(not isinstance(v, str) or not v.strip() for v in scopes):
+                errors.append(issue("case_scope_required", loc,
+                                    "存在局部阻断时，每条可导出的用例必须显式声明 _scope_ids；无法归属的用例不得导出"))
+                continue
+            case_scopes = set(scopes)
+            if case_scopes & blocked_ids:
+                errors.append(issue("blocked_scope_case", loc,
+                                    "用例仍关联 SCOPE_BLOCKED 范围；须从交付用例集中隔离，不得作为已完成用例导出"))
+            if not case_scopes <= independent_ids:
+                errors.append(issue("undeclared_case_scope", loc,
+                                    "用例范围必须全部属于 meta.independent_scope_ids；未声明范围不得导出"))
     if errors:
         raise DesignValidationError(errors)
 
