@@ -180,6 +180,13 @@ def validate_gate_contract(data):
         if case.get("case_uid") in deps:
             errors.append(issue("case_dependency_self", f"cases[{index}]._depends_on_case_uids",
                                 "用例不能依赖自身"))
+        if local_blocks:
+            declared_scopes = blocked_ids | independent_ids
+            unknown_scope_deps = [v for v in scope_deps if v not in declared_scopes]
+            if unknown_scope_deps:
+                errors.append(issue("case_dependency_scope_unknown",
+                                    f"cases[{index}]._depends_on_scope_ids",
+                                    "依赖范围未在门禁分区中声明：" + ", ".join(unknown_scope_deps)))
         missing = [v for v in deps if v not in uid_to_case]
         if missing:
             errors.append(issue("case_dependency_unknown", f"cases[{index}]._depends_on_case_uids",
