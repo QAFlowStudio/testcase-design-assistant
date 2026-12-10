@@ -98,5 +98,8 @@ class RoutingTests(unittest.TestCase):
     def test_unhashable_task_type_returns_validation_error(self):
         r=sample(); r["task_type"]=[]
         self.assertTrue(validate_routing(r))
+    def test_unhashable_risk_returns_validation_error(self):
+        r=sample(); r["assessment"]["risk"]=[]
+        self.assertTrue(validate_routing(r))
 
 if __name__=="__main__": unittest.main(verbosity=2)
