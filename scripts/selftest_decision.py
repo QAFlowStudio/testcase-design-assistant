@@ -72,6 +72,12 @@ class RoutingTests(unittest.TestCase):
         r["execution_plan"]["business_testability"]="skipped"; r["execution_plan"]["functional_cases"]="skipped"
         r["execution_plan"]["requirement_perception"]="skipped"; r["execution_plan"]["req_tmp_analysis"]="skipped"
         self.assertEqual(validate_routing(r),[])
+    def test_task_type_must_be_in_sequence(self):
+        r=sample(); r["task_sequence"]=["review"]
+        self.assertTrue(any("must be included in task_sequence" in x for x in validate_routing(r)))
+    def test_overlay_history_requires_evidence_reason(self):
+        r=sample(); r["history"]=[{"from_mode":"standard","to_mode":"standard","reason":"risk evidence changed","affected_scopes":["REQ-1"],"recomputed_stages":["risk_analysis"],"from_overlay":"risk_enhanced","to_overlay":"none"}]
+        self.assertTrue(any("overlay transition requires" in x for x in validate_routing(r)))
     def test_missing_history_is_rejected(self):
         r=sample(); r.pop("history",None)
         self.assertTrue(any("history is required" in x for x in validate_routing(r)))
