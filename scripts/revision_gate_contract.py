@@ -111,6 +111,9 @@ def validate_gate_contract(data):
             if not isinstance(scopes, list) or not scopes or any(not isinstance(v, str) or not v.strip() for v in scopes):
                 errors.append(issue("gate_scope_required", loc + ".scope_ids",
                                     "范围级阻断必须列出非空 scope_ids；不得升级为全局阻断"))
+            if not str(item.get("rationale", "")).strip():
+                errors.append(issue("gate_scope_rationale", loc + ".rationale",
+                                    "范围级阻断必须说明原因"))
     task_gate = meta.get("task_gate")
     if task_gate is not None and (not isinstance(task_gate, str) or task_gate not in {"PASS", "PARTIAL_PASS", "BLOCKED"}):
         errors.append(issue("task_gate", "meta.task_gate", "仅支持 PASS / PARTIAL_PASS / BLOCKED"))
