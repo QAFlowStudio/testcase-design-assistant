@@ -11,6 +11,8 @@ WARNING_DISPOSITIONS = {"resolved", "accepted", "deferred"}
 def validate_revision_identity(data):
     """Validate immutable case UIDs and the current visible-ID mapping when enabled."""
     meta = data.get("meta") or {}
+    if not isinstance(meta, dict):
+        raise DesignValidationError([issue("shape", "meta", "必须是对象")])
     marker = meta.get("revision_contract")
     errors = []
     if marker is None:
@@ -77,6 +79,8 @@ def validate_gate_contract(data):
     SCOPE_BLOCKED records a local hold and never blocks independent scopes.
     """
     meta = data.get("meta") or {}
+    if not isinstance(meta, dict):
+        raise DesignValidationError([issue("shape", "meta", "必须是对象")])
     findings = meta.get("gate_findings", [])
     if not isinstance(findings, list):
         raise DesignValidationError([issue("gate_findings_shape", "meta.gate_findings",
@@ -88,7 +92,7 @@ def validate_gate_contract(data):
             errors.append(issue("gate_finding_shape", loc, "门禁记录必须是对象"))
             continue
         level, finding_id = item.get("level"), item.get("id")
-        if level not in GATE_LEVELS:
+        if not isinstance(level, str) or level not in GATE_LEVELS:
             errors.append(issue("gate_level", loc + ".level",
                                 "仅支持 ERROR / WARNING / ADVISORY / SCOPE_BLOCKED"))
             continue
@@ -99,7 +103,7 @@ def validate_gate_contract(data):
             errors.append(issue("gate_error", loc, "ERROR 为导出阻断项，修复后再导出"))
         elif level == "WARNING":
             disposition = item.get("disposition")
-            if disposition not in WARNING_DISPOSITIONS or not str(item.get("rationale", "")).strip():
+            if not isinstance(disposition, str) or disposition not in WARNING_DISPOSITIONS or not str(item.get("rationale", "")).strip():
                 errors.append(issue("gate_warning_disposition", loc,
                                     "WARNING 必须给出 resolved/accepted/deferred 处置及理由"))
         elif level == "SCOPE_BLOCKED":
@@ -108,7 +112,7 @@ def validate_gate_contract(data):
                 errors.append(issue("gate_scope_required", loc + ".scope_ids",
                                     "范围级阻断必须列出非空 scope_ids；不得升级为全局阻断"))
     task_gate = meta.get("task_gate")
-    if task_gate is not None and task_gate not in {"PASS", "PARTIAL_PASS", "BLOCKED"}:
+    if task_gate is not None and (not isinstance(task_gate, str) or task_gate not in {"PASS", "PARTIAL_PASS", "BLOCKED"}):
         errors.append(issue("task_gate", "meta.task_gate", "仅支持 PASS / PARTIAL_PASS / BLOCKED"))
     if task_gate == "BLOCKED" and data.get("cases"):
         errors.append(issue("task_gate_scope", "meta.task_gate",
