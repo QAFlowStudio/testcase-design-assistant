@@ -123,7 +123,7 @@
 
 分类由内容自检依据 [设计规范 §5.1](design-standard.md#51-模块分组与章节顺序) 判断。跨模块业务链路可以调整为 E2E，并同步 TMP、用例类型/模块及结构化标题；多个需求引用或造数/回查入口本身不构成升级依据。E2E 所属模块为“端到端流程”，保留真实跨模块需求追溯。
 
-首次设计在确定最终顺序后，从 TC-001 按行连续编号。增量修订启用 `meta.revision_contract: 1`：每条用例必须有不可变 `case_uid`，`meta.case_identity` 维护每个 UID 对应的当前 `case_id` 及 `previous_case_ids`。未受影响用例保持原编号、内容和顺序；只有新增/删除/拆并或来源顺序确实要求时，才调整受影响编号，并同步 TMP 反向关联、组合模型、coverage evidence 的 `case_id` 及旧→新映射。`TC` 是可调整的展示编号，`case_uid` 是跨修订的稳定身份。`meta.source_order_revision: 1` 仅启用来源顺序/连续编号校验，不替代稳定身份契约。未启用来源排序契约的历史数据沿用其现有数组顺序，不得从用例编号反推需求来源；修订这类数据时沿用原数组顺序；启用 `revision_contract` 后保留未受影响编号，允许编号间隙并校验唯一性。
+首次设计在确定最终顺序后，从 TC-001 按行连续编号。增量修订启用 `meta.revision_contract: 1`：每条用例必须有不可变 `case_uid`，`meta.case_identity` 维护每个 UID 对应的当前 `case_id` 及 `previous_case_ids`。未受影响用例保持原编号、内容和顺序；只有新增/删除/拆并或来源顺序确实要求时，才调整受影响编号，并同步 TMP 反向关联、组合模型、coverage evidence 的 `case_id` 及旧→新映射。`TC` 是可调整的展示编号，`case_uid` 是跨修订的稳定身份。`meta.source_order_revision: 1` 启用来源顺序校验；首次设计按来源顺序连续编号，增量修订是否允许编号间隙由 `meta.revision_contract: 1` 明确控制，不替代稳定身份契约。未启用来源排序契约的历史数据沿用其现有数组顺序，不得从用例编号反推需求来源；修订这类数据时沿用原数组顺序；启用 `revision_contract` 后保留未受影响编号，允许编号间隙并校验唯一性。
 
 排序校验错误非零退出且不新建或覆盖输出文件。`case_ordering.mode=module_grouped_source_order` 表示通过模块分组和来源顺序检查；脚本不能证明业务分类、来源原文或需求边界正确。
 
