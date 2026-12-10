@@ -79,7 +79,8 @@ def impact(before, after):
     changed_req = set(added + removed + changed)
 
     old_links, new_links = req_tmp_links(before), req_tmp_links(after)
-    affected_tmps = {t for t, reqs in {**old_links, **new_links}.items() if reqs & changed_req}
+    all_links = {t: old_links.get(t, set()) | new_links.get(t, set()) for t in set(old_links) | set(new_links)}
+    affected_tmps = {t for t, reqs in all_links.items() if reqs & changed_req}
     old_tmp_cases = {t: set() for t in old_links}
     new_tmp_cases = {t: set() for t in new_links}
     for case in before.get("cases", []):
