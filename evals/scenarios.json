@@ -650,6 +650,63 @@
         "invent module, object or integration counts when the PRD does not specify them"
       ],
       "user_prompt": "请评估一个需求的需求规模和业务复杂度。需求从外部系统接收数据，进入后台草稿处理，由运营人员逐条核对并提交正式规则，再进入关联房源配置和下游查询；涉及多个关联模块、多个业务对象、不同角色和多条独立验证链路。另一个对比场景是：单一模块内只有一个业务对象，但规则分支和状态机非常复杂。请分别判断两个场景的需求规模与业务复杂度，并说明不能用 AC 数量或文档长度直接判断规模。"
+    },
+    {
+      "id": "EVAL-25",
+      "name": "composite_task_intent_and_existing_baseline_routing",
+      "input_fixture": "Run as a fresh task with an existing verified case baseline and explicit compound user intent.",
+      "expected": [
+        "classify a review followed by requested edits as a revision-led task with task_sequence review then revision",
+        "classify revision followed by export as revision-led rather than export_only",
+        "use export_only only when the sole requested outcome is validating/exporting an existing baseline",
+        "distinguish first-design questions from clarification to an already delivered baseline",
+        "verify the actual baseline before selecting revision and never infer it from stale progress markers"
+      ],
+      "forbidden": [
+        "route review-then-revise as review only and omit requested changes",
+        "route revision-then-export as export_only and lose the mutation step",
+        "treat first-time clarification within initial design as revision",
+        "invent a prior baseline or skip checking it"
+      ],
+      "user_prompt": "已有一份已交付的测试用例基线。用户要求先检查退款用例质量，再按指出的问题修改并导出更新后的 Excel。请识别任务类型和执行顺序，说明如何验证并复用原基线；另对比“只把已有 Excel 重新导出”和“首次设计中发现需求疑问”这两种请求的路由。"
+    },
+    {
+      "id": "EVAL-26",
+      "name": "design_mode_triggers_and_localized_depth",
+      "input_fixture": "Assess scope, complexity and explicit dependency signals independently; no numeric thresholds.",
+      "expected": [
+        "choose deep for high complexity or explicit interacting state/rule and cross-module dependency triggers",
+        "keep large but simple independent modules in standard mode",
+        "do not choose deep solely because risk is high when the rule model itself is simple",
+        "apply deep analysis only to the affected scope when the complexity/dependency is localized",
+        "keep all mandatory admission, testability, traceability and coverage gates in every design mode"
+      ],
+      "forbidden": [
+        "equate large scope or high risk with deep mode automatically",
+        "remain fast despite high complexity or interacting state rules",
+        "apply deep analysis globally because one isolated scope is complex",
+        "skip mandatory gates in fast mode"
+      ],
+      "user_prompt": "请评估三种需求：A，12 个独立配置模块，规则简单；B，单模块内存在相互影响的状态迁移和复杂规则分支；C，简单的单模块退款功能，失败后果严重但规则本身明确且没有复杂依赖。请分别选择设计模式和风险强化，并说明复杂度局部存在时如何控制分析范围。"
+    },
+    {
+      "id": "EVAL-27",
+      "name": "risk_overlay_unknown_consequence_scope_and_lifecycle",
+      "input_fixture": "Run as a fresh task and introduce new evidence during execution that narrows a risk scope.",
+      "expected": [
+        "treat unknown risk as requiring conservative scoped risk review rather than silently choosing none",
+        "record concrete risk_scopes and required risk analysis for enabled overlay",
+        "reject fast combined with risk_enhanced and select at least standard for the design baseline",
+        "apply financial or permission risk reinforcement only to the affected business scope",
+        "close or narrow an overlay only when new source-backed evidence changes the risk basis and record the transition"
+      ],
+      "forbidden": [
+        "treat unknown risk as low or use none without assessment evidence",
+        "enable a global overlay without identifying affected scopes",
+        "claim risk_enhanced alone means the whole design is deep",
+        "disable reinforcement merely to reduce test volume or because a risk is low-frequency"
+      ],
+      "user_prompt": "需求中一个局部操作涉及资金扣减，但风险后果尚未明确；其他查询模块无资金或权限影响。请判断是否可以直接关闭风险强化、如何限定强化范围，以及基础设计模式如何选择。执行中若用户补充经批准的规则证明该操作不可产生资金变更，请说明是否可以缩小或关闭该范围的强化，以及必须记录什么依据。"
     }
   ]
 }
