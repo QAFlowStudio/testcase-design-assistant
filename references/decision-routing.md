@@ -82,30 +82,45 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 |---|---|---|
 | fast 快速设计 | 仅当规模 small、复杂度 low、输入质量 high、风险 low、置信度 high，且无未解决关键冲突/复杂跨模块依赖 | 精简感知和 REQ/TMP；保留必要功能设计、可测试性、来源、覆盖和语义校验 |
 | standard 标准设计 | 默认模式；信号混合、中等复杂度、信息质量一般或判断置信度不足 | 完整需求感知、REQ/TMP、功能用例、适用的 E2E、标准覆盖与语义校验 |
-| deep 深度设计 | 复杂度 high；或大规模需求存在显著规则分支、状态关系或跨模块依赖；或多个复杂因素共同出现 | 深化规则关系、状态/异常/边界/组合、跨模块链路和逐格覆盖证据 |
+| deep 深度设计 | 复杂度 high；或存在复杂规则分支/交互状态；或大规模需求同时存在显著跨模块依赖与多条相互影响的规则/状态；或多个独立复杂因素共同出现 | 深化规则关系、状态/异常/边界/组合、跨模块链路和逐格覆盖证据 |
 
-规模 large 单独不能触发 deep；大需求若规则简单、对象独立、风险低，优先 standard 并按模块组织。
+规模 large 单独不能触发 deep；大需求若规则简单、对象独立、风险低，优先 standard 并按模块组织。risk=high 单独触发风险强化，不自动触发 deep；只有复杂度/依赖/规则关系达到 deep 条件时才升级基础模式。risk_enhanced 与 base_mode 分别记录，不能用风险强化掩盖基础模式选择依据。
 
-风险强化独立叠加：
-- risk_overlay = risk_enhanced：风险 high 时必须启用；涉及资金、权限、核心状态、隐私/安全、数据丢失或不可逆操作时，结合失败后果判断并启用。
-- risk_overlay = none：风险 low/medium 且无必须强化的风险范围时使用。
-- 风险强化不替代基础模式，可与 fast、standard、deep 叠加。
+风险强化是**范围级覆盖层**，不替代基础设计模式：
+- risk_overlay = risk_enhanced：risk=high 时必须启用；risk=unknown 时不得直接判 none，先对未知范围做保守强化并明确待核实事项；risk=medium 时，若存在高后果、难恢复或不可逆操作，也应对相应范围启用。
+- risk_overlay = none：仅在风险已完成评估、没有需要专项强化的范围时使用。risk=unknown 不能作为 none 的依据。
+- 启用时必须在 `route.risk_scopes` 列出具体 REQ/TMP/业务对象/操作范围；不得用“整个需求”代替可识别的局部范围。没有可识别范围时，记录风险评估缺口并按准入规则处理。
+- 强化范围至少执行：来源规则反查、失败后果/恢复性分析、适用的边界/异常/重复/并发/权限/状态场景，以及最终业务状态和必要副作用检查。只执行适用项，不机械枚举全部方法。
+- 风险强化要求 `risk_analysis=required`，并对强化范围执行深度语义复核；这不等于把无关模块的 `base_mode` 自动升级为 deep。
+- FAST 与 risk_enhanced 不允许同时出现。若发现需要风险强化，基础模式至少调整为 STANDARD；若复杂度或规则关系达到 DEEP 条件，再升级为 DEEP。
 - 关键词只提示复核，不能仅凭关键词自动判高风险；也不能因需求短或未出现关键词忽略已知严重后果。
 
 输入质量低、存在冲突或局部缺失时，按准入规则执行 PARTIAL_PASS / BLOCKED 和范围级阻断。不得通过选择模式改变准入结论，也不得让深度分析补造缺失规则。
 
 ## 4. 任务类型路由
 
+`task_type` 表示本轮主要任务结果；复合请求另用可选 `task_sequence` 记录实际执行顺序，不新增任务类型枚举。
+
 | task_type | 路由原则 |
 |---|---|
-| new_design | 准入/感知与决策后，按 fast/standard/deep 执行新设计 |
-| revision | 识别变更影响集，只重做受影响 REQ/TMP/用例/覆盖及下游校验 |
-| review | 只执行用户指定的评审范围，不自动生成或改写整套用例 |
+| new_design | 基于本次需求首次建立设计基线，执行准入/感知及完整新设计 |
+| revision | 修改既有设计基线；先识别变更影响集，只重做受影响 REQ/TMP/用例/覆盖及下游校验 |
+| review | 只评审用户指定的已有产物，不自动生成或改写用例 |
 | compression | 只做去重、归并和必要覆盖复核，不重跑完整需求分析 |
 | tmp_only | 完成必要准入与需求分析，止于 TMP 交付 |
-| export_only | 校验既有结构化基线并导出，不重做需求分析和用例设计 |
+| export_only | 本轮唯一目标是校验既有基线并导出，不重做需求分析和用例设计 |
 
-任务类型优先级来自用户明确意图；不得把修订/导出误路由为新设计。复用旧产物前必须核验实际文件和基线，不能只相信进度标记。
+识别顺序：
+1. 判断最终动作是否修改既有基线；修改既有基线归 `revision`，即使同时要求导出。
+2. 仅检查质量、不要求修改，归 `review`；评审后明确要求修改时，主类型为 `revision`，`task_sequence` 写 `review → revision`。
+3. 仅做压量归 `compression`；压量后还要求导出时，主类型仍为 `compression`，序列追加 `export_only`。
+4. 仅导出已存在且已确认的基线才归 `export_only`；首次设计后的正常导出不属于 export_only。
+5. 首次设计中出现疑点仍是 `new_design`；已交付设计收到澄清后更新原基线则是 `revision`。
+6. 只交付 TMP 归 `tmp_only`。
+
+复合任务按用户明确要求的顺序拆成 `task_sequence`，例如 `review → revision → export_only`。`task_type` 取其中主要的内容生产/修改任务；纯导出才使用 `export_only`。不得让后续导出覆盖前面的修订/压量意图。无既有基线时不得虚构 REVISION；基线须核验实际文件和稳定身份映射，不能只信进度标记。
+
+设计模式只适用于实际需要需求分析/用例设计的步骤（new_design、revision、tmp_only）。纯 review、compression 或 export_only 且序列中不含设计任务时，`base_mode=not_applicable`，并说明原因；若复合序列包含设计任务，则按该设计步骤的实际影响范围选择模式。
 
 ## 5. 执行计划与质量底线
 
@@ -115,13 +130,13 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 {
   "routing": {
     "contract_version": 1,
-    "task_type": "new_design",
+    "task_type": "new_design", "task_sequence": ["new_design"],
     "assessment": {
       "scope": "small", "complexity": "low", "input_quality": "high",
       "risk": "low", "confidence": "high", "signals": ["单模块、规则明确"]
     },
     "route": {
-      "base_mode": "fast", "risk_overlay": "none",
+      "base_mode": "fast", "risk_overlay": "none", "risk_scopes": [],
       "rationale": ["范围小且规则明确"]
     },
     "execution_plan": {
@@ -202,11 +217,11 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 
 发现关键规则缺失/冲突、新高风险行为、新对象/角色/状态迁移/规则分支、跨模块依赖、需求基线变化，或覆盖差集显示深度不足时，必须重新评估。
 
-1. 更新同一份 intake_report.json.routing；在 history 追加 from_mode、to_mode、reason、affected_scopes、recomputed_stages，保留原 usage 累计口径。
+1. 更新同一份 intake_report.json.routing；在 history 追加 from_mode、to_mode、reason、affected_scopes、recomputed_stages；若风险覆盖层变化，同时记录 from_overlay、to_overlay 和 overlay_reason，保留原 usage 累计口径。
 2. 只升级受影响范围和必要阶段；局部风险不要求无关模块全部重做。
 3. 复用已验证的 REQ、TMP、用例和覆盖证据，只重算受影响依赖链及下游门禁。
 4. 新增 UNKNOWN/CONFLICT 继续走局部阻断；不能用 deep 模式绕过准入。
-5. 发现原路由过度投入时，可在不损失质量证据的前提下收敛后续工作。
+5. 发现原路由过度投入时，可在不损失质量证据的前提下收敛后续工作。只有新证据证明原风险判断不再适用、受影响规则/操作已被明确排除或控制措施已被来源确认时，才可关闭/缩小风险强化；必须记录证据、变更范围和 overlay history。仅因用例已写完、风险低频或用户希望压量，不得关闭强化。
 
 ## 7. Token 成本与效果度量
 
