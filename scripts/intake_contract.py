@@ -311,9 +311,9 @@ def validate_intake(report,cases=None,require_routing=False):
             req_ids={x.get("需求编号") for x in reqs if isinstance(x.get("需求编号"),str)}
             missing=req_ids-set(test_map)
             if missing: errors.append("missing testability for requirements: "+", ".join(sorted(missing)))
-            for rid,item in test_map.items():
-                if rid in req_ids and item.get("status")=="NOT_TESTABLE" and rid not in blocked_ids: errors.append(f"NOT_TESTABLE requirement {rid} must have a matching blocked scope")
-                if rid in req_ids and item.get("status")=="PARTIALLY_TESTABLE" and rid not in blocked_ids: errors.append(f"PARTIALLY_TESTABLE requirement {rid} must identify its blocked sub-scope")
+    for rid,item in test_map.items():
+        if item.get("status")=="NOT_TESTABLE" and not _blocked_matches_requirement(rid,blocked): errors.append(f"NOT_TESTABLE requirement {rid} must have a matching blocked scope")
+        if item.get("status")=="PARTIALLY_TESTABLE" and not _blocked_matches_requirement(rid,blocked): errors.append(f"PARTIALLY_TESTABLE requirement {rid} must identify its blocked sub-scope")
     if cases is not None:
         if not isinstance(cases,dict): errors.append("cases data must be a JSON object")
         else:
@@ -339,9 +339,6 @@ def validate_intake(report,cases=None,require_routing=False):
                     if not isinstance(rid,str): errors.append(f"cases.tmps[{i}].关联需求 entries must be strings"); continue
                     if rid not in req_ids: errors.append(f"TMP references unknown requirement: {rid}")
                     if rid in blocked_full_reqs: errors.append(f"TMP {tmp.get('要点编号')} references fully blocked requirement {rid}")
-            for rid,item in test_map.items():
-                if rid in req_ids and item.get("status")=="NOT_TESTABLE" and not _blocked_matches_requirement(rid,blocked): errors.append(f"NOT_TESTABLE requirement {rid} must have a matching blocked scope")
-                if rid in req_ids and item.get("status")=="PARTIALLY_TESTABLE" and not _blocked_matches_requirement(rid,blocked): errors.append(f"PARTIALLY_TESTABLE requirement {rid} must identify its blocked sub-scope")
             for i,case in enumerate(_items(cases.get("cases"),"cases.cases",errors),1):
                 links=case.get("_testpoints",[])
                 if not isinstance(links,list): errors.append(f"cases.cases[{i}]._testpoints must be an array"); continue
