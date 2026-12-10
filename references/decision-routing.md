@@ -91,7 +91,7 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 风险强化是**范围级覆盖层**，不替代基础设计模式：
 - risk_overlay = risk_enhanced：risk=high 时必须启用；risk=unknown 时不得直接判 none，先对未知范围做保守强化并明确待核实事项；risk=medium 时，若存在高后果、难恢复或不可逆操作，也应对相应范围启用。
 - risk_overlay = none：仅在风险已完成评估、没有需要专项强化的范围时使用。risk=unknown 不能作为 none 的依据。
-- 启用时必须在 `route.risk_scopes` 列出具体 REQ/TMP 范围 ID（业务对象或操作范围须落到对应 REQ/TMP；校验器只识别 cases.json 中真实存在的范围 ID）；不得用“整个需求”代替可识别的局部范围。若连一个可识别的 REQ/TMP 范围都无法建立，说明尚不具备设计路由条件：按准入规则判 `BLOCKED` 并暂停设计，不得虚构范围 ID 通过校验。
+- 启用时必须在 `route.risk_scopes` 列出具体 REQ/TMP 范围 ID（业务对象或操作范围须落到对应 REQ/TMP；校验器只识别 cases.json 中真实存在的范围 ID）；不得用“整个需求”代替可识别的局部范围。若连一个可识别的 REQ/TMP 范围都无法建立，说明尚不具备设计路由条件：按准入规则判 `BLOCKED` 并暂停设计，此时 intake_report 不生成设计 routing（路由字段可省略），不得虚构范围 ID 通过校验。
 - 强化范围至少执行：来源规则反查、失败后果/恢复性分析、适用的边界/异常/重复/并发/权限/状态场景，以及最终业务状态和必要副作用检查。只执行适用项，不机械枚举全部方法。
 - 风险强化要求 `risk_analysis=required`，并对强化范围执行深度语义复核；这不等于把无关模块的 `base_mode` 自动升级为 deep。
 - FAST 与 risk_enhanced 不允许同时出现。若发现需要风险强化，基础模式至少调整为 STANDARD；若复杂度或规则关系达到 DEEP 条件，再升级为 DEEP。
@@ -264,7 +264,7 @@ task_type 表示主要内容生产/修改任务，task_sequence 表示完整顺�
 
 ### 9.2 设计评估与非设计任务隔离
 
-只有序列中含 new_design、revision 或 tmp_only 时，才要求完整 assessment（scope、complexity、input_quality、risk、confidence、signals）。纯 review、compression、export_only 不强制提供需求评估；其 base_mode 必须为 not_applicable，设计专属执行阶段必须 skipped，不能为了填字段伪造评估。纯非设计任务的 risk_overlay 必须为 none。
+只有序列中含 new_design、revision 或 tmp_only 时，才要求完整 assessment（scope、complexity、input_quality、risk、confidence、signals）。纯 review、compression、export_only 不强制提供需求评估；其 base_mode 必须为 not_applicable，设计专属执行阶段必须 skipped，不能为了填字段伪造评估。纯非设计任务的 risk_overlay 必须为 none。任务级 `BLOCKED` 且尚无可识别 REQ/TMP 范围时，不生成设计 routing，routing 字段可省略；一旦存在可识别范围，仍须按契约提供完整 routing。
 
 ### 9.3 准入、可测试性与范围强一致性
 

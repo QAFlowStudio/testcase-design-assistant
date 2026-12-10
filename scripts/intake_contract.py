@@ -263,12 +263,13 @@ def _blocked_matches_requirement(requirement_id, blocked_scopes):
     return False
 def validate_intake(report,cases=None,require_routing=False):
     errors=[]
-    if require_routing and (not isinstance(report,dict) or "routing" not in report): errors.append("new design intake requires routing")
     if not isinstance(report,dict): return ["intake report must be a JSON object"]
+    decision=report.get("decision")
+    # A task-level BLOCKED report has no design route to describe; it may omit routing.
+    if require_routing and "routing" not in report and decision!="BLOCKED": errors.append("new design intake requires routing")
     if report.get("contract_version")!=1 or isinstance(report.get("contract_version"),bool): errors.append("contract_version must be integer 1")
     routing=report.get("routing")
     if "routing" in report: errors.extend(validate_routing(routing,cases))
-    decision=report.get("decision")
     if not isinstance(decision,str) or decision not in DECISIONS: errors.append("decision must be PASS, PARTIAL_PASS or BLOCKED")
     sources=_items(report.get("sources"),"sources",errors)
     for i,x in enumerate(sources,1):

@@ -120,6 +120,15 @@ class IntakeConsistencyTests(unittest.TestCase):
             "blocked_scopes":[],"open_questions":[]}
     def cases(self):
         return {"requirements":[{"需求编号":"REQ-1"}],"tmps":[],"cases":[]}
+    def blocked_report(self):
+        return {"contract_version":1,"decision":"BLOCKED","sources":[{"name":"prd.md"}],
+            "source_check":{"status":"BLOCKED","unreadable_sections":["整份需求"]},
+            "baseline":{"scope":[],"excluded_scope":[]},"perception":{},"testability":[],
+            "blocked_scopes":[],"open_questions":[]}
+    def test_blocked_report_may_omit_routing(self):
+        self.assertEqual(validate_intake(self.blocked_report(),None,require_routing=True),[])
+    def test_non_blocked_report_still_requires_routing(self):
+        self.assertTrue(any("requires routing" in x for x in validate_intake(self.report(),None,require_routing=True)))
     def test_pass_requires_fully_testable_requirements(self):
         report=self.report(); report["testability"][0]["status"]="PARTIALLY_TESTABLE"
         self.assertTrue(any("PASS cannot include" in x for x in validate_intake(report,self.cases())))

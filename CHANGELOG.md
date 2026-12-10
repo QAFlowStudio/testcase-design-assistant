@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 准入补齐 BLOCKED 合法出口：任务级 `BLOCKED` 且尚无可识别 REQ/TMP 范围时允许省略 routing（不再要求为 unknown 风险虚构 risk_scopes），并同步 decision-routing / requirement-intake 说明与回归测试。
+
 - 进度门禁补齐路由强制：progress.json 新增 `task_type`，`new_design`/`revision`/`tmp_only` 会触发 intake routing 强制校验（等价 `--require-routing`），并校验 progress 与 routing 的 task_type 一致；`progress_contract.py` 增加 `--require-routing` 开关，旧任务缺省时保持兼容。同步 agent-execution-contract 与回归测试。
 
 - 清理评测清单伪配置：移除 `evals/scenarios.json` 中从未被 `eval_runner.py` 读取的 `per_scenario_min`、`per_scenario_max`、`critical_failure_overrides_score`；0–4 量表与关键失败否决改为文档明确的协议固定项，并补充越界分数拒绝回归测试。
