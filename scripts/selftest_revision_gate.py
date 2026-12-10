@@ -33,6 +33,16 @@ def data():
 
 
 class RevisionGateContractTests(unittest.TestCase):
+    def test_gate_fields_are_mandatory(self):
+        d = data()
+        d["meta"].pop("task_gate")
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
+        d = data()
+        d["meta"].pop("gate_findings")
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
+
     def test_valid_identity_and_partial_gate(self):
         d = data()
         validate_revision_identity(d)
