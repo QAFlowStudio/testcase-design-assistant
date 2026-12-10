@@ -7,7 +7,7 @@
 
   <p>
     <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=main" alt="Main branch CI"></a>
-    <img src="https://img.shields.io/badge/Skill-v3.8.1-2563EB" alt="Skill version 3.8.0">
+    <img src="https://img.shields.io/badge/Skill-v3.9.0-2563EB" alt="Skill version 3.9.0">
     <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
     <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
     <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
