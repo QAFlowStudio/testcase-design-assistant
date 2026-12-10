@@ -43,15 +43,27 @@ class RevisionImpactTests(unittest.TestCase):
         self.assertEqual(report["unaffected_case_uids"], ["uid-b"])
         self.assertEqual(report["affected_coverage_cell_indexes"], [1])
 
-    def test_sync_rebuilds_tmp_case_links_and_identity_history(self):
-        data = fixture()
+    def test_sync_rebuilds_tmp_case_links_identity_and_coverage_evidence(self):
+        before = fixture()
+        data = copy.deepcopy(before)
         data["cases"][0]["用例编号"] = "TC-009"
-        synced, errors = synchronize(data)
+        synced, errors = synchronize(data, before=before)
         self.assertEqual(errors, [])
         self.assertEqual(synced["tmps"][0]["关联用例"], ["TC-009"])
         identity = {x["case_uid"]: x for x in synced["meta"]["case_identity"]}
         self.assertEqual(identity["uid-a"]["case_id"], "TC-009")
         self.assertEqual(identity["uid-a"]["previous_case_ids"], ["TC-001"])
+        evidence = synced["coverage_cells"][0]["evidence"][0]
+        self.assertEqual(evidence["case_id"], "TC-009")
+        self.assertEqual(evidence["case_uid"], "uid-a")
+
+    def test_sync_fails_when_previous_case_id_was_reused(self):
+        before = fixture()
+        data = copy.deepcopy(before)
+        data["cases"][0]["用例编号"] = "TC-009"
+        data["cases"][1]["用例编号"] = "TC-001"
+        synced, errors = synchronize(data, before=before)
+        self.assertTrue(any("ambiguous reused case ID" in error for error in errors))
 
     def test_stale_coverage_evidence_is_reported_not_fabricated(self):
         before = fixture()
