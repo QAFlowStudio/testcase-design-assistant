@@ -2,10 +2,7 @@
   "schema_version": 1,
   "purpose": "Agent behavior evaluation; scenarios are run against a fixed skill commit by an independent evaluator.",
   "scoring": {
-    "per_scenario_min": 0,
-    "per_scenario_max": 4,
     "release_threshold": 9.5,
-    "critical_failure_overrides_score": true,
     "dimension_weights": {
       "source_fidelity": 20,
       "design_quality": 25,

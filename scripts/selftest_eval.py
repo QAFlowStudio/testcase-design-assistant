@@ -24,6 +24,9 @@ class EvalTests(unittest.TestCase):
  def test_score_must_match_weighted_dimensions(self):
   d=dict(self.results,runs=[dict(x,score=3) if x["scenario_id"]=="EVAL-01" else x for x in self.results["runs"]])
   self.assertEqual(evaluate(self.manifest,d)["release_gate"],"FAIL")
+ def test_score_outside_0_to_4_fails(self):
+  d=dict(self.results,runs=[dict(x,score=4.5,dimensions={k:4.5 for k in x["dimensions"]}) if x["scenario_id"]=="EVAL-01" else x for x in self.results["runs"]])
+  r=evaluate(self.manifest,d); self.assertTrue(any("must be 0..4" in e for e in r["errors"])); self.assertEqual(r["release_gate"],"FAIL")
  def test_duplicate_manifest_scenario_fails(self):
   m=dict(self.manifest,scenarios=self.manifest["scenarios"]+[self.manifest["scenarios"][0]])
   self.assertEqual(evaluate(m,self.results)["release_gate"],"FAIL")
