@@ -64,6 +64,12 @@ class RevisionGateContractTests(unittest.TestCase):
         with self.assertRaises(DesignValidationError):
             validate_revision_identity(d)
 
+    def test_revision_mode_must_be_a_supported_string(self):
+        d = data()
+        d["meta"]["revision_mode"] = []
+        with self.assertRaises(DesignValidationError):
+            validate_revision_identity(d)
+
     def test_mapping_must_match_cases(self):
         d = data()
         d["meta"]["case_identity"][0]["case_id"] = "TC-099"
