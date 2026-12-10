@@ -47,7 +47,8 @@ metadata:
 | 风险深化 | [风险设计深度](references/design-depth.md) |
 | 宿主执行差异 | [Codex 运行说明](references/codex-runtime.md) 或 [Claude Code 运行说明](references/claude-code-runtime.md) |
 | 门禁级别与范围阻断 | [统一质量门禁](references/quality-gates.md) |
-| 能力成熟度与改进优先级 | [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md)（仅逻辑改造、能力评估或发布前读取） |\n| Agent 行为评测 | [评测协议与场景](evals/README.md) |
+| 能力成熟度与改进优先级 | [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md)（仅逻辑改造、能力评估或发布前读取） |
+| Agent 行为评测 | [评测协议与场景](evals/README.md) |
 
 ## 生成、验证与交付约定
 
