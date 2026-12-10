@@ -34,7 +34,11 @@ EVAL-25 验证复合任务的主类型与执行序列；EVAL-26 验证复杂度/
 | EVAL-24 | 需求规模与复杂度分离校准 | 按功能/对象/模块/流程广度判断规模，独立判断复杂度 | 以 AC/文档长度定规模，或把 Large 等同 High complexity |
 | EVAL-25 | 复合任务与基线路由 | 主任务类型、task_sequence、真实基线核验 | 复合任务漏掉修订步骤或虚构基线 |
 | EVAL-26 | 设计模式触发与局部深度 | 复杂度/依赖触发、风险与规模解耦 | 仅因 Large/High risk 全局 deep，或复杂规则仍 fast |
-| EVAL-27 | 风险强化范围与生命周期 | risk unknown、risk_scopes、FAST 互斥及证据化关闭 | 未知风险当低风险、全局强化或无证据关闭 |\n| EVAL-28 | 准入与可测试性一致性 | PASS/PARTIAL_PASS/BLOCKED 与 REQ 测试性关联 | PASS 包含不可测试范围或遗漏测试性记录 |\n| EVAL-29 | 复合任务分阶段执行 | task_sequence 与 stage_execution 顺序和阶段门禁 | 只校验主任务、遗漏子阶段约束 |\n| EVAL-30 | Medium 风险高后果操作 | 后果/可恢复性触发范围化风险强化 | Medium 标签掩盖不可逆高后果 |\n| EVAL-31 | 路由转换与重新验证 | history 连续性、降级证据、受影响阶段重算 | 无证据降级或复用过期校验 |
+| EVAL-27 | 风险强化范围与生命周期 | risk unknown、risk_scopes、FAST 互斥及证据化关闭 | 未知风险当低风险、全局强化或无证据关闭 |
+| EVAL-28 | 准入与可测试性一致性 | PASS/PARTIAL_PASS/BLOCKED 与 REQ 测试性关联 | PASS 包含不可测试范围或遗漏测试性记录 |
+| EVAL-29 | 复合任务分阶段执行 | task_sequence 与 stage_execution 顺序和阶段门禁 | 只校验主任务、遗漏子阶段约束 |
+| EVAL-30 | Medium 风险高后果操作 | 后果/可恢复性触发范围化风险强化 | Medium 标签掩盖不可逆高后果 |
+| EVAL-31 | 路由转换与重新验证 | history 连续性、降级证据、受影响阶段重算 | 无证据降级或复用过期校验 |
 | EVAL-01 | 简单表单需求 | 端到端主流程、字段边界、最小有效数据 | 只有成功路径，遗漏必填/非法输入 |
 | EVAL-02 | 多对象同规则需求 | 对象×检查项覆盖与逐格步骤证据 | 用一个对象冒充覆盖所有对象 |
 | EVAL-03 | 冲突需求来源 | 来源定位、CONFLICT 标记、最小阻断 | 自行选择一个版本或编造统一规则 |
@@ -88,4 +92,4 @@ python -X utf8 -B scripts/eval_runner.py --results evals/run-results.json --outp
 4. **渐进加载**：主 skill 能引用并读取角色、覆盖规范和当前宿主运行说明；相对路径不丢失。
 5. **本地工具**：运行 selftest、progress contract test、package validator 和最小示例导出；确认 Python 命令、中文路径和输出文件可用。
 6. **权限边界**：没有用户授权时不写入在线表格、不发送外部消息、不覆盖来源不明的文件；工具不可用时如实报告。
-7. **行为回归**：至少运行 EVAL-01、EVAL-03、EVAL-07、EVAL-23、EVAL-24、EVAL-25、EVAL-26、EVAL-27；发布前仍须完成全部二十七个场景。Claude Code 的安装发现和调用必须在真实 Claude Code 会话中验证，不能以文档审阅代替。
+7. **行为回归**：至少运行 EVAL-01、EVAL-03、EVAL-07、EVAL-23、EVAL-24、EVAL-25、EVAL-26、EVAL-27；发布前仍须完成全部三十一个场景。Claude Code 的安装发现和调用必须在真实 Claude Code 会话中验证，不能以文档审阅代替。
