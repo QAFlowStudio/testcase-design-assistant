@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+（暂无已归档变更）
+
+## 2026-12-10 — source-version 3.9.0 / codex-adaptation 19 → 20
+
+1. 完善任务类型、设计模式与风险强化契约：支持复合任务 task_sequence、既有基线核验及非设计任务的模式不适用；明确 FAST 与风险强化互斥、风险 UNKNOWN 保守处理、risk_scopes 范围化执行和证据化关闭，并补充复杂规则、状态及跨模块依赖触发 DEEP 的边界。
+2. 强化自适应决策闭环：复合任务增加逐阶段 stage_execution；非设计任务不再伪造需求 assessment；准入 decision/source_check/testability/blocked_scopes 与 REQ 映射保持一致；Medium 风险的不可逆或高后果信号触发范围强化；risk_scopes 与 scope_execution 一一对应；路由降级或关闭强化须提供证据、连续 history，并触发影响集重算和校验失效。
+3. 新增 EVAL-25～EVAL-31，覆盖复合任务路由、设计模式触发与局部深度、风险范围及生命周期、准入与可测试性一致性、分阶段执行、Medium 风险高后果触发和路由转换后的重新验证。
+4. 新增根目录 CAPABILITY-ASSESSMENT.md，记录流程与逻辑依赖、任务路由、能力成熟度、证据边界和 P1/P2/P3 改进基线；明确按变更影响范围定向自测，并同步 README / SKILL 渐进加载索引。
+5. 修复准入校验边界：risk_scopes 非字符串值不再导致异常；NOT_APPLICABLE 按已判定维度处理；移除不可达的 PARTIAL_PASS 分支；补齐 FAST 模式分析阶段约束；强化 blocked_scopes 条目类型及跨 REQ 隔离校验。
+6. 补齐任务级 BLOCKED 的合法出口；进度门禁新增 task_type 与 intake routing 一致性校验，并支持对设计任务强制校验 routing；清理评测清单中未被执行器读取的伪配置，明确评分量表与关键失败否决属于固定评测协议。
+
+## 2026-12-10 — source-version 3.8.0 / codex-adaptation 17 → 19
+
+1. 建立稳定用例身份与增量修订契约：以不可变 case_uid 追踪用例，支持历史 JSON 迁移、保留未受影响用例编号，并同步 TMP 引用、组合模型编号映射和 coverage evidence；正式导出前强制计算影响集，缺少修订前基线或引用同步失败时阻断导出。
+2. 建立统一质量门禁：ERROR 阻断导出，WARNING 必须记录处置与理由，ADVISORY 不阻断，SCOPE_BLOCKED 仅冻结明确范围；任务级 BLOCKED 仅用于没有独立可推进范围的情况。
+3. 强化局部阻断交付隔离：内部基线保留阻断范围用例并参与完整追溯校验；Excel 与飞书行数据仅导出独立范围，混合关联阻断范围的用例整体隔离。
+4. 强化进度阶段门禁、准入契约校验、Agent 评测结果汇总及阻断交付摘要；明确结构门禁与 Agent 行为评测的边界，CI 自测不替代固定模型/宿主下的独立行为评审。
+5. 梳理规范职责与唯一来源：SKILL.md 聚焦执行入口、流程约束和渐进加载；设计、路由、准入、字段、覆盖、门禁、执行可靠性及交付细则由对应 references 承载；README 聚焦产品能力与使用入口。
+
 - 准入补齐 BLOCKED 合法出口：任务级 `BLOCKED` 且尚无可识别 REQ/TMP 范围时允许省略 routing（不再要求为 unknown 风险虚构 risk_scopes），并同步 decision-routing / requirement-intake 说明与回归测试。
 
 - 进度门禁补齐路由强制：progress.json 新增 `task_type`，`new_design`/`revision`/`tmp_only` 会触发 intake routing 强制校验（等价 `--require-routing`），并校验 progress 与 routing 的 task_type 一致；`progress_contract.py` 增加 `--require-routing` 开关，旧任务缺省时保持兼容。同步 agent-execution-contract 与回归测试。
