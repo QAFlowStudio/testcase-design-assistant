@@ -16,6 +16,7 @@ def data():
                 {"case_uid": "case-b", "case_id": "TC-002", "previous_case_ids": []},
             ],
             "task_gate": "PARTIAL_PASS",
+            "independent_scope_ids": ["REQ-001", "REQ-002"],
             "gate_findings": [
                 {"id": "G-1", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-003"],
                  "rationale": "仅退款规则未确认"},
