@@ -41,6 +41,7 @@ from design_validation import (
 from proofread import mask_literals, proofread_data
 from case_contract import precondition_cell, prepare_titles, validate_export_sheet, title_contract_summary
 from coverage_contract import validate_coverage, coverage_summary
+from revision_gate_contract import validate_revision_identity, validate_gate_contract
 from xlsx_writer import col_letter, compute_widths, write_xlsx
 
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -1798,6 +1799,8 @@ def render_red_team_md(data: dict, summary: dict) -> str:
 def prepare_design(data: dict, *, skip_proofread: bool = False) -> tuple:
     """Common preflight for all outputs. No filesystem mutation occurs here."""
     validate_shape(data)
+    validate_revision_identity(data)
+    validate_gate_contract(data)
     raw_cases = data.get("cases") or []
     if not raw_cases and not has_pending_inputs(data):
         raise DesignValidationError(
