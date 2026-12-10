@@ -116,6 +116,7 @@ def migrate(data: dict) -> tuple[dict, dict]:
         identity_map.append({"case_uid": uid, "case_id": case_id.strip(), "previous_case_ids": previous})
     if identity_map:
         draft.setdefault("meta", {})["revision_contract"] = 1
+        draft["meta"]["revision_mode"] = "initial"
         draft["meta"]["case_identity"] = identity_map
     errors, warnings = list(conversion_errors), []
     try:
