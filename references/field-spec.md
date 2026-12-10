@@ -40,7 +40,7 @@ A–D 只在前提条件行填写，步骤行留空。E 为行标识，F 为正�
 - 同一份交付物内跨模块继续编号：优惠券模块到 `TC-008`，支付模块从 `TC-009` 接着写。
 - 用例类型不参与编号；端到端用例接着前面功能用例的序号继续编。
 - 局部修订必须保持未受影响用例的 `case_uid`、`TC` 编号、内容及顺序稳定；新增/删除/拆并确实造成编号冲突或顺序调整时，才调整受影响编号。
-- 增量修订启用 `meta.revision_contract: 1`：每条用例提供不可变 `case_uid`，并在 `meta.case_identity` 维护 `case_uid → 当前 TC 编号` 及 `previous_case_ids`。编号变化时按不可变 UID 同步 TMP 反向关联、组合模型 `用例组合[].用例编号`、coverage evidence 的 `case_id`，并保留旧编号映射；导出前还须校验引用及步骤索引。
+- 稳定身份契约启用 `meta.revision_contract: 1`：首次建档设置 `meta.revision_mode: "initial"`，增量修订设置 `meta.revision_mode: "incremental"`；每条用例提供不可变 `case_uid`，并在 `meta.case_identity` 维护 `case_uid → 当前 TC 编号` 及 `previous_case_ids`。编号变化时按不可变 UID 同步 TMP 反向关联、组合模型 `用例组合[].用例编号`、coverage evidence 的 `case_id`，并保留旧编号映射；导出前还须校验引用及步骤索引。
 - `TC` 是 Excel 展示编号，允许在必要时重新连续编号；`case_uid` 才是跨修订的稳定身份。不得仅因局部修订而全量重编号。
 - `meta.source_order_revision: 1` 仅用于来源顺序/编号校验，不代表身份连续性；不得用它替代 `revision_contract`。
 
