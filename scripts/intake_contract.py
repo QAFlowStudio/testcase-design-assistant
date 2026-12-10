@@ -154,9 +154,13 @@ def validate_routing(routing,cases=None):
         elif stage=="tmp_only":
             if plan.get("business_testability")!="required" or plan.get("coverage_check")!="required": errors.append("tmp_only stage requires business_testability and coverage_check")
             if plan.get("functional_cases")!="skipped" or plan.get("e2e_cases")!="skipped": errors.append("tmp_only stage must skip functional and E2E case generation")
-        elif stage=="review":\n            if plan.get("functional_cases")!="skipped": errors.append("review stage must not generate functional cases")\n            if plan.get("coverage_check")!="required": errors.append("review stage requires coverage_check")
+        elif stage=="review":
+            if plan.get("functional_cases")!="skipped": errors.append("review stage must not generate functional cases")
+            if plan.get("coverage_check")!="required": errors.append("review stage requires coverage_check")
         elif stage=="compression" and plan.get("coverage_check")!="required": errors.append("compression stage requires coverage_check")
-        elif stage=="export_only":\n            if plan.get("business_testability")!="skipped" or plan.get("functional_cases")!="skipped": errors.append("export_only stage must not rerun testability or case design")\n            if plan.get("coverage_check")!="required": errors.append("export_only stage requires structural and traceability validation")
+        elif stage=="export_only":
+            if plan.get("business_testability")!="skipped" or plan.get("functional_cases")!="skipped": errors.append("export_only stage must not rerun testability or case design")
+            if plan.get("coverage_check")!="required": errors.append("export_only stage requires structural and traceability validation")
     # Scope-level execution plan is mandatory for scoped reinforcement and must exactly match the overlay scope set.
     scope_plan=routing.get("scope_execution")
     if overlay=="risk_enhanced":
