@@ -146,7 +146,7 @@ def validate_routing(routing,cases=None):
                 if plan.get(key)!="required": errors.append(f"deep mode requires {key}=required")
         if mode=="standard":
             for key in ("requirement_perception","req_tmp_analysis"):
-                if plan.get(key) not in {"required","compact"}: errors.append(f"standard mode cannot skip {key}")
+                if not isinstance(plan.get(key),str) or plan.get(key) not in {"required","compact"}: errors.append(f"standard mode cannot skip {key}")
         if plan.get("business_testability")!="required" or plan.get("coverage_check")!="required": errors.append("design stages require business_testability and coverage_check")
         if overlay=="risk_enhanced":
             if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
@@ -154,7 +154,7 @@ def validate_routing(routing,cases=None):
         if isinstance(assessment,dict) and isinstance(assessment.get("risk"),str) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
     else:
         if any(plan.get(k)!="skipped" for k in ("requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis")): errors.append("non-design task sequence must skip design-only stages")
-        if plan.get("semantic_review") not in {"standard","deep"}: errors.append("non-design task still requires an explicit review depth")
+        if not isinstance(plan.get("semantic_review"),str) or plan.get("semantic_review") not in {"standard","deep"}: errors.append("non-design task still requires an explicit review depth")
     # Every stage in a composite sequence contributes its own contract; no stage may be hidden by task_type.
     for stage in ([task] if isinstance(task,str) else []):
         if stage in {"new_design","revision"}:
@@ -279,7 +279,7 @@ def validate_intake(report,cases=None,require_routing=False):
             if not isinstance(value,str) or value not in KNOWLEDGE: errors.append(f"testability[{i}].{k} must be a knowledge status")
         if not isinstance(state,str) or state not in TESTABILITY: errors.append(f"testability[{i}].status is invalid")
         if state=="TESTABLE" and any(v!="KNOWN" for v in fields): errors.append(f"testability[{i}] TESTABLE requires all four dimensions KNOWN")
-        if state=="PARTIALLY_TESTABLE" and (all(v=="KNOWN" for v in fields) or all(v in {"UNKNOWN","CONFLICT","NOT_APPLICABLE"} for v in fields)): errors.append(f"testability[{i}] PARTIALLY_TESTABLE must contain both supported and unresolved dimensions")
+        if state=="PARTIALLY_TESTABLE" and (all(v=="KNOWN" for v in fields) or all(isinstance(v,str) and v in {"UNKNOWN","CONFLICT","NOT_APPLICABLE"} for v in fields)): errors.append(f"testability[{i}] PARTIALLY_TESTABLE must contain both supported and unresolved dimensions")
         if state=="NOT_TESTABLE":
             if not (isinstance(x.get("blocked_reason"),str) and x["blocked_reason"].strip()): errors.append(f"testability[{i}] NOT_TESTABLE requires blocked_reason")
             if all(v=="KNOWN" for v in fields): errors.append(f"testability[{i}] NOT_TESTABLE cannot have all dimensions KNOWN")
