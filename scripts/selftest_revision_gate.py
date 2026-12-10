@@ -167,10 +167,8 @@ class RevisionGateContractTests(unittest.TestCase):
             self.assertEqual(result["scope_blocked_cases"], 1)
             with zipfile.ZipFile(output) as workbook:
                 sheet_xml = workbook.read("xl/worksheets/sheet1.xml").decode("utf-8")
-                shared = workbook.read("xl/sharedStrings.xml").decode("utf-8")
-                payload = sheet_xml + shared
-                self.assertIn("TC-001", payload)
-                self.assertNotIn("TC-002", payload)
+                self.assertIn("TC-001", sheet_xml)
+                self.assertNotIn("TC-002", sheet_xml)
 
     def test_revision_export_requires_before_baseline(self):
         d = data()
