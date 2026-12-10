@@ -5,9 +5,9 @@ from intake_contract import validate_routing
 
 def sample():
     return {
-        "contract_version":1,"task_type":"new_design",
+        "contract_version":1,"task_type":"new_design","task_sequence":["new_design"],
         "assessment":{"scope":"small","complexity":"low","input_quality":"high","risk":"low","confidence":"high","signals":["single module"]},
-        "route":{"base_mode":"fast","risk_overlay":"none","rationale":["clear low-risk scope"]},
+        "route":{"base_mode":"fast","risk_overlay":"none","risk_scopes":[],"rationale":["clear low-risk scope"]},
         "execution_plan":{"requirement_perception":"compact","business_testability":"required","req_tmp_analysis":"compact","functional_cases":"required","e2e_cases":"conditional","risk_analysis":"skipped","coverage_check":"required","semantic_review":"standard"},
         "constraints":{"preserve_traceability":True,"allow_assumption":False,"partial_blocking":True},
         "escalation_triggers":["source_conflict","high_risk_behavior_found"],
@@ -42,8 +42,36 @@ class RoutingTests(unittest.TestCase):
         r=sample(); r["assessment"]["signals"]=["source_conflict"]
         self.assertTrue(any("prohibited by unresolved" in x for x in validate_routing(r)))
     def test_risk_overlay_requires_deep_risk_review(self):
-        r=sample(); r["route"]["risk_overlay"]="risk_enhanced"
+        r=sample(); r["route"]["risk_overlay"]="risk_enhanced"; r["route"]["risk_scopes"]=["REQ-1"]
         self.assertTrue(any("risk_analysis" in x for x in validate_routing(r)))
+    def test_unknown_risk_requires_scoped_overlay(self):
+        r=sample(); r["assessment"]["risk"]="unknown"; r["route"]["risk_overlay"]="risk_enhanced"
+        r["route"]["risk_scopes"]=["REQ-1"]; r["execution_plan"]["risk_analysis"]="required"
+        r["execution_plan"]["semantic_review"]="deep"
+        self.assertEqual(validate_routing(r),[])
+    def test_fast_cannot_combine_with_risk_overlay(self):
+        r=sample(); r["route"]["risk_overlay"]="risk_enhanced"; r["route"]["risk_scopes"]=["REQ-1"]
+        r["execution_plan"]["risk_analysis"]="required"; r["execution_plan"]["semantic_review"]="deep"
+        self.assertTrue(any("fast mode cannot" in x for x in validate_routing(r)))
+    def test_risk_overlay_requires_scope(self):
+        r=sample(); r["assessment"]["risk"]="high"; r["route"]["risk_overlay"]="risk_enhanced"
+        r["execution_plan"]["risk_analysis"]="required"; r["execution_plan"]["semantic_review"]="deep"
+        self.assertTrue(any("risk_scopes" in x for x in validate_routing(r)))
+    def test_unknown_risk_cannot_use_none(self):
+        r=sample(); r["assessment"]["risk"]="unknown"
+        self.assertTrue(any("high or unknown risk requires" in x for x in validate_routing(r)))
+    def test_explicit_interacting_rules_require_deep(self):
+        r=sample(); r["assessment"]["signals"]=["interacting_state_rules"]
+        self.assertTrue(any("deep trigger" in x for x in validate_routing(r)))
+    def test_composite_review_revision_sequence(self):
+        r=sample(); r["task_type"]="revision"; r["task_sequence"]=["review","revision"]
+        self.assertEqual(validate_routing(r),[])
+    def test_export_only_has_no_design_mode(self):
+        r=sample(); r["task_type"]="export_only"; r["task_sequence"]=["export_only"]
+        r["route"]["base_mode"]="not_applicable"
+        r["execution_plan"]["business_testability"]="skipped"; r["execution_plan"]["functional_cases"]="skipped"
+        r["execution_plan"]["requirement_perception"]="skipped"; r["execution_plan"]["req_tmp_analysis"]="skipped"
+        self.assertEqual(validate_routing(r),[])
     def test_missing_history_is_rejected(self):
         r=sample(); r.pop("history",None)
         self.assertTrue(any("history is required" in x for x in validate_routing(r)))
