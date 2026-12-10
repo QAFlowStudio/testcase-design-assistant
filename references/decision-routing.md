@@ -171,7 +171,7 @@ work/cases.json 仍是唯一结构化设计基线；work/intake_report.json 记�
 - deep：requirement_perception、req_tmp_analysis、semantic_review 必须分别为 required、required、deep；不能只把语义复核标签改为 deep 而仍执行浅层分析。
 - new_design、revision：business_testability、functional_cases、coverage_check 必须 required，不能因 fast 模式跳过；tmp_only 按 §4 只要求 business_testability 与 coverage_check，并跳过 functional_cases / e2e_cases。
 - e2e_cases、risk_analysis 按适用性使用 conditional / required / skipped；跳过时须有不适用依据。
-- semantic_review 使用 standard / deep，不能跳过。
+- semantic_review 使用 standard / deep，不能跳过设计任务、review 或 compression 的语义复核；纯 export_only 仅做结构与导出校验，必须为 skipped。复合任务按各阶段分别执行，不把 review/compression 的语义复核要求传递给 export_only。
 - constraints 固定为 preserve_traceability=true、allow_assumption=false、partial_blocking=true。
 - 任何模式都必须保留来源忠实度、准入与可测试性、UNKNOWN/CONFLICT、局部阻断、必要功能用例、有效追溯、覆盖检查、语义复核、文件保护和诚实交付。快速模式只压缩重复解释、无关材料和不适用的深化分析。
 
@@ -269,7 +269,7 @@ task_type 表示主要内容生产/修改任务，task_sequence 表示完整顺�
 ### 9.3 准入、可测试性与范围强一致性
 
 - 新设计/修订/TMP-only 的每个纳入 REQ 必须恰有一条 testability 记录；记录不得引用不存在的 REQ。
-- TESTABLE 要求 preconditions、inputs_and_actions、expected_outcome、observable_evidence 全部为 KNOWN 或 NOT_APPLICABLE；NOT_APPLICABLE 表示该维度不适用（须记录理由），不得按缺失处理。
+- TESTABLE 要求 preconditions、inputs_and_actions、expected_outcome、observable_evidence 全部为 KNOWN 或 NOT_APPLICABLE；NOT_APPLICABLE 表示该维度不适用（须在 testability 记录的 not_applicable_reasons 对象中为该维度提供非空理由），不得按缺失处理。非 NOT_APPLICABLE 维度不得填写对应理由。
 - PARTIALLY_TESTABLE 必须至少有一个 KNOWN 维度与至少一个 UNKNOWN/CONFLICT 维度，并将阻断子范围写入 blocked_scopes；NOT_TESTABLE 必须至少有一个 UNKNOWN/CONFLICT 维度，提供阻断原因和匹配的 blocked scope。
 - PASS 不允许存在 blocked_scopes、PARTIALLY_TESTABLE 或 NOT_TESTABLE；PARTIAL_PASS 必须同时存在阻断范围和至少一个独立可继续范围；BLOCKED 不允许存在可独立设计的 TESTABLE / PARTIALLY_TESTABLE 范围。
 - source_check=BLOCKED 只能对应 decision=BLOCKED；source_check=PARTIAL 对应 PARTIAL_PASS。若来源部分不可用但不影响本次范围，应明确排除该来源，不把它计入本次准入范围。
