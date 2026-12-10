@@ -168,7 +168,7 @@
 - [统一质量门禁](references/quality-gates.md)：ERROR / WARNING / ADVISORY / SCOPE_BLOCKED 与任务级阻断规则。
 - [工作流与自动交付](references/codex-workflow.md) · [自动交付规则](references/autonomous-delivery.md)：任务阶段路由、修复边界与交付门禁。
 - [输出格式](references/output-formats.md)：JSON、Excel、模板及在线表格输出契约。
-- [Agent 行为评测](evals/README.md)：固定场景与独立判分协议；评测汇总器不自动调用模型或宿主。
+- [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md)：当前流程、逻辑依赖、路由路径、能力等级、改进优先级与定向自测策略。\n- [Agent 行为评测](evals/README.md)：固定场景与独立判分协议；评测汇总器不自动调用模型或宿主。
 - [贡献指南](CONTRIBUTING.md) · [许可说明](LICENSE.txt)
 
 ## 许可
