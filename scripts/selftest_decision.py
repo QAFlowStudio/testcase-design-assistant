@@ -127,8 +127,8 @@ class IntakeConsistencyTests(unittest.TestCase):
         report=self.report(); report["testability"][0]["expected_outcome"]="UNKNOWN"
         self.assertTrue(any("TESTABLE requires all four" in x for x in validate_intake(report,self.cases())))
     def test_every_requirement_needs_testability_record(self):
-        report=self.report(); report["testability"]=[]
-        self.assertTrue(any("missing testability" in x for x in validate_intake(report,self.cases(),require_routing=False)))
+        report=self.report(); report["testability"]=[]; report["routing"]=sample()
+        self.assertTrue(any("missing testability" in x for x in validate_intake(report,self.cases(),require_routing=True)))
     def test_partial_pass_requires_blocked_and_independent_scope(self):
         report=self.report(); report["decision"]="PARTIAL_PASS"
         self.assertTrue(any("PARTIAL_PASS requires blocked_scopes" in x for x in validate_intake(report,self.cases())))
