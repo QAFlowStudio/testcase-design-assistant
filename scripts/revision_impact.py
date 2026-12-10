@@ -106,10 +106,22 @@ def impact(before, after):
         if uid not in old_by_uid or uid not in new_by_uid or canonical(old_by_uid[uid]) != canonical(new_by_uid[uid]):
             changed_uids.add(uid)
     stale_evidence = []
+    scope_to_req = {}
+    for source in (before, after):
+        for req in source.get("requirements", []):
+            if isinstance(req, dict) and isinstance(rid(req), str):
+                for scope in req.get("coverage_scopes", []) if isinstance(req.get("coverage_scopes"), list) else []:
+                    if isinstance(scope, dict) and isinstance(scope.get("id"), str):
+                        scope_to_req[scope["id"]] = rid(req)
+    affected_coverage_cells = []
     valid_case_ids = {cid(c) for c in after.get("cases", []) if isinstance(c, dict)}
     for n, cell in enumerate(after.get("coverage_cells", []), 1):
         if not isinstance(cell, dict):
             continue
+        evidence_rows = cell.get("evidence", []) if isinstance(cell.get("evidence"), list) else []
+        if scope_to_req.get(cell.get("scope_id")) in changed_req or any(
+                isinstance(row, dict) and row.get("case_id") in affected_cases for row in evidence_rows):
+            affected_coverage_cells.append(n)
         for evidence in cell.get("evidence", []) if isinstance(cell.get("evidence"), list) else []:
             if isinstance(evidence, dict) and evidence.get("case_id") not in valid_case_ids:
                 stale_evidence.append({"coverage_cell_index": n, "case_id": evidence.get("case_id")})
@@ -119,6 +131,7 @@ def impact(before, after):
         "affected_tmp_ids": sorted(affected_tmps),
         "affected_case_ids": sorted(v for v in affected_cases if isinstance(v, str)),
         "changed_case_uids": sorted(changed_uids),
+        "affected_coverage_cell_indexes": affected_coverage_cells,
         "stale_coverage_evidence": stale_evidence,
         "unaffected_case_uids": sorted(uid for uid in set(old_by_uid) & set(new_by_uid)
                                        if uid not in changed_uids),
