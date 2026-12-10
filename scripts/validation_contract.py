@@ -62,6 +62,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--before", help="增量修订时的修订前 cases.json 基线")
     parser.add_argument("--seal", action="store_true",
                         help="在严格结构预检通过后写入校验指纹")
     args = parser.parse_args()
@@ -72,6 +73,17 @@ def main():
         data = json.loads(source.read_text(encoding="utf-8"))
         if args.seal:
             from build_testcase_workbook import prepare_design
+            meta = data.get("meta") or {}
+            if meta.get("revision_mode") == "incremental":
+                if not args.before:
+                    raise ValueError("增量修订封存必须提供 --before 基线")
+                from revision_impact import synchronize
+                before = json.loads(Path(args.before).read_text(encoding="utf-8"))
+                data, sync_errors = synchronize(data, before=before)
+                if sync_errors:
+                    raise ValueError("引用同步失败，不能封存：" + "；".join(sync_errors))
+            elif args.before:
+                raise ValueError("仅 incremental 模式允许提供 --before")
             prepare_design(data)
             result = seal(data)
             target.parent.mkdir(parents=True, exist_ok=True)
