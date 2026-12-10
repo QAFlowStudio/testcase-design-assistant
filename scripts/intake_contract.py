@@ -210,7 +210,7 @@ def validate_routing(routing,cases=None):
                 if previous_overlay is not None and fo!=previous_overlay: errors.append(f"routing.history[{i}] does not continue the previous overlay")
                 previous_overlay=to
                 if fo=="risk_enhanced" and to=="none" and not (isinstance(item.get("evidence"),str) and item["evidence"].strip()): errors.append(f"routing.history[{i}] disabling risk reinforcement requires evidence")
-        if history and isinstance(route,dict):
+        if history and isinstance(route,dict) and isinstance(history[-1],dict):
             if history[-1].get("to_mode")!=mode: errors.append("current base_mode must match the last routing.history to_mode")
             if "to_overlay" in history[-1] and history[-1].get("to_overlay")!=overlay: errors.append("current risk_overlay must match the last routing.history to_overlay")
     usage=routing.get("usage")
