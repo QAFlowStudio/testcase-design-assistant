@@ -148,6 +148,12 @@ class RevisionGateContractTests(unittest.TestCase):
         with self.assertRaises(DesignValidationError):
             validate_gate_contract(d)
 
+    def test_undeclared_scope_dependency_fails_closed(self):
+        d = data()
+        d["cases"][0]["_depends_on_scope_ids"] = ["REQ-999"]
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
+
     def test_blocked_and_independent_scope_overlap_is_rejected(self):
         d = data()
         d["meta"]["independent_scope_ids"].append("REQ-003")
