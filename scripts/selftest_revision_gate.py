@@ -3,6 +3,7 @@
 import unittest
 from revision_gate_contract import validate_revision_identity, validate_gate_contract
 from design_validation import DesignValidationError
+import build_testcase_workbook as B
 
 
 def data():
@@ -70,6 +71,13 @@ class RevisionGateContractTests(unittest.TestCase):
             {"id": "G-1", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-003"]}
         ]
         validate_gate_contract(d)
+
+    def test_incremental_revision_allows_gaps_without_renumbering(self):
+        data = {"meta": {"source_order_revision": 1, "revision_contract": 1}}
+        B.validate_source_order(data, [{"id": "TC-001"}, {"id": "TC-003"}], [])
+        data["meta"].pop("revision_contract")
+        with self.assertRaises(DesignValidationError):
+            B.validate_source_order(data, [{"id": "TC-001"}, {"id": "TC-003"}], [])
 
     def test_task_blocked_cannot_contain_cases(self):
         d = data()
