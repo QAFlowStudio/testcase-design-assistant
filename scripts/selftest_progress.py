@@ -2,6 +2,7 @@
 import json,tempfile,unittest
 from pathlib import Path
 from progress_contract import validate_progress
+from validation_contract import seal
 class ProgressTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); (self.root/"work").mkdir(); (self.root/"work"/"sources").mkdir()
@@ -20,6 +21,19 @@ class ProgressTests(unittest.TestCase):
   d=dict(self.progress,status="VALIDATED",last_valid_checkpoint="DESIGN_READY",completed_gates=self.progress["completed_gates"]+["case_design","coverage_traceability","structural_validation","semantic_review"])
   d["artifacts"]={**self.progress["artifacts"],"validation_summary":"work/validation.json"}; (self.root/"work/validation.json").write_text('{"ok":false}',encoding="utf-8")
   self.assertTrue(any("validation_summary.ok" in x for x in validate_progress(d,self.root)))
+ def test_validated_checkpoint_rejects_stale_snapshot(self):
+  cases=dict(self.cases)
+  cases["meta"]={"semantic_review":{"status":"passed","evidence":["REQ-1 -> TC-1"]}}
+  sealed=seal(cases)
+  (self.root/"work"/"cases.json").write_text(json.dumps(sealed),encoding="utf-8")
+  (self.root/"work"/"validation.json").write_text('{"ok":true}',encoding="utf-8")
+  d=dict(self.progress,status="VALIDATED",last_valid_checkpoint="DESIGN_READY",
+         completed_gates=self.progress["completed_gates"]+["case_design","coverage_traceability","structural_validation","semantic_review"],
+         artifacts={**self.progress["artifacts"],"validation_summary":"work/validation.json"})
+  self.assertEqual(validate_progress(d,self.root),[])
+  sealed["cases"][0]["测试步骤"]=[{"step":"修改","expected":"变更"}]
+  (self.root/"work"/"cases.json").write_text(json.dumps(sealed),encoding="utf-8")
+  self.assertTrue(any("validation_snapshot_stale" in x for x in validate_progress(d,self.root)))
  def test_stale_status_cannot_skip_checkpoint(self): self.assertTrue(any("one stage ahead" in x for x in validate_progress(dict(self.progress,status="VALIDATED"),self.root)))
  def test_path_traversal_rejected(self): self.assertTrue(any("inside task root" in x for x in validate_progress(dict(self.progress,artifacts={"cases":"../outside"}),self.root)))
  def test_blocked_requires_reason_and_resume(self):

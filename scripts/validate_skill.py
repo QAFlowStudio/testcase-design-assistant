@@ -106,6 +106,12 @@ def main() -> int:
             "scripts/selftest_intake.py",
             "scripts/eval_runner.py",
             "scripts/selftest_eval.py",
+            "scripts/migrate_legacy_json.py",
+            "scripts/selftest_migration.py",
+            "scripts/revision_impact.py",
+            "scripts/validation_contract.py",
+            "scripts/selftest_validation_contract.py",
+            "scripts/selftest_revision_impact.py",
         ):
             if required not in entries:
                 errors.append(f"release_manifest: missing required entry {required}")

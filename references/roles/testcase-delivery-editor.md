@@ -43,7 +43,7 @@
   - `templates/tmp-template.csv` — 内部 TMP 字段参考（含条件桩数 / 动作桩数），不导出 sheet
   - `templates/red-team-template.csv` — 红队差集列与样例
   - `scripts/proofread.py` — 交付前文字校对
-  - `scripts/migrate_legacy_json.py` — 旧 JSON 的显式迁移草稿及缺项报告，不生成交付文件
+  - `scripts/migrate_legacy_json.py` — 旧 JSON 的显式迁移草稿及缺项报告，不生成交付文件\n  - `scripts/revision_impact.py` — 修订前后 REQ/TMP/用例影响集计算、TMP 引用与 UID 映射同步；不伪造覆盖证据
   - `scripts/build_testcase_workbook.py` — 生成 xlsx
   - `scripts/export_feishu_rows.py` — 生成在线表格写入行数据
   - `scripts/render_mindmap.py` — 生成思维导图（可选）
@@ -114,7 +114,7 @@ python3 scripts/proofread.py --input work/cases.json
 | 内部 JSON 及摘要中的设计关联统计与实际数据一致 | | |
 | 每条需求关联设计结果、待确认疑点或明确的不设计理由 | | |
 | 红队差集条目都有判定依据、原因在枚举内、无悬空引用 | | |
-| 编号 TC-001 / TMP-001 起全局连续 | | |
+| 首次设计 TC-001 / TMP-001 起连续；增量修订校验稳定身份映射 | | |
 | 所属模块只一级、无 `/` | | |
 | 步骤与预期结果编号一一对应、条数相同 | | |
 | 一条预期只含一个判定，并列结论已拆成独立步骤 | | |

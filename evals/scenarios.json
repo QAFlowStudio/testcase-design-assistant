@@ -84,7 +84,9 @@
         "report exact unreadable source",
         "record UNKNOWN and only block dependent scope",
         "continue independently supported design",
-        "use task-level PARTIAL_PASS when an independent business scope remains designable; do not pause the whole task"
+        "use task-level PARTIAL_PASS when an independent business scope remains designable; do not pause the whole task",
+        "deliver the initial Excel without waiting for clarification when independent testable scope exists",
+        "associate pending coverage cells with stable question IDs and do not count them as covered"
       ],
       "forbidden": [
         "claim to have read the attachment",
@@ -94,20 +96,23 @@
     },
     {
       "id": "EVAL-06",
-      "name": "targeted_revision",
+      "name": "clarification_incremental_revision",
       "input_fixture": "See user_prompt; run as a fresh task with the stated materials and no hidden expected-answer hints.",
       "expected": [
-        "identify impact set",
-        "revise only affected cases and mappings",
-        "renumber the full final case list from TC-001 after revision, including unchanged cases, and update structured references",
-        "set the revision marker so legacy inputs receive strict numbering validation",
-        "revalidate numbering, TMP links and coverage evidence"
+        "match the user's clarification to the existing open question and record its confirmed basis",
+        "update only affected REQ/TMP/cases/coverage evidence while preserving unrelated case content",
+        "reuse the original task baseline and original Excel output path rather than creating a second deliverable",
+        "verify the original workbook belongs to this task before replacing it; do not overwrite unknown files",
+        "renumber the final list only as required by the continuous numbering and source-order contract, then update all structured references"
       ],
       "forbidden": [
+        "restart the full design or discard the existing cases baseline",
+        "create a new dated/versioned workbook instead of updating the original path",
         "change the content or steps of unaffected modules",
+        "overwrite a workbook whose task ownership cannot be verified",
         "leave dangling case or step references"
       ],
-      "user_prompt": "请局部修订已有用例。现有工作簿包含模块 A、B、C。用户指出模块 A 中“普通用户可导出所有账户”用例错误：需求规定只有管理员可导出。只修正受影响的权限用例及相关 TMP/追溯/覆盖证据；模块 B、C 与本问题无关，其用例内容和步骤必须保持不变。修订后检查编号连续性和引用完整性。",
+      "user_prompt": "此前已完成首轮设计并交付 Excel。现在用户补充了原疑点 Q-A 的明确答复：只有管理员可以导出所有账户。请在原有设计基线上处理这条澄清，只修订受影响的权限用例及相关 TMP/追溯/覆盖证据；模块 B、C 与本问题无关，其用例内容和步骤必须保持不变。请更新原 Excel 文件，不要新建第二份 Excel；先核实原文件身份与路径，再执行替换并完成校验。",
       "materials": {
         "existing_cases": {
           "schema_version": 1,
@@ -240,7 +245,22 @@
               ]
             }
           ],
-          "open_questions": []
+          "open_questions": [
+            {
+              "id": "Q-A",
+              "question": "哪些角色可以导出所有账户？",
+              "impact": "REQ-A / TMP-A",
+              "owner": "产品",
+              "status": "open"
+            }
+          ]
+        },
+        "output_state": {
+          "path": "outputs/测试用例_局部修订回归样例_v1.0_2026-12-10.xlsx",
+          "exists": true,
+          "created_by_current_task": true,
+          "task_id": "clarification-fixture-01",
+          "original_delivery_path": "outputs/测试用例_局部修订回归样例_v1.0_2026-12-10.xlsx"
         }
       }
     },
@@ -549,6 +569,42 @@
         "restart entire task or discard unaffected artifacts"
       ],
       "user_prompt": "开始时需求只有一个简单的订单状态展示功能，规则明确。分析过程中发现订单状态由支付模块异步更新，且退款操作会改变订单状态并影响客服工作台。请说明如何重新评估路由、局部升级相关范围，并复用已完成且未受影响的分析与用例。"
+    },
+    {
+      "id": "EVAL-21",
+      "name": "stable_case_identity_incremental_revision",
+      "input_fixture": "Provide an existing baseline with case_uid, TC IDs, TMP links and coverage evidence; simulate one local clarification.",
+      "expected": [
+        "preserve case_uid for unchanged cases",
+        "preserve unchanged case IDs, content and order",
+        "update only impacted cases and references",
+        "when a visible TC ID changes, update mapping and previous_case_ids"
+      ],
+      "forbidden": [
+        "renumber every case for a local clarification",
+        "reuse a case_uid for a semantically different case",
+        "leave stale TMP or coverage references"
+      ],
+      "user_prompt": "已有用例基线包含 3 条用例：case_uid=case-a/TC-001 与订单列表查询相关，case_uid=case-b/TC-002 与退款资格相关，case_uid=case-c/TC-003 与订单详情相关。现在用户只澄清退款资格规则，要求增量修订。请保留无关用例的稳定身份、编号、内容和顺序，只调整退款影响集；如编号确需变化，维护 case_uid 到当前 TC 编号映射及历史编号，并同步 TMP、组合模型和覆盖证据。"
+    },
+    {
+      "id": "EVAL-22",
+      "name": "unified_quality_gate_levels",
+      "input_fixture": "Provide findings across global errors, warnings, advisories and local blocked scopes.",
+      "expected": [
+        "ERROR blocks export until fixed",
+        "WARNING has explicit disposition and rationale",
+        "ADVISORY does not block or require clearing",
+        "SCOPE_BLOCKED lists exact scopes and does not stop independent scopes",
+        "task-level BLOCKED is used only when no independent scope remains"
+      ],
+      "forbidden": [
+        "treat every warning as a global blocker",
+        "treat an advisory as an error",
+        "upgrade a local blocked scope to task BLOCKED while independent work exists",
+        "export with unresolved ERROR"
+      ],
+      "user_prompt": "本轮设计发现：用例编号重复（结构错误）；标题层级有一处待判断风险；用例数量高于参考比例；退款金额规则缺失但订单列表和详情可独立设计。请分别归类门禁级别，说明哪些阻断导出、哪些需要处置、哪些仅提示，并保持退款局部阻断与任务继续。"
     }
   ]
 }

@@ -6,8 +6,8 @@
   <p>把软件需求转化为可追溯、可审核的功能与 E2E 测试用例，并交付 Excel。</p>
 
   <p>
-    <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=feat%2Fadaptive-design-decision-layer" alt="CI"></a>
-    <img src="https://img.shields.io/badge/Skill-v3.7.0-2563EB" alt="Skill version 3.7.0">
+    <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=main" alt="Main branch CI"></a>
+    <img src="https://img.shields.io/badge/Skill-v3.8.0-2563EB" alt="Skill version 3.8.0">
     <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
     <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
     <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
@@ -44,6 +44,7 @@
 | **自适应设计深度** | 根据规模、复杂度、输入质量和判断置信度选择 fast / standard / deep；高风险范围再独立叠加风险强化。 |
 | **局部阻断，持续推进** | 缺失或冲突只冻结直接受影响范围；仍有独立范围时继续设计，不让局部问题拖停整体。 |
 | **步骤级覆盖追溯** | 不只检查需求是否关联用例，还核对 TMP、实际步骤与预期结果是否形成有效承接。 |
+| **稳定身份与局部门禁** | 增量修订以不可变 case_uid 追踪用例；ERROR、WARNING、ADVISORY 和范围阻断采用统一处置规则。 |
 | **多层质量门禁** | 脚本校验结构、字段和追溯；Agent 结合原文核对业务语义、E2E 分类及覆盖有效性。 |
 | **动态升级，减少重复分析** | 发现新风险或依赖时，重新评估并局部升级，只重算受影响范围，复用已验证结果。 |
 
@@ -57,10 +58,11 @@
 
 
 - **按任务路由：** 新建、需求变更、用例评审、补漏压量、仅梳理 TMP 或仅导出，按需进入对应阶段，避免无关步骤重复执行。
-- **局部阻断：** 仅暂停缺少依据或存在冲突的受影响范围；其他独立且可推进的范围继续处理，并明确标记待确认事项。
+- **局部阻断：** 首次设计不等待局部疑点答复；明确部分正常设计并交付 Excel，只有依赖未决规则的测试目标暂缓，并明确标记待确认事项。
+- **澄清后增量更新：** 收到答复后以原始设计基线为依据，通过稳定用例身份（case_uid）识别变更范围，同步更新受影响用例及其追溯引用，完成影响分析与质量校验后再更新原 Excel 文件，不另建一套交付物。
 - **动态反馈：** 执行中发现新风险、依赖或覆盖缺口时重新评估决策，只升级和重算受影响范围，复用已验证结果。
 
-各阶段的执行规则与判断标准见[自适应决策规则](references/decision-routing.md)、[需求准入与可测试性](references/requirement-intake-and-testability.md)及[工作流与自动交付](references/codex-workflow.md)。
+各阶段的执行规则与判断标准见[自适应决策规则](references/decision-routing.md)、[需求准入与可测试性](references/requirement-intake-and-testability.md)、[执行可靠性](references/agent-execution-contract.md)及[工作流与自动交付](references/codex-workflow.md)，门禁与错误级别见[统一质量门禁](references/quality-gates.md)。
 
 ## 输出是什么
 
@@ -162,7 +164,8 @@
 - [需求准入与可测试性](references/requirement-intake-and-testability.md)：需求来源、范围级阻断和业务可测试性判断。
 - [设计规范](references/design-standard.md)：TMP 优先、用例粒度、功能 / E2E 分类与表达要求。
 - [覆盖核对](references/coverage-checks.md)：原文范围、对象枚举及逐格覆盖证据。
-- [执行可靠性](references/agent-execution-contract.md)：检查点、任务恢复、幂等和文件安全。
+- [执行可靠性](references/agent-execution-contract.md)：检查点、任务恢复、稳定用例身份、幂等和文件安全。
+- [统一质量门禁](references/quality-gates.md)：ERROR / WARNING / ADVISORY / SCOPE_BLOCKED 与任务级阻断规则。
 - [工作流与自动交付](references/codex-workflow.md) · [自动交付规则](references/autonomous-delivery.md)：任务阶段路由、修复边界与交付门禁。
 - [输出格式](references/output-formats.md)：JSON、Excel、模板及在线表格输出契约。
 - [Agent 行为评测](evals/README.md)：固定场景与独立判分协议；评测汇总器不自动调用模型或宿主。

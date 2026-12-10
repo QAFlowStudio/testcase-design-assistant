@@ -27,13 +27,14 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import build_testcase_workbook as B
+from validation_contract import seal as seal_validation
 
 
 def base_data() -> dict:
     """最小可用数据：2 条测试要点、3 条用例；数量提示与质量问题分别报告。"""
     return {
         "schema_version": 1,
-        "meta": {"requirement": "自检需求", "version": "selftest"},
+        "meta": {"requirement": "自检需求", "version": "selftest", "task_gate": "PASS", "gate_findings": []},
         "requirements": [
             {
                 "需求编号": "REQ-001",
@@ -741,6 +742,7 @@ def main() -> int:
 
     only_pending = {
         "schema_version": 1,
+        "meta": {"task_gate": "BLOCKED", "gate_findings": []},
         "tmps": [],
         "requirements": [
             {
@@ -1100,7 +1102,12 @@ def reliability_checks(r):
             result.stderr,
         )
         final = os.path.join(folder, "complete.xlsx")
-        info = B.build(B.load_json(repaired), final, None)
+        migrated_for_export = B.load_json(repaired)
+        migrated_for_export["meta"]["semantic_review"] = {
+            "status": "passed", "evidence": ["自检样例：已核对迁移后的需求/TMP/用例追溯"]
+        }
+        sealed_for_export = seal_validation(migrated_for_export)
+        info = B.build(sealed_for_export, final, None)
         r.expect(
             "迁移补齐后走相同严格导出并保留所有用例",
             info["schema_version"] == 1

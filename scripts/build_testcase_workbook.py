@@ -41,6 +41,7 @@ from design_validation import (
 from proofread import mask_literals, proofread_data
 from case_contract import precondition_cell, prepare_titles, validate_export_sheet, title_contract_summary
 from coverage_contract import validate_coverage, coverage_summary
+from revision_gate_contract import validate_revision_identity, validate_gate_contract, is_exportable_case
 from xlsx_writer import col_letter, compute_widths, write_xlsx
 
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -901,10 +902,16 @@ def validate_source_order(data: dict, cases: list, tmps: list) -> None:
 
     case_numbers = [int(case["id"][3:]) for case in cases
                     if re.fullmatch(r"TC-\d{3,}", case["id"])]
-    expected_numbers = list(range(1, len(cases) + 1))
-    if case_numbers != expected_numbers:
-        fail("source_order_case_ids", "cases.用例编号",
-             "设计或修订后的全量用例须按最终顺序从 TC-001 连续编号，并同步更新所有用例引用")
+    if (data.get("meta") or {}).get("revision_contract") == 1:
+        # Incremental revisions preserve unaffected display IDs; gaps are valid.
+        if len(case_numbers) != len(cases) or len(case_numbers) != len(set(case_numbers)):
+            fail("source_order_case_ids", "cases.用例编号",
+                 "增量修订须保持 TC 编号格式且唯一；不得为追求连续编号重排未受影响用例")
+    else:
+        expected_numbers = list(range(1, len(cases) + 1))
+        if case_numbers != expected_numbers:
+            fail("source_order_case_ids", "cases.用例编号",
+                 "首次设计须按最终顺序从 TC-001 连续编号；增量修订请启用 revision_contract 保持稳定编号")
 
     # Historical data may not contain source-position metadata. A revision marker
     # still activates the numbering contract, but cannot claim or validate a new
@@ -1008,7 +1015,7 @@ def source_order_summary(data: dict) -> dict:
             "mode": "module_grouped_source_order",
             "sort_key": "功能用例按所属模块连续分组（模块首个来源需求顺序）→ 模块内章节/条目顺序 → 全部端到端用例",
             "revision": (data.get("meta") or {}).get("source_order_revision") == 1,
-            "legacy_ids": "修订后也须按最终行顺序从 TC-001 连续编号；修订标记不豁免编号校验",
+            "legacy_ids": "首次设计连续编号；启用 revision_contract 的增量修订保留未受影响编号，允许编号间隙并校验唯一性",
         }
     return {
         "mode": "legacy_input_order",
@@ -1798,6 +1805,8 @@ def render_red_team_md(data: dict, summary: dict) -> str:
 def prepare_design(data: dict, *, skip_proofread: bool = False) -> tuple:
     """Common preflight for all outputs. No filesystem mutation occurs here."""
     validate_shape(data)
+    validate_revision_identity(data)
+    validate_gate_contract(data)
     raw_cases = data.get("cases") or []
     if not raw_cases and not has_pending_inputs(data):
         raise DesignValidationError(
@@ -1845,18 +1854,87 @@ def build(
     *,
     skip_proofread: bool = False,
     red_team_md: str | None = None,
+    before_data: dict | None = None,
 ) -> dict:
+    revision_report = None
+    meta = data.get("meta") or {}
+    if meta.get("revision_contract") == 1:
+        revision_mode = meta.get("revision_mode")
+        if revision_mode == "incremental":
+            if before_data is None:
+                raise DesignValidationError([{
+                    "severity": "error",
+                    "code": "revision_before_required",
+                    "location": "revision",
+                    "message": "增量修订导出必须提供修订前基线 --before；影响集计算、引用同步和复核门禁不可跳过",
+                }])
+            from revision_impact import impact, synchronize
+            revision_report = impact(before_data, data)
+            data, sync_errors = synchronize(data, before=before_data)
+            if sync_errors:
+                raise DesignValidationError([{
+                    "severity": "error",
+                    "code": "revision_sync",
+                    "location": "revision",
+                    "message": "增量修订引用同步失败：" + "；".join(sync_errors),
+                }])
+            post_sync_report = impact(before_data, data)
+            revision_report["stale_coverage_evidence"] = post_sync_report["stale_coverage_evidence"]
+            revision_report["affected_coverage_cell_indexes"] = sorted(set(
+                revision_report["affected_coverage_cell_indexes"]
+                + post_sync_report["affected_coverage_cell_indexes"]
+            ))
+        elif revision_mode == "initial":
+            if before_data is not None:
+                raise DesignValidationError([{
+                    "severity": "error",
+                    "code": "revision_before_unexpected",
+                    "location": "revision",
+                    "message": "初次建立稳定用例身份基线不得传入 --before；修订任务须显式标记 revision_mode=incremental",
+                }])
+        else:
+            raise DesignValidationError([{
+                "severity": "error",
+                "code": "revision_mode_required",
+                "location": "meta.revision_mode",
+                "message": "启用 revision_contract 时必须显式声明 revision_mode=initial 或 incremental；增量修订必须为 incremental",
+            }])
+    elif before_data is not None:
+        raise DesignValidationError([{
+            "severity": "error",
+            "code": "revision_before_unexpected",
+            "location": "revision",
+            "message": "仅启用 revision_contract 的增量修订允许提供 --before",
+        }])
+
+    if "validation_contract" in (data.get("meta") or {}):
+        from validation_contract import validate as validate_snapshot
+        snapshot_errors = validate_snapshot(data)
+        if snapshot_errors:
+            raise DesignValidationError([{
+                "severity": "error", "code": "validation_snapshot_stale",
+                "location": "meta.validation_snapshot", "message": "；".join(snapshot_errors),
+            }])
+
     cases, tmps, warnings = prepare_design(data, skip_proofread=skip_proofread)
+    export_cases = [case for case in cases if is_exportable_case(data, case.get("raw", {}))]
+    if cases and not export_cases:
+        raise DesignValidationError([{
+            "severity": "error",
+            "code": "no_independent_export_cases",
+            "location": "cases",
+            "message": "当前用例全部属于阻断范围，不能生成空的部分交付工作簿",
+        }])
     layout, fields, source = resolve_layout(data, template_path)
     warnings += template_header_hints(fields, template_path) + template_mapping_hints(
-        cases, fields, template_path
+        export_cases, fields, template_path
     )
 
-    # 交付只含测试用例；需求、TMP、疑点等仍参与预检和摘要统计。
+    # 内部基线保留全部用例并参与追溯校验；Excel 仅导出独立可交付范围。
     sheets = [
-        build_horizontal_sheet(cases)
+        build_horizontal_sheet(export_cases)
         if layout == "horizontal"
-        else build_wide_sheet(cases, fields)
+        else build_wide_sheet(export_cases, fields)
     ]
     validate_export_sheet(sheets[0], layout, ALIASES, _norm)
 
@@ -1876,7 +1954,9 @@ def build(
         "title_contract": title_contract_summary(data),
         "output": dest,
         "layout": layout,
-        "cases": len(cases),
+        "cases": len(export_cases),
+        "internal_cases": len(cases),
+        "scope_blocked_cases": len(cases) - len(export_cases),
         "tmps": len(tmps),
         "main_rows": len(sheets[0]["rows"]),
         "fields": fields,
@@ -1900,7 +1980,8 @@ def build(
             },
         },
         "warnings": warnings,
-        "advisories": quantity_advisories(cases, data, tmps),
+        "advisories": quantity_advisories(export_cases, data, tmps),
+        "revision_impact": revision_report,
         "template_support": template_support(fields, template_path, layout),
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
@@ -1921,6 +2002,7 @@ def main() -> int:
     )
     ap.add_argument("--input", required=True, help="cases.json 路径")
     ap.add_argument("--output", required=True, help="输出 .xlsx 路径")
+    ap.add_argument("--before", help="增量修订必填：修订前 cases.json 基线；触发强制影响集计算与引用同步")
     ap.add_argument(
         "--template",
         help="外部模板文件（csv/md/xlsx/docx/txt），给出则一行一用例 wide 版式",
@@ -1947,6 +2029,7 @@ def main() -> int:
 
     try:
         data = load_json(args.input)
+        before_data = load_json(args.before) if args.before else None
         for key, path in (
             ("reviews", args.review),
             ("rework", args.rework),
@@ -1965,6 +2048,7 @@ def main() -> int:
                     args.template,
                     skip_proofread=args.skip_proofread,
                     red_team_md=args.red_team_md,
+                    before_data=before_data,
                 ),
                 ensure_ascii=False,
             )

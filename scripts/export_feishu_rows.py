@@ -35,9 +35,11 @@ from build_testcase_workbook import (
     template_header_hints,
     template_mapping_hints,
     template_support,
+    is_exportable_case,
 )
 from case_contract import validate_export_sheet, title_contract_summary
 from coverage_contract import coverage_summary
+from revision_impact import impact, synchronize
 
 
 def _sheet_rows(sheet: dict) -> list[list[str]]:
@@ -75,17 +77,51 @@ def build(
     target_link: str,
     *,
     skip_proofread: bool = False,
+    before_data: dict | None = None,
 ) -> dict:
+    revision_report = None
+    meta = data.get("meta") or {}
+    if meta.get("revision_contract") == 1:
+        revision_mode = meta.get("revision_mode")
+        if revision_mode == "incremental":
+            if before_data is None:
+                raise ValueError("增量修订在线行数据导出必须提供修订前基线 --before；不得跳过影响集与引用同步")
+            revision_report = impact(before_data, data)
+            data, sync_errors = synchronize(data, before=before_data)
+            if sync_errors:
+                raise ValueError("增量修订引用同步失败：" + "；".join(sync_errors))
+            post_sync = impact(before_data, data)
+            revision_report["stale_coverage_evidence"] = post_sync["stale_coverage_evidence"]
+            revision_report["affected_coverage_cell_indexes"] = sorted(set(
+                revision_report["affected_coverage_cell_indexes"] + post_sync["affected_coverage_cell_indexes"]
+            ))
+        elif revision_mode == "initial":
+            if before_data is not None:
+                raise ValueError("初次建立稳定用例身份基线不得传入 --before；修订任务须显式标记 revision_mode=incremental")
+        else:
+            raise ValueError("启用 revision_contract 时必须显式声明 revision_mode=initial 或 incremental")
+    elif before_data is not None:
+        raise ValueError("仅启用 revision_contract 的增量修订允许提供 --before")
+
+    if "validation_contract" in (data.get("meta") or {}):
+        from validation_contract import validate as validate_snapshot
+        snapshot_errors = validate_snapshot(data)
+        if snapshot_errors:
+            raise ValueError("validation_snapshot_stale: " + "；".join(snapshot_errors))
+
     cases, tmps, warnings = prepare_design(data, skip_proofread=skip_proofread)
+    export_cases = [case for case in cases if is_exportable_case(data, case.get("raw", {}))]
+    if cases and not export_cases:
+        raise ValueError("当前用例全部属于阻断范围，不能生成空的部分交付行数据")
     layout, fields, source = resolve_layout(data, template_path)
     warnings += template_header_hints(fields, template_path)
-    warnings += template_mapping_hints(cases, fields, template_path)
+    warnings += template_mapping_hints(export_cases, fields, template_path)
 
-    # 与本地 Excel 一致，仅提供测试用例页签的写入数据。
+    # 内部基线保留全部用例；在线行数据仅包含独立可交付范围。
     sheets = [
-        build_horizontal_sheet(cases)
+        build_horizontal_sheet(export_cases)
         if layout == "horizontal"
-        else build_wide_sheet(cases, fields)
+        else build_wide_sheet(export_cases, fields)
     ]
     validate_export_sheet(sheets[0], layout, ALIASES, _norm)
     reqs = collect_requirements(data, tmps, cases)
@@ -105,7 +141,10 @@ def build(
         "layout": layout,
         "fields": fields,
         "template_source": source,
-        "cases": len(cases),
+        "cases": len(export_cases),
+        "internal_cases": len(cases),
+        "scope_blocked_cases": len(cases) - len(export_cases),
+        "revision_impact": revision_report,
         "tmps": len(tmps),
         "coverage": {
             "requirements": requirement_coverage(reqs, tmps) if reqs else {},
@@ -119,7 +158,7 @@ def build(
             "未授权时不得写入，改用本地 Excel 与可粘贴 TSV。"
         ),
         "warnings": warnings,
-        "advisories": quantity_advisories(cases, data, tmps),
+        "advisories": quantity_advisories(export_cases, data, tmps),
         "template_support": template_support(fields, template_path, layout),
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
@@ -132,6 +171,7 @@ def build(
 def main() -> int:
     ap = argparse.ArgumentParser(description="生成飞书在线表格写入行数据（零依赖）")
     ap.add_argument("--input", required=True, help="cases.json 路径")
+    ap.add_argument("--before", help="增量修订必填：修订前 cases.json 基线")
     ap.add_argument("--output-dir", default="output", help="输出目录")
     ap.add_argument("--template", help="用户模板文件（给出则一行一用例，表头完全照搬）")
     ap.add_argument("--target-link", default="", help="用户提供的飞书在线表格链接")
@@ -145,8 +185,10 @@ def main() -> int:
 
     try:
         data = load_json(args.input)
+        before_data = load_json(args.before) if args.before else None
         result = build(
-            data, args.template, args.target_link, skip_proofread=args.skip_proofread
+            data, args.template, args.target_link, skip_proofread=args.skip_proofread,
+            before_data=before_data,
         )
         out_dir = os.path.abspath(args.output_dir)
         os.makedirs(out_dir, exist_ok=True)

@@ -78,6 +78,9 @@ def validate_progress(data,root):
   if effective>=3:
    summary=_json_artifact(base,artifacts,"validation_summary",errors)
    if isinstance(summary,dict) and summary.get("ok") is not True: errors.append("validation_summary.ok must be true")
+   if isinstance(cases,dict) and "validation_contract" in (cases.get("meta") or {}):
+    from validation_contract import validate as validate_snapshot
+    errors.extend("cases: "+e for e in validate_snapshot(cases))
   if effective>=4:
    output=artifacts.get("output")
    if not isinstance(output,str): errors.append("EXPORTED requires artifacts.output")

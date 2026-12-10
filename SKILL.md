@@ -3,8 +3,8 @@ name: testcase-design-assistant
 description: "为软件需求生成 TMP、功能及端到端测试用例及单页 Excel；当用户要求测试用例设计、需求分析、用例评审、修订、补漏或压量时使用。不生成或执行自动化脚本。"
 license: "使用许可见 LICENSE.txt。"
 metadata:
-  source-version: "3.7.0"
-  codex-adaptation: "17"
+  source-version: "3.8.0"
+  codex-adaptation: "18"
 ---
 
 # 功能测试用例设计与交付
@@ -18,11 +18,12 @@ metadata:
 ## 执行规则
 
 1. **先确认任务与输入。** 新设计唯一必需输入是本次需求文档；模板选填，未提供时使用内置模板，不追问格式。复评、修订、压量和导出以用户指定的现有用例及增量材料为准，不机械重跑完整流程。
-2. **执行准入与感知。** 检查来源、版本、范围、冲突和关键规则；提取业务对象、角色、流程、规则、数据、状态及依赖，并判断业务可测试性。按 REQ/范围局部阻断；只要存在可独立推进的范围就继续，不因局部问题全局停工。缺失、未知或冲突不得猜测或伪装成已知。
+2. **执行准入与感知。** 检查来源、版本、范围、冲突和关键规则；提取业务对象、角色、流程、规则、数据、状态及依赖，并判断业务可测试性。按 REQ/范围局部阻断；只要存在可独立推进的范围就继续，不因局部问题全局停工。首次设计遇到局部 UNKNOWN/CONFLICT 时，先拆分可独立判定的明确部分并继续设计；仅跳过直接依赖未决规则的部分，不猜测预期、不等待用户先答复。将疑点及其受影响 REQ/TMP/覆盖格记录到 `open_questions`/`pending`，随首版 Excel 一并说明。缺失、未知或冲突不得猜测或伪装成已知。
 3. **同轮完成自适应决策。** 在准入/感知时评估 scope、complexity、input_quality、risk 和 confidence，选择 fast / standard / deep，并按需叠加风险强化。不得为决策另做一轮完整分析。新设计必须生成 `intake_report.json.routing`，运行准入校验时使用 `--require-routing`。执行中发现新风险或依赖，按影响范围局部升级并记录 history。具体矩阵见 [决策路由规范](references/decision-routing.md)。
 4. **按任务加载专业规则。** 每次执行先读取 [自动交付与最少人工介入](references/autonomous-delivery.md)；新设计、修订或长任务恢复同时遵循 [执行可靠性契约](references/agent-execution-contract.md)。完整新设计按需读取需求准入、设计规范、工作流程、覆盖核对、字段规范和输出格式；修订/评审/压量/导出只加载对应阶段。使用 [角色与工作流路由](references/codex-workflow.md) 决定阶段，不因文件存在就全部加载。
-5. **维护唯一设计基线。** `work/cases.json` 是唯一结构化设计基线；`work/intake_report.json` 记录准入、感知和路由；`work/progress.json` 记录真实检查点。不得另建竞争性需求/用例基线。恢复任务时验证实际文件，不凭进度标记跳过工作。
-6. **校验后交付。** 检查来源依据、可测试性、TMP 承接、需求覆盖、逐格步骤证据、语义、结构、追溯、模板布局和工作簿单 sheet。修正仅限有来源依据的问题并设置回合上限；机器校验通过不等于业务语义完整。最终说明真实交付文件、用例数量、未决项和实际校验结果。
+5. **维护唯一设计基线。** `work/cases.json` 是唯一结构化设计基线；`work/intake_report.json` 记录准入、感知和路由；`work/progress.json` 记录真实检查点。不得另建竞争性需求/用例基线。收到用户对既有疑点的澄清时，按修订续跑：将答复回写原基线，先计算修订影响集，再同步 TMP→用例、组合模型及 coverage evidence 引用。**启用稳定身份契约时显式声明 `meta.revision_mode`：首次建立身份基线为 `initial`，澄清/修订为 `incremental`。增量修订的本地 Excel 与飞书行数据导出命令必须同时提供 `--before`（修订前 cases.json）；导出器会强制计算影响集、按 case_uid 同步引用并重新执行完整校验，缺少基线或同步失败即阻断导出。**不得仅运行独立影响报告后绕过导出门禁。覆盖证据不得补造；受影响步骤仍须对照修订后内容复核。保留原交付路径并更新同一 Excel 文件。恢复任务时验证实际文件，不凭进度标记跳过工作。
+6. **统一门禁。** 每次新设计/修订都必须在 meta 中显式写 `task_gate`、`gate_findings`（无问题写 `[]`）；不得省略或沿用未经复核的历史状态。按 [质量门禁规范](references/quality-gates.md) 使用 ERROR / WARNING / ADVISORY / SCOPE_BLOCKED。存在局部阻断时，逐条用例写 `_scope_ids`，仅将独立范围用例放入导出集；阻断范围用例隔离在内部基线，无法确认归属时停止该用例导出。增量修订启用稳定 case_uid 契约；历史用例先迁移并确认身份基线。局部阻断需沿用例依赖关系扩展冻结范围，校验指纹与回归范围按 [执行可靠性契约](references/agent-execution-contract.md) 执行。
+7. **校验后交付。** 检查来源依据、可测试性、TMP 承接、需求覆盖、逐格步骤证据、语义、结构、追溯、模板布局和工作簿单 sheet。新设计与修订必须建立稳定身份基线；历史用例先迁移并核对后再修订。局部阻断按业务依赖闭包隔离。设计内容在校验后发生变化，必须重新执行受影响语义回归、完整结构校验并更新校验指纹，旧校验自动失效。修正仅限有来源依据的问题并设置回合上限；机器校验通过不等于业务语义完整。最终说明真实交付文件、用例数量、未决项和实际校验结果。
 
 ## 任务范围与安全边界
 
@@ -45,6 +46,7 @@ metadata:
 | 自动交付、恢复、检查点和可靠性 | [自动交付](references/autonomous-delivery.md)、[执行可靠性契约](references/agent-execution-contract.md) |
 | 风险深化 | [风险设计深度](references/design-depth.md) |
 | 宿主执行差异 | [Codex 运行说明](references/codex-runtime.md) 或 [Claude Code 运行说明](references/claude-code-runtime.md) |
+| 门禁级别与范围阻断 | [统一质量门禁](references/quality-gates.md) |
 | Agent 行为评测 | [评测协议与场景](evals/README.md) |
 
 ## 生成、验证与交付约定

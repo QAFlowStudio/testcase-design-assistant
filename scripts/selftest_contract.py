@@ -37,7 +37,7 @@ def sample():
 def coverage_sample():
     """Synthetic requirement with three explicit object branches, not user data."""
     d = {"schema_version": 1,
-         "meta": {"requirement": "虚构条目查询", "title_contract": 1,
+         "meta": {"requirement": "虚构条目查询", "task_gate": "PASS", "gate_findings": [], "title_contract": 1,
                   "source_order_contract": 1, "coverage_contract": 1},
          "requirements": [{"需求编号": "REQ-001", "需求条目": "三类条目均可按名称查询并显示名称",
              "所属模块": "条目查询", "优先级": "P1", "来源章节": "二、条目查询", "章节顺序": 2, "条目顺序": 1,
