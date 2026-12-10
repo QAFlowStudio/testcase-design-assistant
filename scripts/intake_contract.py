@@ -25,7 +25,7 @@ def _items(value,label,errors):
     return [x for x in value if isinstance(x,dict)]
 
 def _valid_nonempty_strings(value):
-    return isinstance(value,list) and all(isinstance(x,str) and x.strip() for x in value)
+    return isinstance(value,list) and bool(value) and all(isinstance(x,str) and x.strip() for x in value)
 
 def _sequence_errors(sequence,task):
     errors=[]
@@ -151,7 +151,7 @@ def validate_routing(routing,cases=None):
         if overlay=="risk_enhanced":
             if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
             if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review on reinforced scopes")
-        if isinstance(assessment,dict) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
+        if isinstance(assessment,dict) and isinstance(assessment.get("risk"),str) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
     else:
         if any(plan.get(k)!="skipped" for k in ("requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis")): errors.append("non-design task sequence must skip design-only stages")
         if plan.get("semantic_review") not in {"standard","deep"}: errors.append("non-design task still requires an explicit review depth")
