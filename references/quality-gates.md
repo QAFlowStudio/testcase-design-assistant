@@ -26,6 +26,7 @@
 {
   "meta": {
     "task_gate": "PARTIAL_PASS",
+    "independent_scope_ids": ["REQ-001", "REQ-002"],
     "gate_findings": [
       {"id": "G-001", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-003"], "rationale": "退款金额规则未确认"},
       {"id": "G-002", "level": "WARNING", "disposition": "accepted", "rationale": "非关键展示差异已评估并接受"},
@@ -39,7 +40,8 @@
 - WARNING 必须提供 disposition（resolved / accepted / deferred）和非空 rationale。
 - SCOPE_BLOCKED 必须提供非空 scope_ids；不会仅因该项阻断独立范围的导出。
 - ADVISORY 不阻断，不要求处置。
-- task_gate: BLOCKED 与非空 cases 冲突，机器校验将阻断；存在独立用例时应使用 PARTIAL_PASS。
+- task_gate: BLOCKED 与非空 cases 或 independent_scope_ids 冲突，机器校验将阻断。
+- task_gate: PARTIAL_PASS 必须同时声明 SCOPE_BLOCKED 和非空 independent_scope_ids；存在 SCOPE_BLOCKED 时不得标记 PASS。
 - 未设置 meta.gate_findings 的历史 schema-v1 文件保持兼容；新设计应逐步采用该字段。脚本校验是结构门禁，不替代来源语义判断。
 
 ## 4. 修复与交付原则
