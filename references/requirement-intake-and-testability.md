@@ -171,3 +171,20 @@
 - 不把 UNKNOWN 写成默认值，不把 CONFLICT 自动合并。
 - 不将可测试性检查变成重复的完整用例设计；本阶段只判断能否设计、缺少什么依据及影响范围。
 - 不得把局部 `BLOCKED` 解释为全局停工；不得把全局 `BLOCKED` 降级成“带风险继续”。
+
+
+## 7. 准入与可测试性的机器一致性约束
+
+decision、source_check、testability 与 blocked_scopes 必须作为一个整体校验，不得各自独立通过：
+
+| decision | 必须满足 | 禁止情况 |
+|---|---|---|
+| PASS | 所有纳入 REQ 均有唯一 testability 记录且状态为 TESTABLE；关键维度全 KNOWN；无 blocked_scopes | NOT_TESTABLE、PARTIALLY_TESTABLE、来源整体 BLOCKED |
+| PARTIAL_PASS | 至少一个独立可继续范围；至少一个明确 blocked scope；受阻 REQ 与疑点/依赖可追溯 | 无阻断范围、无独立可继续范围 |
+| BLOCKED | 不存在可独立推进范围；全局来源/范围/基线无法建立 | 仍存在可独立设计的 TESTABLE / PARTIALLY_TESTABLE 范围 |
+
+可测试性字段规则：TESTABLE 的前置条件、输入/动作、预期结果、可观察证据均为 KNOWN；PARTIALLY_TESTABLE 必须同时存在已明确与未明确维度并拆分阻断子范围；NOT_TESTABLE 必须提供 blocked_reason 并有匹配的范围级阻断记录。
+
+对启用自适应路由的新设计/修订/TMP-only，cases.json 中每个纳入 requirements 的 REQ 都必须有且仅有一条 testability 记录；遗漏记录不能被解释为不适用。纯 review/compression/export_only 不强制重跑需求准入，也不得伪造 assessment。
+
+机器校验器只证明字段和引用关系满足契约，不代替 Agent 判断范围是否真正独立、依赖闭包是否完整及预期是否有来源依据。
