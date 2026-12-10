@@ -154,9 +154,9 @@ def validate_routing(routing,cases=None):
         elif stage=="tmp_only":
             if plan.get("business_testability")!="required" or plan.get("coverage_check")!="required": errors.append("tmp_only stage requires business_testability and coverage_check")
             if plan.get("functional_cases")!="skipped" or plan.get("e2e_cases")!="skipped": errors.append("tmp_only stage must skip functional and E2E case generation")
-        elif stage=="review" and plan.get("functional_cases")!="skipped": errors.append("review stage must not generate functional cases")
+        elif stage=="review":\n            if plan.get("functional_cases")!="skipped": errors.append("review stage must not generate functional cases")\n            if plan.get("coverage_check")!="required": errors.append("review stage requires coverage_check")
         elif stage=="compression" and plan.get("coverage_check")!="required": errors.append("compression stage requires coverage_check")
-        elif stage=="export_only" and (plan.get("business_testability")!="skipped" or plan.get("functional_cases")!="skipped"): errors.append("export_only stage must not rerun testability or case design")
+        elif stage=="export_only":\n            if plan.get("business_testability")!="skipped" or plan.get("functional_cases")!="skipped": errors.append("export_only stage must not rerun testability or case design")\n            if plan.get("coverage_check")!="required": errors.append("export_only stage requires structural and traceability validation")
     # Scope-level execution plan is mandatory for scoped reinforcement and must exactly match the overlay scope set.
     scope_plan=routing.get("scope_execution")
     if overlay=="risk_enhanced":
@@ -169,7 +169,7 @@ def validate_routing(routing,cases=None):
                 if not isinstance(sid,str) or not sid.strip(): errors.append(f"scope_execution[{i}].scope_id is required")
                 if item.get("analysis_depth")!="deep" or item.get("risk_analysis")!="required" or item.get("semantic_review")!="deep":
                     errors.append(f"scope_execution[{i}] must enforce deep analysis, risk analysis and semantic review")
-            if len(scope_ids)!=len(set(x for x in scope_ids if isinstance(x,str))) or set(scope_ids)!=set(risk_scopes): errors.append("scope_execution scope_ids must exactly match route.risk_scopes without duplicates")
+            if isinstance(risk_scopes,list) and _valid_nonempty_strings(risk_scopes) and (len(scope_ids)!=len(set(scope_ids)) or set(scope_ids)!=set(risk_scopes)): errors.append("scope_execution scope_ids must exactly match route.risk_scopes without duplicates")
     elif scope_plan not in (None,[]):
         errors.append("routing.scope_execution must be absent or empty without risk_enhanced")
     expected={"preserve_traceability":True,"allow_assumption":False,"partial_blocking":True}
