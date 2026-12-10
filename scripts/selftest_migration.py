@@ -30,6 +30,7 @@ class LegacyMigrationTests(unittest.TestCase):
         self.assertEqual(case_a["case_uid"], case_b["case_uid"])
         self.assertEqual(case_a["用例编号"], "TC-009")
         self.assertEqual(migrated_a["meta"]["revision_contract"], 1)
+        self.assertEqual(migrated_a["meta"]["validation_contract"], 1)
         self.assertEqual(migrated_a["meta"]["case_identity"][0]["case_id"], "TC-009")
         self.assertEqual(report_a["fabricated_ids"], 0)
 
