@@ -227,9 +227,13 @@ def is_exportable_case(data, case):
     if not has_blocks:
         return True
     uid = case.get("case_uid") if isinstance(case, dict) else None
-    if not isinstance(uid, str):
+    if isinstance(uid, str) and uid in blocked_case_uids(data):
         return False
-    if uid in blocked_case_uids(data):
+    # Preserve direct-scope compatibility for historical records without UIDs.
+    # A case declaring dependency edges must have a stable UID to resolve closure.
+    if isinstance(case, dict) and (
+        case.get("_depends_on_case_uids") or case.get("_depends_on_scope_ids")
+    ) and not isinstance(uid, str):
         return False
     scopes = case.get("_scope_ids") if isinstance(case, dict) else None
     blocked_scopes = {
