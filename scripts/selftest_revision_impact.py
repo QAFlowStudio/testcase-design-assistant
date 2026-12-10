@@ -17,7 +17,8 @@ def fixture():
             {"需求编号": "REQ-B", "需求条目": "可查看资料"},
         ],
         "tmps": [
-            {"要点编号": "TMP-A", "关联需求": ["REQ-A"], "关联用例": ["TC-001"]},
+            {"要点编号": "TMP-A", "关联需求": ["REQ-A"], "关联用例": ["TC-001"],
+             "组合模型": {"用例组合": [{"用例编号": "TC-001", "取值": {"会员": "普通"}}]}},
             {"要点编号": "TMP-B", "关联需求": ["REQ-B"], "关联用例": ["TC-002"]},
         ],
         "cases": [
@@ -56,6 +57,9 @@ class RevisionImpactTests(unittest.TestCase):
         evidence = synced["coverage_cells"][0]["evidence"][0]
         self.assertEqual(evidence["case_id"], "TC-009")
         self.assertEqual(evidence["case_uid"], "uid-a")
+        combo = synced["tmps"][0]["组合模型"]["用例组合"][0]
+        self.assertEqual(combo["用例编号"], "TC-009")
+        self.assertEqual(combo["case_uid"], "uid-a")
 
     def test_sync_fails_when_previous_case_id_was_reused(self):
         before = fixture()
