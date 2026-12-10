@@ -41,6 +41,7 @@ class RevisionImpactTests(unittest.TestCase):
         self.assertEqual(report["affected_tmp_ids"], ["TMP-A"])
         self.assertEqual(report["affected_case_ids"], ["TC-001"])
         self.assertEqual(report["unaffected_case_uids"], ["uid-b"])
+        self.assertEqual(report["affected_coverage_cell_indexes"], [1])
 
     def test_sync_rebuilds_tmp_case_links_and_identity_history(self):
         data = fixture()
