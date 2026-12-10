@@ -44,6 +44,25 @@ class RevisionImpactTests(unittest.TestCase):
         self.assertEqual(report["unaffected_case_uids"], ["uid-b"])
         self.assertEqual(report["affected_coverage_cell_indexes"], [1])
 
+    def test_case_change_expands_regression_to_transitive_dependents(self):
+        before = fixture()
+        before["cases"][1]["_depends_on_case_uids"] = ["uid-a"]
+        before["cases"].append({
+            "case_uid": "uid-c", "用例编号": "TC-003",
+            "_order_requirement_id": "REQ-B", "_testpoints": ["TMP-B"],
+            "_depends_on_case_uids": ["uid-b"],
+        })
+        before["meta"]["case_identity"].append(
+            {"case_uid": "uid-c", "case_id": "TC-003", "previous_case_ids": []}
+        )
+        after = copy.deepcopy(before)
+        after["cases"][0]["测试步骤"] = [{"step": "修改前置", "expected": "前置状态已更新"}]
+        report = impact(before, after)
+        self.assertEqual(report["changed_case_uids"], ["uid-a"])
+        self.assertEqual(report["dependency_affected_case_uids"], ["uid-b", "uid-c"])
+        self.assertEqual(report["affected_case_ids"], ["TC-001", "TC-002", "TC-003"])
+        self.assertEqual(report["unaffected_case_uids"], [])
+
     def test_sync_rebuilds_tmp_case_links_identity_and_coverage_evidence(self):
         before = fixture()
         data = copy.deepcopy(before)
