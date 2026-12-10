@@ -200,7 +200,7 @@
 
 ## 2. Excel 工作簿结构（仅测试用例）
 
-由 `scripts/build_testcase_workbook.py` 生成，使用纯 Python 标准库。增量修订（`meta.revision_contract: 1`）必须提供 `--before <修订前cases.json>`；缺少基线或 UID 引用同步失败时阻断。飞书行数据导出同样强制此参数。工作簿必须恰好包含一个名为 `测试用例` 的 sheet，不保留隐藏辅助 sheet。
+由 `scripts/build_testcase_workbook.py` 生成，使用纯 Python 标准库。启用稳定身份契约时须设置 `meta.revision_contract: 1` 与 `meta.revision_mode`：首次建档为 `initial`，增量修订为 `incremental`。增量修订必须提供 `--before <修订前cases.json>`；缺少基线或 UID 引用同步失败时阻断。飞书行数据导出同样强制此参数。工作簿必须恰好包含一个名为 `测试用例` 的 sheet，不保留隐藏辅助 sheet。
 
 | sheet | 默认布局 | 用户模板布局 |
 |---|---|---|
