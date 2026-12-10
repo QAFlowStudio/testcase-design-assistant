@@ -4,6 +4,7 @@ import unittest
 from revision_gate_contract import validate_revision_identity, validate_gate_contract, is_exportable_case
 from design_validation import DesignValidationError
 import build_testcase_workbook as B
+import export_feishu_rows as F
 
 
 def data():
@@ -110,6 +111,9 @@ class RevisionGateContractTests(unittest.TestCase):
         with self.assertRaises(DesignValidationError) as ctx:
             B.build(d, "unused.xlsx", None)
         self.assertIn("revision_before_required", str(ctx.exception))
+        with self.assertRaises(ValueError) as online_ctx:
+            F.build(d, None, "")
+        self.assertIn("--before", str(online_ctx.exception))
 
     def test_missing_case_scope_is_fail_closed(self):
         d = data()
