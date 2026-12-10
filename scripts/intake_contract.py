@@ -230,6 +230,15 @@ def validate_routing(routing,cases=None):
         if overlay=="risk_enhanced" and not req_ids and not tmp_ids: errors.append("risk reinforcement cannot be scoped without a real REQ/TMP baseline")
     return errors
 
+def _blocked_matches_requirement(requirement_id, blocked_scopes):
+    for item in blocked_scopes:
+        scope_id=item.get("scope_id")
+        dependencies=item.get("dependencies", [])
+        if isinstance(scope_id,str) and (scope_id==requirement_id or scope_id.startswith(requirement_id+":")):
+            return True
+        if isinstance(dependencies,list) and requirement_id in dependencies:
+            return True
+    return False
 def validate_intake(report,cases=None,require_routing=False):
     errors=[]
     if require_routing and (not isinstance(report,dict) or "routing" not in report): errors.append("new design intake requires routing")
@@ -311,22 +320,35 @@ def validate_intake(report,cases=None,require_routing=False):
             reqs=_items(cases.get("requirements"),"cases.requirements",errors)
             req_ids={x.get("需求编号") for x in reqs if isinstance(x.get("需求编号"),str)}
             for rid in set(test_map)-req_ids: errors.append(f"testability references unknown requirement: {rid}")
-            blocked_reqs={x.get("scope_id") for x in blocked if isinstance(x.get("scope_id"),str) and x["scope_id"].startswith("REQ-")}
-            for rid in blocked_reqs-req_ids: errors.append(f"blocked scope references unknown requirement: {rid}")
             tmps=_items(cases.get("tmps"),"cases.tmps",errors); tmp_ids={x.get("要点编号") for x in tmps if isinstance(x.get("要点编号"),str)}
+            blocked_full_reqs=set(); blocked_full_tmps=set()
+            for item in blocked:
+                sid=item.get("scope_id")
+                if isinstance(sid,str):
+                    root=sid.split(":",1)[0]
+                    if root.startswith("REQ-"):
+                        if root not in req_ids: errors.append(f"blocked scope references unknown requirement: {root}")
+                        if sid==root: blocked_full_reqs.add(root)
+                    elif root.startswith("TMP-"):
+                        if root not in tmp_ids: errors.append(f"blocked scope references unknown TMP: {root}")
+                        if sid==root: blocked_full_tmps.add(root)
             for i,tmp in enumerate(tmps,1):
                 links=tmp.get("关联需求",[])
                 if not isinstance(links,list): errors.append(f"cases.tmps[{i}].关联需求 must be an array"); continue
                 for rid in links:
                     if not isinstance(rid,str): errors.append(f"cases.tmps[{i}].关联需求 entries must be strings"); continue
                     if rid not in req_ids: errors.append(f"TMP references unknown requirement: {rid}")
-                    if rid in blocked_reqs: errors.append(f"TMP {tmp.get('要点编号')} references blocked requirement {rid}")
+                    if rid in blocked_full_reqs: errors.append(f"TMP {tmp.get('要点编号')} references fully blocked requirement {rid}")
+            for rid,item in test_map.items():
+                if rid in req_ids and item.get("status")=="NOT_TESTABLE" and not _blocked_matches_requirement(rid,blocked): errors.append(f"NOT_TESTABLE requirement {rid} must have a matching blocked scope")
+                if rid in req_ids and item.get("status")=="PARTIALLY_TESTABLE" and not _blocked_matches_requirement(rid,blocked): errors.append(f"PARTIALLY_TESTABLE requirement {rid} must identify its blocked sub-scope")
             for i,case in enumerate(_items(cases.get("cases"),"cases.cases",errors),1):
                 links=case.get("_testpoints",[])
                 if not isinstance(links,list): errors.append(f"cases.cases[{i}]._testpoints must be an array"); continue
                 for tid in links:
                     if not isinstance(tid,str): errors.append(f"cases.cases[{i}]._testpoints entries must be strings"); continue
                     if tid not in tmp_ids: errors.append(f"case {case.get('用例编号')} references unknown TMP: {tid}")
+                    if tid in blocked_full_tmps: errors.append(f"case {case.get('用例编号')} references fully blocked TMP {tid}")
     return errors
 
 def main():
