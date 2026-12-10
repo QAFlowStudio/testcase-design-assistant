@@ -741,6 +741,7 @@ def main() -> int:
 
     only_pending = {
         "schema_version": 1,
+        "meta": {"task_gate": "BLOCKED", "gate_findings": []},
         "tmps": [],
         "requirements": [
             {
