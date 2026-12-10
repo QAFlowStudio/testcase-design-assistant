@@ -121,8 +121,19 @@ def validate_gate_contract(data):
     task_gate = meta.get("task_gate")
     if task_gate is not None and (not isinstance(task_gate, str) or task_gate not in {"PASS", "PARTIAL_PASS", "BLOCKED"}):
         errors.append(issue("task_gate", "meta.task_gate", "仅支持 PASS / PARTIAL_PASS / BLOCKED"))
-    if task_gate == "BLOCKED" and data.get("cases"):
+    independent = meta.get("independent_scope_ids", [])
+    if not isinstance(independent, list) or any(not isinstance(v, str) or not v.strip() for v in independent):
+        errors.append(issue("independent_scope_ids", "meta.independent_scope_ids", "必须是非空字符串数组"))
+        independent = []
+    local_blocks = [x for x in findings if isinstance(x, dict) and x.get("level") == "SCOPE_BLOCKED"]
+    if task_gate == "BLOCKED" and (data.get("cases") or independent):
         errors.append(issue("task_gate_scope", "meta.task_gate",
-                            "任务级 BLOCKED 时不得保留可交付用例；仍有独立范围时应使用 PARTIAL_PASS"))
+                            "任务级 BLOCKED 时不得存在可交付用例或独立可推进范围"))
+    if task_gate == "PARTIAL_PASS" and (not local_blocks or not independent):
+        errors.append(issue("task_gate_partial", "meta.task_gate",
+                            "PARTIAL_PASS 必须同时声明范围级阻断和 independent_scope_ids"))
+    if task_gate == "PASS" and local_blocks:
+        errors.append(issue("task_gate_pass", "meta.task_gate",
+                            "存在 SCOPE_BLOCKED 时不能标记整体 PASS"))
     if errors:
         raise DesignValidationError(errors)
