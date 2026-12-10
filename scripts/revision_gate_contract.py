@@ -55,7 +55,7 @@ def validate_revision_identity(data):
                 errors.append(issue("case_identity_shape", loc, "映射项必须是对象"))
                 continue
             uid, case_id = item.get("case_uid"), item.get("case_id")
-            previous = item.get("previous_case_ids", [])
+            previous = item.get("previous_case_ids")
             if not isinstance(uid, str) or not uid.strip() or not isinstance(case_id, str) or not case_id.strip():
                 errors.append(issue("case_identity_shape", loc, "case_uid 与 case_id 必须为非空文本"))
                 continue
