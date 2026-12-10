@@ -49,6 +49,8 @@ jobs:
         run: python -X utf8 -B scripts/selftest_decision.py
       - name: Agent evaluation gate regression checks
         run: python -X utf8 -B scripts/selftest_eval.py
+      - name: Revision identity and quality gate regression checks
+        run: python -X utf8 -B scripts/selftest_revision_gate.py
       - name: Validate skill package
         run: python -X utf8 -B scripts/validate_skill.py
       - name: Export synthetic example
