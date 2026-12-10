@@ -96,14 +96,18 @@ def validate_gate_contract(data):
             errors.append(issue("gate_level", loc + ".level",
                                 "仅支持 ERROR / WARNING / ADVISORY / SCOPE_BLOCKED"))
             continue
-        if not isinstance(finding_id, str) or not finding_id.strip() or finding_id in seen:
-            errors.append(issue("gate_finding_id", loc + ".id", "门禁 ID 必须非空且唯一"))
-        seen.add(finding_id)
+        if not isinstance(finding_id, str) or not finding_id.strip():
+            errors.append(issue("gate_finding_id", loc + ".id", "门禁 ID 必须为非空文本"))
+        elif finding_id in seen:
+            errors.append(issue("gate_finding_id", loc + ".id", "门禁 ID 必须唯一"))
+        else:
+            seen.add(finding_id)
         if level == "ERROR":
             errors.append(issue("gate_error", loc, "ERROR 为导出阻断项，修复后再导出"))
         elif level == "WARNING":
             disposition = item.get("disposition")
-            if not isinstance(disposition, str) or disposition not in WARNING_DISPOSITIONS or not str(item.get("rationale", "")).strip():
+            if (not isinstance(disposition, str) or disposition not in WARNING_DISPOSITIONS
+                    or not isinstance(item.get("rationale"), str) or not item["rationale"].strip()):
                 errors.append(issue("gate_warning_disposition", loc,
                                     "WARNING 必须给出 resolved/accepted/deferred 处置及理由"))
         elif level == "SCOPE_BLOCKED":
@@ -111,7 +115,7 @@ def validate_gate_contract(data):
             if not isinstance(scopes, list) or not scopes or any(not isinstance(v, str) or not v.strip() for v in scopes):
                 errors.append(issue("gate_scope_required", loc + ".scope_ids",
                                     "范围级阻断必须列出非空 scope_ids；不得升级为全局阻断"))
-            if not str(item.get("rationale", "")).strip():
+            if not isinstance(item.get("rationale"), str) or not item["rationale"].strip():
                 errors.append(issue("gate_scope_rationale", loc + ".rationale",
                                     "范围级阻断必须说明原因"))
     task_gate = meta.get("task_gate")
