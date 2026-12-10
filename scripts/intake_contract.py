@@ -51,7 +51,7 @@ def validate_routing(routing):
             if route.get("base_mode")=="fast" and signals & fast_blockers: errors.append("fast route is prohibited by unresolved critical, interacting-rule or cross-module signals")
             deep_triggers={"interacting_state_rules","complex_rule_branches","temporal_concurrency_dependency","complex_cross_module_dependency"}
             if (assessment.get("complexity")=="high" or signals & deep_triggers) and route.get("base_mode")!="deep": errors.append("high complexity or explicit deep trigger requires deep mode")
-            if has_design and assessment.get("risk") in {"high","unknown"} and route.get("risk_overlay")!="risk_enhanced": errors.append("high or unknown risk requires risk_enhanced overlay")
+            if has_design and isinstance(assessment.get("risk"),str) and assessment.get("risk") in {"high","unknown"} and route.get("risk_overlay")!="risk_enhanced": errors.append("high or unknown risk requires risk_enhanced overlay")
             if "high_risk_behavior_found" in signals and route.get("risk_overlay")!="risk_enhanced": errors.append("high-risk behavior signal requires risk_enhanced overlay")
             if route.get("base_mode")=="fast" and route.get("risk_overlay")=="risk_enhanced": errors.append("fast mode cannot be combined with risk_enhanced overlay")
             scopes=route.get("risk_scopes",[])
