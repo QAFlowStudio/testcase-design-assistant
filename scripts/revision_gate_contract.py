@@ -20,6 +20,9 @@ def validate_revision_identity(data):
     if type(marker) is not int or marker != IDENTITY_MARKER:
         raise DesignValidationError([issue("revision_contract", "meta.revision_contract",
                                            "只支持整数 1")])
+    if meta.get("revision_mode") not in {"initial", "incremental"}:
+        raise DesignValidationError([issue("revision_mode_required", "meta.revision_mode",
+                                           "启用 revision_contract 时必须显式声明 initial 或 incremental")])
     cases = data.get("cases", [])
     seen_uid, seen_case_id = set(), set()
     expected = []
