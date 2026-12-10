@@ -1875,6 +1875,12 @@ def build(
                 "location": "revision",
                 "message": "增量修订引用同步失败：" + "；".join(sync_errors),
             }])
+        post_sync_report = impact(before_data, data)
+        revision_report["stale_coverage_evidence"] = post_sync_report["stale_coverage_evidence"]
+        revision_report["affected_coverage_cell_indexes"] = sorted(set(
+            revision_report["affected_coverage_cell_indexes"]
+            + post_sync_report["affected_coverage_cell_indexes"]
+        ))
     elif before_data is not None:
         raise DesignValidationError([{
             "severity": "error",
