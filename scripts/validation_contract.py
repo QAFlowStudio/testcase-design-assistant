@@ -36,6 +36,10 @@ def fingerprint(data):
 
 
 def seal(data):
+    review = (data.get("meta") or {}).get("semantic_review")
+    if (not isinstance(review, dict) or review.get("status") != "passed"
+            or not isinstance(review.get("evidence"), list) or not review["evidence"]):
+        raise ValueError("封存前必须记录 meta.semantic_review.status=passed 和非空 evidence 数组")
     result = copy.deepcopy(data)
     meta = result.setdefault("meta", {})
     meta["validation_contract"] = CONTRACT
@@ -50,6 +54,10 @@ def validate(data):
         return ["validation_contract_required: 新流程必须启用 meta.validation_contract=1"]
     if meta.get("validation_status") != "validated":
         return ["validation_status_stale: 当前设计未处于 validated 状态"]
+    review = meta.get("semantic_review")
+    if (not isinstance(review, dict) or review.get("status") != "passed"
+            or not isinstance(review.get("evidence"), list) or not review["evidence"]):
+        return ["semantic_review_missing: 缺少通过的语义复核记录及证据"]
     expected = meta.get("validation_snapshot")
     if not isinstance(expected, str) or len(expected) != 64:
         return ["validation_snapshot_missing: 缺少完整校验指纹"]
@@ -71,6 +79,8 @@ def main():
         if source.resolve() == target.resolve() and not args.seal:
             raise ValueError("验证模式不允许覆盖输入")
         data = json.loads(source.read_text(encoding="utf-8"))
+        if target.exists() and target.resolve() != source.resolve():
+            raise ValueError("封存输出路径已存在；拒绝覆盖")
         if args.seal:
             from build_testcase_workbook import prepare_design
             meta = data.get("meta") or {}
