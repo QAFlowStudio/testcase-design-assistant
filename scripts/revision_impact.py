@@ -149,7 +149,7 @@ def impact(before, after):
     }
 
 
-def synchronize(data):
+def synchronize(data, before=None):
     result = copy.deepcopy(data)
     cases = result.get("cases", [])
     case_ids_by_tmp = {}
@@ -188,6 +188,57 @@ def synchronize(data):
             tmp["关联用例"] = sorted(set(case_ids_by_tmp.get(key, [])))
     if meta.get("revision_contract") == 1:
         meta["case_identity"] = identity
+
+    # Resolve coverage evidence by immutable UID before changing visible case IDs.
+    # If an old ID has been reused by another UID, fail closed rather than guessing.
+    if before is not None:
+        old_id_to_uid = {}
+        for old_case in before.get("cases", []):
+            if not isinstance(old_case, dict):
+                continue
+            old_uid, old_id = old_case.get("case_uid"), cid(old_case)
+            if isinstance(old_uid, str) and isinstance(old_id, str):
+                if old_id in old_id_to_uid and old_id_to_uid[old_id] != old_uid:
+                    errors.append(f"duplicate previous case ID: {old_id}")
+                old_id_to_uid[old_id] = old_uid
+        new_by_uid = {
+            case.get("case_uid"): case for case in cases
+            if isinstance(case, dict) and isinstance(case.get("case_uid"), str)
+        }
+        new_id_to_uid = {
+            cid(case): case.get("case_uid") for case in cases
+            if isinstance(case, dict) and isinstance(cid(case), str)
+        }
+        for cell_index, cell in enumerate(result.get("coverage_cells", []), 1):
+            if not isinstance(cell, dict):
+                continue
+            evidence_rows = cell.get("evidence", [])
+            if not isinstance(evidence_rows, list):
+                continue
+            for evidence_index, evidence in enumerate(evidence_rows, 1):
+                if not isinstance(evidence, dict):
+                    continue
+                evidence_id = evidence.get("case_id")
+                evidence_uid = evidence.get("case_uid")
+                uid = evidence_uid if isinstance(evidence_uid, str) else old_id_to_uid.get(evidence_id)
+                if uid is None:
+                    if evidence_id in new_id_to_uid:
+                        evidence["case_uid"] = new_id_to_uid[evidence_id]
+                    continue
+                current_case = new_by_uid.get(uid)
+                if current_case is None:
+                    continue
+                current_id = cid(current_case)
+                if not isinstance(current_id, str) or not current_id.strip():
+                    errors.append(f"coverage_cells[{cell_index}].evidence[{evidence_index}] has no current case ID for UID {uid}")
+                    continue
+                reused_uid = new_id_to_uid.get(evidence_id)
+                if reused_uid is not None and reused_uid != uid and evidence_id != current_id:
+                    errors.append(f"ambiguous reused case ID in coverage evidence: {evidence_id}")
+                    continue
+                evidence["case_id"] = current_id
+                evidence["case_uid"] = uid
+
     dangling = sorted(set(case_ids_by_tmp) - tmp_ids)
     if dangling:
         errors.append("cases reference unknown TMP IDs: " + ", ".join(dangling))
@@ -210,9 +261,14 @@ def main():
         before = json.loads(paths[0].read_text(encoding="utf-8"))
         after = json.loads(paths[1].read_text(encoding="utf-8"))
         report = impact(before, after)
-        synchronized, errors = synchronize(after)
+        synchronized, errors = synchronize(after, before=before)
         report["synchronization_errors"] = errors
-        report["note"] = "TMP case links and UID/current-ID mapping were synchronized; coverage evidence was not fabricated. Recheck all affected evidence against actual steps."
+        post_sync = impact(before, synchronized)
+        report["stale_coverage_evidence"] = post_sync["stale_coverage_evidence"]
+        report["affected_coverage_cell_indexes"] = sorted(set(
+            report["affected_coverage_cell_indexes"] + post_sync["affected_coverage_cell_indexes"]
+        ))
+        report["note"] = "TMP links, UID/current-ID mapping, and coverage evidence case IDs were synchronized by immutable UID. Affected step evidence still requires semantic recheck against the revised case content."
         for path, value in ((paths[2], synchronized), (paths[3], report)):
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("x", encoding="utf-8", newline="\n") as handle:
