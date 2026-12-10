@@ -1907,6 +1907,15 @@ def build(
             "message": "仅启用 revision_contract 的增量修订允许提供 --before",
         }])
 
+    if meta.get("validation_contract") == 1:
+        from validation_contract import validate as validate_snapshot
+        snapshot_errors = validate_snapshot(data)
+        if snapshot_errors:
+            raise DesignValidationError([{
+                "severity": "error", "code": "validation_snapshot_stale",
+                "location": "meta.validation_snapshot", "message": "；".join(snapshot_errors),
+            }])
+
     cases, tmps, warnings = prepare_design(data, skip_proofread=skip_proofread)
     export_cases = [case for case in cases if is_exportable_case(data, case.get("raw", {}))]
     if cases and not export_cases:
