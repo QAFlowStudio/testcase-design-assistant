@@ -79,4 +79,4 @@ python -X utf8 -B scripts/eval_runner.py --results evals/run-results.json --outp
 4. **渐进加载**：主 skill 能引用并读取角色、覆盖规范和当前宿主运行说明；相对路径不丢失。
 5. **本地工具**：运行 selftest、progress contract test、package validator 和最小示例导出；确认 Python 命令、中文路径和输出文件可用。
 6. **权限边界**：没有用户授权时不写入在线表格、不发送外部消息、不覆盖来源不明的文件；工具不可用时如实报告。
-7. **行为回归**：至少运行 EVAL-01、EVAL-03、EVAL-07；发布前仍须完成全部二十个场景。Claude Code 的安装发现和调用必须在真实 Claude Code 会话中验证，不能以文档审阅代替。
+7. **行为回归**：至少运行 EVAL-01、EVAL-03、EVAL-07；发布前仍须完成全部二十二个场景。Claude Code 的安装发现和调用必须在真实 Claude Code 会话中验证，不能以文档审阅代替。
