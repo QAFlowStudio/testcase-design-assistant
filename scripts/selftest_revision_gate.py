@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for stable case identity and unified quality-gate semantics."""
 import unittest
-from revision_gate_contract import validate_revision_identity, validate_gate_contract
+from revision_gate_contract import validate_revision_identity, validate_gate_contract, is_exportable_case
 from design_validation import DesignValidationError
 import build_testcase_workbook as B
 
@@ -90,11 +90,26 @@ class RevisionGateContractTests(unittest.TestCase):
         with self.assertRaises(DesignValidationError):
             B.validate_source_order(data, [{"id": "TC-001"}, {"id": "TC-003"}], [])
 
-    def test_blocked_scope_case_cannot_be_exported(self):
+    def test_blocked_scope_case_is_retained_in_baseline_but_excluded_from_export(self):
         d = data()
-        d["cases"][0]["_scope_ids"] = ["REQ-003"]
+        d["cases"].append({"case_uid": "case-c", "用例编号": "TC-003", "_scope_ids": ["REQ-003"]})
+        d["meta"]["case_identity"].append({"case_uid": "case-c", "case_id": "TC-003", "previous_case_ids": []})
+        validate_gate_contract(d)
+        self.assertFalse(is_exportable_case(d, d["cases"][2]))
+        self.assertTrue(is_exportable_case(d, d["cases"][0]))
+        self.assertEqual(len(d["cases"]), 3)
+
+    def test_blocked_and_independent_scope_overlap_is_rejected(self):
+        d = data()
+        d["meta"]["independent_scope_ids"].append("REQ-003")
         with self.assertRaises(DesignValidationError):
             validate_gate_contract(d)
+
+    def test_revision_export_requires_before_baseline(self):
+        d = data()
+        with self.assertRaises(DesignValidationError) as ctx:
+            B.build(d, "unused.xlsx", None)
+        self.assertIn("revision_before_required", str(ctx.exception))
 
     def test_missing_case_scope_is_fail_closed(self):
         d = data()
