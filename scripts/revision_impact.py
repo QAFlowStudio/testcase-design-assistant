@@ -209,6 +209,35 @@ def synchronize(data, before=None):
             cid(case): case.get("case_uid") for case in cases
             if isinstance(case, dict) and isinstance(cid(case), str)
         }
+
+        # Combination-model rows are also case-ID references and must follow UID identity.
+        for tmp_index, tmp in enumerate(result.get("tmps", []), 1):
+            if not isinstance(tmp, dict):
+                continue
+            model = pick(tmp, "组合模型", "combination_model")
+            if not isinstance(model, dict) or not isinstance(model.get("用例组合"), list):
+                continue
+            for row_index, row in enumerate(model["用例组合"], 1):
+                if not isinstance(row, dict):
+                    continue
+                reference_id = row.get("用例编号")
+                uid = row.get("case_uid") if isinstance(row.get("case_uid"), str) else old_id_to_uid.get(reference_id)
+                if uid is None:
+                    if reference_id in new_id_to_uid:
+                        row["case_uid"] = new_id_to_uid[reference_id]
+                    continue
+                current_case = new_by_uid.get(uid)
+                if current_case is None:
+                    errors.append(f"tmps[{tmp_index}].组合模型.用例组合[{row_index}] references removed UID {uid}")
+                    continue
+                current_id = cid(current_case)
+                reused_uid = new_id_to_uid.get(reference_id)
+                if reused_uid is not None and reused_uid != uid and reference_id != current_id:
+                    errors.append(f"ambiguous reused case ID in combination model: {reference_id}")
+                    continue
+                row["用例编号"] = current_id
+                row["case_uid"] = uid
+
         for cell_index, cell in enumerate(result.get("coverage_cells", []), 1):
             if not isinstance(cell, dict):
                 continue
