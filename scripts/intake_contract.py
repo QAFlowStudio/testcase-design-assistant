@@ -245,7 +245,7 @@ def validate_intake(report,cases=None,require_routing=False):
     check=report.get("source_check")
     if not isinstance(check,dict): errors.append("source_check must be an object")
     else:
-        if check.get("status") not in {"PASS","PARTIAL","BLOCKED"}: errors.append("source_check.status must be PASS, PARTIAL or BLOCKED")
+        if not isinstance(check.get("status"),str) or check.get("status") not in {"PASS","PARTIAL","BLOCKED"}: errors.append("source_check.status must be PASS, PARTIAL or BLOCKED")
         if not isinstance(check.get("unreadable_sections",[]),list): errors.append("source_check.unreadable_sections must be an array")
         if check.get("status")=="BLOCKED" and decision!="BLOCKED": errors.append("source_check BLOCKED requires task decision BLOCKED")
         if check.get("status")=="PARTIAL" and decision!="PARTIAL_PASS": errors.append("source_check PARTIAL requires task decision PARTIAL_PASS")
@@ -289,9 +289,9 @@ def validate_intake(report,cases=None,require_routing=False):
     if decision=="PASS" and blocked: errors.append("PASS cannot contain blocked_scopes")
     if decision=="PARTIAL_PASS":
         if not blocked: errors.append("PARTIAL_PASS requires blocked_scopes")
-        if not any(x.get("status") in {"TESTABLE","PARTIALLY_TESTABLE"} for x in testability): errors.append("PARTIAL_PASS requires an independently designable requirement")
-    if decision=="BLOCKED" and any(x.get("status") in {"TESTABLE","PARTIALLY_TESTABLE"} for x in testability): errors.append("BLOCKED cannot contain an independently designable requirement")
-    if decision=="PASS" and any(x.get("status") in {"PARTIALLY_TESTABLE","NOT_TESTABLE"} for x in testability): errors.append("PASS cannot include partially or non-testable requirements")
+        if not any(isinstance(x.get("status"),str) and x.get("status") in {"TESTABLE","PARTIALLY_TESTABLE"} for x in testability): errors.append("PARTIAL_PASS requires an independently designable requirement")
+    if decision=="BLOCKED" and any(isinstance(x.get("status"),str) and x.get("status") in {"TESTABLE","PARTIALLY_TESTABLE"} for x in testability): errors.append("BLOCKED cannot contain an independently designable requirement")
+    if decision=="PASS" and any(isinstance(x.get("status"),str) and x.get("status") in {"PARTIALLY_TESTABLE","NOT_TESTABLE"} for x in testability): errors.append("PASS cannot include partially or non-testable requirements")
     if decision=="PARTIAL_PASS" and not any(x.get("status")=="NOT_TESTABLE" for x in testability) and not blocked:
         errors.append("PARTIAL_PASS requires a genuinely blocked scope")
     if isinstance(routing,dict) and any(x in DESIGN_TASKS for x in routing.get("task_sequence",[]) if isinstance(routing.get("task_sequence",[]),list)):
