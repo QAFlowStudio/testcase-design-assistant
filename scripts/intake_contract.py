@@ -59,6 +59,31 @@ def validate_routing(routing,cases=None):
     if isinstance(task,str) and task in ROUTING_TASKS:
         if task not in sequence: errors.append("routing.task_type must be included in task_sequence")
         errors.extend(_sequence_errors(sequence,task))
+    if len(sequence)>1:
+        stage_execution=routing.get("stage_execution")
+        if not isinstance(stage_execution,list) or len(stage_execution)!=len(sequence):
+            errors.append("composite task_sequence requires one stage_execution entry per task in the same order")
+        else:
+            required_by_task={
+                "new_design":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"},
+                "revision":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"},
+                "tmp_only":{"requirement_perception","business_testability","req_tmp_analysis","coverage_check","semantic_review"},
+                "review":{"coverage_check","semantic_review"},
+                "compression":{"coverage_check","semantic_review"},
+                "export_only":{"structural_validation","export_validation"}
+            }
+            for i,(expected_task,item) in enumerate(zip(sequence,stage_execution),1):
+                if not isinstance(item,dict):
+                    errors.append(f"stage_execution[{i}] must be an object"); continue
+                if item.get("task")!=expected_task: errors.append(f"stage_execution[{i}].task must match task_sequence order")
+                required=item.get("required_stages"); skipped=item.get("skipped_stages")
+                if not _valid_nonempty_strings(required) or not isinstance(skipped,list) or any(not isinstance(x,str) or not x.strip() for x in skipped):
+                    errors.append(f"stage_execution[{i}] requires non-empty required_stages and an array skipped_stages"); continue
+                if set(required)&set(skipped): errors.append(f"stage_execution[{i}] required_stages and skipped_stages overlap")
+                if set(required)!=required_by_task[expected_task]: errors.append(f"stage_execution[{i}] required_stages do not satisfy {expected_task} contract")
+                if len(required)!=len(set(required)) or len(skipped)!=len(set(skipped)): errors.append(f"stage_execution[{i}] contains duplicate stages")
+    elif "stage_execution" in routing:
+        errors.append("stage_execution is only allowed for composite task_sequence")
     design_steps=[x for x in sequence if x in DESIGN_TASKS]
     has_design=bool(design_steps)
     assessment=routing.get("assessment")
