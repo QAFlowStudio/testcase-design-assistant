@@ -93,7 +93,7 @@
 
 ## 7. 统一门禁级别
 
-所有阶段使用 [统一质量门禁](quality-gates.md)：ERROR 阻断导出；WARNING 必须有处置和理由；ADVISORY 不阻断；SCOPE_BLOCKED 仅冻结列明的范围。任务级 BLOCKED 仅在不存在独立可推进范围时使用。导出预检调用 `revision_gate_contract.py` 校验门禁记录与稳定用例身份；历史文件未启用新契约时保持兼容。
+所有阶段使用 [统一质量门禁](quality-gates.md)：ERROR 阻断导出；WARNING 必须有处置和理由；ADVISORY 不阻断；SCOPE_BLOCKED 仅冻结列明的范围。任务级 BLOCKED 仅在不存在独立可推进范围时使用；PARTIAL_PASS 须声明范围阻断及 independent_scope_ids。导出预检调用 `revision_gate_contract.py` 校验门禁记录与稳定用例身份；历史文件未启用新契约时保持兼容。
 
 ## 8. 最终交付门
 
