@@ -43,7 +43,7 @@
   - `templates/tmp-template.csv` — 内部 TMP 字段参考（含条件桩数 / 动作桩数），不导出 sheet
   - `templates/red-team-template.csv` — 红队差集列与样例
   - `scripts/proofread.py` — 交付前文字校对
-  - `scripts/migrate_legacy_json.py` — 旧 JSON 的显式迁移草稿及缺项报告，不生成交付文件
+  - `scripts/migrate_legacy_json.py` — 旧 JSON 的显式迁移草稿及缺项报告，不生成交付文件\n  - `scripts/revision_impact.py` — 修订前后 REQ/TMP/用例影响集计算、TMP 引用与 UID 映射同步；不伪造覆盖证据
   - `scripts/build_testcase_workbook.py` — 生成 xlsx
   - `scripts/export_feishu_rows.py` — 生成在线表格写入行数据
   - `scripts/render_mindmap.py` — 生成思维导图（可选）
