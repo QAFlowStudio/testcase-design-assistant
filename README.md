@@ -57,10 +57,11 @@
 
 
 - **按任务路由：** 新建、需求变更、用例评审、补漏压量、仅梳理 TMP 或仅导出，按需进入对应阶段，避免无关步骤重复执行。
-- **局部阻断：** 仅暂停缺少依据或存在冲突的受影响范围；其他独立且可推进的范围继续处理，并明确标记待确认事项。
+- **局部阻断：** 首次设计不等待局部疑点答复；明确部分正常设计并交付 Excel，只有依赖未决规则的测试目标暂缓，并明确标记待确认事项。
+- **澄清后增量更新：** 收到答复后沿用原设计基线，只调整受影响用例和追溯关系，并更新原 Excel 文件，不另建一套交付物。
 - **动态反馈：** 执行中发现新风险、依赖或覆盖缺口时重新评估决策，只升级和重算受影响范围，复用已验证结果。
 
-各阶段的执行规则与判断标准见[自适应决策规则](references/decision-routing.md)、[需求准入与可测试性](references/requirement-intake-and-testability.md)及[工作流与自动交付](references/codex-workflow.md)。
+各阶段的执行规则与判断标准见[自适应决策规则](references/decision-routing.md)、[需求准入与可测试性](references/requirement-intake-and-testability.md)、[执行可靠性](references/agent-execution-contract.md)及[工作流与自动交付](references/codex-workflow.md)。
 
 ## 输出是什么
 
