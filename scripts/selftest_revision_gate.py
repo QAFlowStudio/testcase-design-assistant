@@ -110,6 +110,24 @@ class RevisionGateContractTests(unittest.TestCase):
         with self.assertRaises(DesignValidationError):
             validate_gate_contract(d)
 
+    def test_revision_export_runs_impact_and_sync_before_workbook(self):
+        example = Path(__file__).resolve().parents[1] / "examples" / "minimal.json"
+        before = B.load_json(str(example))
+        before["meta"]["revision_contract"] = 1
+        before["meta"]["source_order_revision"] = 1
+        before["cases"][0]["case_uid"] = "stable-uid-001"
+        before["meta"]["case_identity"] = [
+            {"case_uid": "stable-uid-001", "case_id": "TC-001", "previous_case_ids": []}
+        ]
+        after = copy.deepcopy(before)
+        after["cases"][0]["用例编号"] = "TC-009"
+        with tempfile.TemporaryDirectory() as folder:
+            output = str(Path(folder) / "revision.xlsx")
+            result = B.build(after, output, None, before_data=before)
+            self.assertEqual(result["cases"], 1)
+            self.assertEqual(result["revision_impact"]["changed_case_uids"], ["stable-uid-001"])
+            self.assertEqual(result["revision_impact"]["stale_coverage_evidence"], [])
+
     def test_workbook_contains_only_independent_scope_cases(self):
         example = Path(__file__).resolve().parents[1] / "examples" / "minimal.json"
         d = B.load_json(str(example))
