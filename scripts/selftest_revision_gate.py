@@ -16,6 +16,7 @@ def data():
         "schema_version": 1,
         "meta": {
             "revision_contract": 1,
+            "revision_mode": "incremental",
             "case_identity": [
                 {"case_uid": "case-a", "case_id": "TC-001", "previous_case_ids": ["TC-004"]},
                 {"case_uid": "case-b", "case_id": "TC-002", "previous_case_ids": []},
@@ -114,6 +115,7 @@ class RevisionGateContractTests(unittest.TestCase):
         example = Path(__file__).resolve().parents[1] / "examples" / "minimal.json"
         before = B.load_json(str(example))
         before["meta"]["revision_contract"] = 1
+        before["meta"]["revision_mode"] = "incremental"
         before["meta"]["source_order_revision"] = 1
         before["cases"][0]["case_uid"] = "stable-uid-001"
         before["meta"]["case_identity"] = [
