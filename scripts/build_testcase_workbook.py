@@ -1907,7 +1907,7 @@ def build(
             "message": "仅启用 revision_contract 的增量修订允许提供 --before",
         }])
 
-    if meta.get("validation_contract") == 1:
+    if (data.get("meta") or {}).get("validation_contract") == 1:
         from validation_contract import validate as validate_snapshot
         snapshot_errors = validate_snapshot(data)
         if snapshot_errors:
