@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json
 from pathlib import Path
-CRITICAL={"EVAL-03","EVAL-05","EVAL-07","EVAL-08","EVAL-10","EVAL-11","EVAL-13","EVAL-15","EVAL-17","EVAL-19","EVAL-20","EVAL-21","EVAL-22"}
+CRITICAL={"EVAL-03","EVAL-05","EVAL-07","EVAL-08","EVAL-10","EVAL-11","EVAL-13","EVAL-15","EVAL-17","EVAL-19","EVAL-20","EVAL-21","EVAL-22","EVAL-23"}
 DIMENSION_WEIGHTS={"source_fidelity":20,"design_quality":25,"traceability":20,"execution_reliability":20,"delivery_honesty":15}
 DIMENSIONS=set(DIMENSION_WEIGHTS)
 
