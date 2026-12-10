@@ -79,7 +79,7 @@ def validate_routing(routing):
         if isinstance(route,dict) and route.get("risk_overlay")=="risk_enhanced":
             if plan.get("risk_analysis")!="required": errors.append("risk_enhanced overlay requires risk_analysis")
             if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review on the reinforced scope")
-        if has_design and isinstance(assessment,dict) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
+        if has_design and isinstance(assessment,dict) and isinstance(assessment.get("risk"),str) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
         if not has_design:
             if isinstance(route,dict) and route.get("base_mode")!="not_applicable": errors.append("non-design task sequence requires base_mode=not_applicable")
         elif isinstance(route,dict) and route.get("base_mode")=="not_applicable":
