@@ -142,19 +142,37 @@ def validate_gate_contract(data):
     if local_blocks:
         blocked_ids = {scope for finding in local_blocks for scope in finding.get("scope_ids", []) if isinstance(scope, str)}
         independent_ids = set(independent)
+        overlap = blocked_ids & independent_ids
+        if overlap:
+            errors.append(issue("scope_partition_overlap", "meta.independent_scope_ids",
+                                "阻断范围与独立可交付范围不能重叠：" + ", ".join(sorted(overlap))))
+        allowed_ids = blocked_ids | independent_ids
         for index, case in enumerate(data.get("cases", []), 1):
             scopes = case.get("_scope_ids") if isinstance(case, dict) else None
             loc = f"cases[{index}]._scope_ids"
             if not isinstance(scopes, list) or not scopes or any(not isinstance(v, str) or not v.strip() for v in scopes):
                 errors.append(issue("case_scope_required", loc,
-                                    "存在局部阻断时，每条可导出的用例必须显式声明 _scope_ids；无法归属的用例不得导出"))
+                                    "存在局部阻断时，每条内部用例必须显式声明 _scope_ids；无法归属的用例不得导出"))
                 continue
             case_scopes = set(scopes)
-            if case_scopes & blocked_ids:
-                errors.append(issue("blocked_scope_case", loc,
-                                    "用例仍关联 SCOPE_BLOCKED 范围；须从交付用例集中隔离，不得作为已完成用例导出"))
-            if not case_scopes <= independent_ids:
+            if not case_scopes <= allowed_ids:
                 errors.append(issue("undeclared_case_scope", loc,
-                                    "用例范围必须全部属于 meta.independent_scope_ids；未声明范围不得导出"))
+                                    "用例范围必须全部属于阻断范围或 independent_scope_ids；未知范围不得导出"))
     if errors:
         raise DesignValidationError(errors)
+
+
+def is_exportable_case(data, case):
+    """Keep blocked-scope cases in the internal baseline, but never in Excel."""
+    meta = data.get("meta") or {}
+    blocked = {
+        scope
+        for finding in meta.get("gate_findings", [])
+        if isinstance(finding, dict) and finding.get("level") == "SCOPE_BLOCKED"
+        for scope in finding.get("scope_ids", [])
+        if isinstance(scope, str)
+    }
+    if not blocked:
+        return True
+    scopes = case.get("_scope_ids") if isinstance(case, dict) else None
+    return isinstance(scopes, list) and bool(scopes) and not (set(scopes) & blocked)
