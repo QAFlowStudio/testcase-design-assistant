@@ -1857,30 +1857,48 @@ def build(
     before_data: dict | None = None,
 ) -> dict:
     revision_report = None
-    if (data.get("meta") or {}).get("revision_contract") == 1:
-        if before_data is None:
+    meta = data.get("meta") or {}
+    if meta.get("revision_contract") == 1:
+        revision_mode = meta.get("revision_mode")
+        if revision_mode == "incremental":
+            if before_data is None:
+                raise DesignValidationError([{
+                    "severity": "error",
+                    "code": "revision_before_required",
+                    "location": "revision",
+                    "message": "增量修订导出必须提供修订前基线 --before；影响集计算、引用同步和复核门禁不可跳过",
+                }])
+            from revision_impact import impact, synchronize
+            revision_report = impact(before_data, data)
+            data, sync_errors = synchronize(data, before=before_data)
+            if sync_errors:
+                raise DesignValidationError([{
+                    "severity": "error",
+                    "code": "revision_sync",
+                    "location": "revision",
+                    "message": "增量修订引用同步失败：" + "；".join(sync_errors),
+                }])
+            post_sync_report = impact(before_data, data)
+            revision_report["stale_coverage_evidence"] = post_sync_report["stale_coverage_evidence"]
+            revision_report["affected_coverage_cell_indexes"] = sorted(set(
+                revision_report["affected_coverage_cell_indexes"]
+                + post_sync_report["affected_coverage_cell_indexes"]
+            ))
+        elif revision_mode == "initial":
+            if before_data is not None:
+                raise DesignValidationError([{
+                    "severity": "error",
+                    "code": "revision_before_unexpected",
+                    "location": "revision",
+                    "message": "初次建立稳定用例身份基线不得传入 --before；修订任务须显式标记 revision_mode=incremental",
+                }])
+        else:
             raise DesignValidationError([{
                 "severity": "error",
-                "code": "revision_before_required",
-                "location": "revision",
-                "message": "增量修订导出必须提供修订前基线 --before；影响集计算、引用同步和复核门禁不可跳过",
+                "code": "revision_mode_required",
+                "location": "meta.revision_mode",
+                "message": "启用 revision_contract 时必须显式声明 revision_mode=initial 或 incremental；增量修订必须为 incremental",
             }])
-        from revision_impact import impact, synchronize
-        revision_report = impact(before_data, data)
-        data, sync_errors = synchronize(data, before=before_data)
-        if sync_errors:
-            raise DesignValidationError([{
-                "severity": "error",
-                "code": "revision_sync",
-                "location": "revision",
-                "message": "增量修订引用同步失败：" + "；".join(sync_errors),
-            }])
-        post_sync_report = impact(before_data, data)
-        revision_report["stale_coverage_evidence"] = post_sync_report["stale_coverage_evidence"]
-        revision_report["affected_coverage_cell_indexes"] = sorted(set(
-            revision_report["affected_coverage_cell_indexes"]
-            + post_sync_report["affected_coverage_cell_indexes"]
-        ))
     elif before_data is not None:
         raise DesignValidationError([{
             "severity": "error",
