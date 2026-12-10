@@ -144,4 +144,20 @@ class IntakeConsistencyTests(unittest.TestCase):
         item=report["testability"][0]; item["status"]="PARTIALLY_TESTABLE"; item["expected_outcome"]="UNKNOWN"
         report["blocked_scopes"]=[{"scope_id":"REQ-1:edge-rule","reason":"edge rule missing","status":"BLOCKED","dependencies":["REQ-1"]}]
         self.assertEqual(validate_intake(report,self.cases()),[])
+    def test_review_then_compression_is_valid_composite(self):
+        r=sample(); r["task_type"]="compression"; r["task_sequence"]=["review","compression"]; r["route"]["base_mode"]="not_applicable"
+        r["execution_plan"].update({"requirement_perception":"skipped","business_testability":"skipped","req_tmp_analysis":"skipped","functional_cases":"skipped","e2e_cases":"skipped","risk_analysis":"skipped"})
+        r["stage_execution"]=[
+            {"task":"review","required_stages":["coverage_check","semantic_review"],"skipped_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"]},
+            {"task":"compression","required_stages":["coverage_check","semantic_review"],"skipped_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"]}
+        ]
+        self.assertEqual(validate_routing(r),[])
+    def test_revision_compression_export_sequence_is_valid(self):
+        r=sample(); r["task_type"]="revision"; r["task_sequence"]=["revision","compression","export_only"]
+        r["stage_execution"]=[
+            {"task":"revision","required_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"],"skipped_stages":[]},
+            {"task":"compression","required_stages":["coverage_check","semantic_review"],"skipped_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"]},
+            {"task":"export_only","required_stages":["structural_validation","export_validation"],"skipped_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis","semantic_review"]}
+        ]
+        self.assertEqual(validate_routing(r),[])
 if __name__=="__main__": unittest.main(verbosity=2)
