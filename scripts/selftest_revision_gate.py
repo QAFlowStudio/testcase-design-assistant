@@ -111,6 +111,43 @@ class RevisionGateContractTests(unittest.TestCase):
         self.assertTrue(is_exportable_case(d, d["cases"][0]))
         self.assertEqual(len(d["cases"]), 3)
 
+    def test_local_block_propagates_through_transitive_case_dependencies(self):
+        d = data()
+        d["cases"].extend([
+            {"case_uid": "case-c", "用例编号": "TC-003", "_scope_ids": ["REQ-002"],
+             "_depends_on_case_uids": ["case-a"]},
+            {"case_uid": "case-d", "用例编号": "TC-004", "_scope_ids": ["REQ-002"],
+             "_depends_on_case_uids": ["case-c"]},
+            {"case_uid": "case-e", "用例编号": "TC-005", "_scope_ids": ["REQ-002"]},
+        ])
+        d["meta"]["case_identity"].extend([
+            {"case_uid": "case-c", "case_id": "TC-003", "previous_case_ids": []},
+            {"case_uid": "case-d", "case_id": "TC-004", "previous_case_ids": []},
+            {"case_uid": "case-e", "case_id": "TC-005", "previous_case_ids": []},
+        ])
+        d["meta"]["gate_findings"] = [
+            {"id": "G-1", "level": "SCOPE_BLOCKED", "scope_ids": ["REQ-001"],
+             "rationale": "核心规则未确认"}
+        ]
+        d["meta"]["independent_scope_ids"] = ["REQ-002"]
+        validate_gate_contract(d)
+        self.assertFalse(is_exportable_case(d, d["cases"][0]))
+        self.assertFalse(is_exportable_case(d, d["cases"][2]))
+        self.assertFalse(is_exportable_case(d, d["cases"][3]))
+        self.assertTrue(is_exportable_case(d, d["cases"][4]))
+
+    def test_blocked_scope_dependency_also_holds_case(self):
+        d = data()
+        d["cases"][0]["_depends_on_scope_ids"] = ["REQ-003"]
+        validate_gate_contract(d)
+        self.assertFalse(is_exportable_case(d, d["cases"][0]))
+
+    def test_unknown_case_dependency_fails_closed(self):
+        d = data()
+        d["cases"][0]["_depends_on_case_uids"] = ["missing-uid"]
+        with self.assertRaises(DesignValidationError):
+            validate_gate_contract(d)
+
     def test_blocked_and_independent_scope_overlap_is_rejected(self):
         d = data()
         d["meta"]["independent_scope_ids"].append("REQ-003")
