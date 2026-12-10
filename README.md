@@ -6,8 +6,8 @@
   <p>把软件需求转化为可追溯、可审核的功能与 E2E 测试用例，并交付 Excel。</p>
 
   <p>
-    <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=main" alt="CI"></a>
-    <img src="https://img.shields.io/badge/Skill-v3.8.0-2563EB" alt="Skill version 3.7.0">
+    <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=main" alt="Main branch CI"></a>
+    <img src="https://img.shields.io/badge/Skill-v3.8.0-2563EB" alt="Skill version 3.8.0">
     <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
     <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
     <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
@@ -59,7 +59,7 @@
 
 - **按任务路由：** 新建、需求变更、用例评审、补漏压量、仅梳理 TMP 或仅导出，按需进入对应阶段，避免无关步骤重复执行。
 - **局部阻断：** 首次设计不等待局部疑点答复；明确部分正常设计并交付 Excel，只有依赖未决规则的测试目标暂缓，并明确标记待确认事项。
-- **澄清后增量更新：** 收到答复后沿用原设计基线，只调整受影响用例和追溯关系，并更新原 Excel 文件，不另建一套交付物。
+- **澄清后增量更新：** 收到答复后以原始设计基线为依据，通过稳定用例身份（case_uid）识别变更范围，同步更新受影响用例及其追溯引用，完成影响分析与质量校验后再更新原 Excel 文件，不另建一套交付物。
 - **动态反馈：** 执行中发现新风险、依赖或覆盖缺口时重新评估决策，只升级和重算受影响范围，复用已验证结果。
 
 各阶段的执行规则与判断标准见[自适应决策规则](references/decision-routing.md)、[需求准入与可测试性](references/requirement-intake-and-testability.md)、[执行可靠性](references/agent-execution-contract.md)及[工作流与自动交付](references/codex-workflow.md)，门禁与错误级别见[统一质量门禁](references/quality-gates.md)。
