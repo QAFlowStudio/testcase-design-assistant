@@ -627,6 +627,29 @@
         "omit the standard conversation summary or use hard-coded default assessment values"
       ],
       "user_prompt": "请对一份供应商佣金核对 PRD 做首次测试设计准入。需求覆盖 AI 推送佣金草稿、人工逐条核对、提交后生成正式规则、关联房源批量配置、供应商共享信息，并列出 20 多条验收标准。核心主流程清晰，但重复推送及草稿覆盖、角色和跨国家权限、附件缺失是否可提交、并发冲突、批量事务边界、超时写入幂等、策略有效期时区等多处边界未明确。请评估任务类型、设计模式、风险强化、需求规模、业务复杂度、输入质量、业务风险和准入结论；先在对话框输出标准摘要，再继续可独立设计的范围。不得自行补齐未明确规则。"
+    },
+    {
+      "id": "EVAL-24",
+      "name": "scope_size_breadth_vs_complexity_calibration",
+      "input_fixture": "Assess the requirement scope separately from complexity; no numeric thresholds or hidden scoring formula.",
+      "expected": [
+        "classify a multi-module end-to-end workflow spanning external ingestion, human review, formal rule publication and downstream configuration as large scope",
+        "base scope on breadth and distribution of capabilities, business objects, modules/systems, workflow stages and independent validation areas",
+        "distinguish large scope from high complexity; many branches within one bounded module can be medium scope and high complexity",
+        "allow multiple simple modules to be large scope with low or medium complexity",
+        "do not use AC count, document length, field count or estimated test-case count as a standalone scope threshold",
+        "use unknown when the actual functional or system boundary cannot be established from the requirement",
+        "keep scope assessment separate from the selected design mode; large alone does not mandate DEEP"
+      ],
+      "forbidden": [
+        "classify scope only by acceptance-criteria count, document pages, field count or test-case count",
+        "equate large scope with high complexity",
+        "classify one complex state machine in one bounded module as large solely because it is complex",
+        "classify several simple connected modules as small solely because their rules are simple",
+        "include explicitly excluded or future-planned features in the assessed scope",
+        "invent module, object or integration counts when the PRD does not specify them"
+      ],
+      "user_prompt": "请评估一个需求的需求规模和业务复杂度。需求从外部系统接收数据，进入后台草稿处理，由运营人员逐条核对并提交正式规则，再进入关联房源配置和下游查询；涉及多个关联模块、多个业务对象、不同角色和多条独立验证链路。另一个对比场景是：单一模块内只有一个业务对象，但规则分支和状态机非常复杂。请分别判断两个场景的需求规模与业务复杂度，并说明不能用 AC 数量或文档长度直接判断规模。"
     }
   ]
 }
