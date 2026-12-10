@@ -22,7 +22,8 @@ metadata:
 3. **同轮完成自适应决策。** 在准入/感知时评估 scope、complexity、input_quality、risk 和 confidence，选择 fast / standard / deep，并按需叠加风险强化。不得为决策另做一轮完整分析。新设计必须生成 `intake_report.json.routing`，运行准入校验时使用 `--require-routing`。执行中发现新风险或依赖，按影响范围局部升级并记录 history。具体矩阵见 [决策路由规范](references/decision-routing.md)。
 4. **按任务加载专业规则。** 每次执行先读取 [自动交付与最少人工介入](references/autonomous-delivery.md)；新设计、修订或长任务恢复同时遵循 [执行可靠性契约](references/agent-execution-contract.md)。完整新设计按需读取需求准入、设计规范、工作流程、覆盖核对、字段规范和输出格式；修订/评审/压量/导出只加载对应阶段。使用 [角色与工作流路由](references/codex-workflow.md) 决定阶段，不因文件存在就全部加载。
 5. **维护唯一设计基线。** `work/cases.json` 是唯一结构化设计基线；`work/intake_report.json` 记录准入、感知和路由；`work/progress.json` 记录真实检查点。不得另建竞争性需求/用例基线。收到用户对既有疑点的澄清时，按修订续跑：将答复回写原基线，只更新受影响 REQ/TMP/用例及其下游追溯，不重做无关范围；保留原交付路径并更新同一 Excel 文件。恢复任务时验证实际文件，不凭进度标记跳过工作。
-6. **校验后交付。** 检查来源依据、可测试性、TMP 承接、需求覆盖、逐格步骤证据、语义、结构、追溯、模板布局和工作簿单 sheet。修正仅限有来源依据的问题并设置回合上限；机器校验通过不等于业务语义完整。最终说明真实交付文件、用例数量、未决项和实际校验结果。
+6. **统一门禁。** 按 [质量门禁规范](references/quality-gates.md) 使用 ERROR / WARNING / ADVISORY / SCOPE_BLOCKED；门禁级别、任务级 PASS/PARTIAL_PASS/BLOCKED 与范围阻断分开记录。增量修订启用稳定 case_uid 契约，见 [执行可靠性契约](references/agent-execution-contract.md)。
+7. **校验后交付。** 检查来源依据、可测试性、TMP 承接、需求覆盖、逐格步骤证据、语义、结构、追溯、模板布局和工作簿单 sheet。修正仅限有来源依据的问题并设置回合上限；机器校验通过不等于业务语义完整。最终说明真实交付文件、用例数量、未决项和实际校验结果。
 
 ## 任务范围与安全边界
 
@@ -45,6 +46,7 @@ metadata:
 | 自动交付、恢复、检查点和可靠性 | [自动交付](references/autonomous-delivery.md)、[执行可靠性契约](references/agent-execution-contract.md) |
 | 风险深化 | [风险设计深度](references/design-depth.md) |
 | 宿主执行差异 | [Codex 运行说明](references/codex-runtime.md) 或 [Claude Code 运行说明](references/claude-code-runtime.md) |
+| 门禁级别与范围阻断 | [统一质量门禁](references/quality-gates.md) |
 | Agent 行为评测 | [评测协议与场景](evals/README.md) |
 
 ## 生成、验证与交付约定
