@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Regression tests for incremental requirement impact and safe reference sync."""
+import copy
+import unittest
+
+from revision_impact import impact, synchronize
+
+
+def fixture():
+    base = {
+        "meta": {"revision_contract": 1, "case_identity": [
+            {"case_uid": "uid-a", "case_id": "TC-001", "previous_case_ids": []},
+            {"case_uid": "uid-b", "case_id": "TC-002", "previous_case_ids": []},
+        ]},
+        "requirements": [
+            {"需求编号": "REQ-A", "需求条目": "允许管理员导出"},
+            {"需求编号": "REQ-B", "需求条目": "可查看资料"},
+        ],
+        "tmps": [
+            {"要点编号": "TMP-A", "关联需求": ["REQ-A"], "关联用例": ["TC-001"]},
+            {"要点编号": "TMP-B", "关联需求": ["REQ-B"], "关联用例": ["TC-002"]},
+        ],
+        "cases": [
+            {"case_uid": "uid-a", "用例编号": "TC-001", "_order_requirement_id": "REQ-A", "_testpoints": ["TMP-A"]},
+            {"case_uid": "uid-b", "用例编号": "TC-002", "_order_requirement_id": "REQ-B", "_testpoints": ["TMP-B"]},
+        ],
+        "coverage_cells": [
+            {"scope_id": "S-A", "status": "covered", "evidence": [{"case_id": "TC-001", "steps": [1]}]}
+        ],
+    }
+    return base
+
+
+class RevisionImpactTests(unittest.TestCase):
+    def test_only_related_requirement_tmp_and_case_are_affected(self):
+        before = fixture()
+        after = copy.deepcopy(before)
+        after["requirements"][0]["需求条目"] = "仅管理员可以导出"
+        report = impact(before, after)
+        self.assertEqual(report["affected_requirement_ids"], ["REQ-A"])
+        self.assertEqual(report["affected_tmp_ids"], ["TMP-A"])
+        self.assertEqual(report["affected_case_ids"], ["TC-001"])
+        self.assertEqual(report["unaffected_case_uids"], ["uid-b"])
+
+    def test_sync_rebuilds_tmp_case_links_and_identity_history(self):
+        data = fixture()
+        data["cases"][0]["用例编号"] = "TC-009"
+        synced, errors = synchronize(data)
+        self.assertEqual(errors, [])
+        self.assertEqual(synced["tmps"][0]["关联用例"], ["TC-009"])
+        identity = {x["case_uid"]: x for x in synced["meta"]["case_identity"]}
+        self.assertEqual(identity["uid-a"]["case_id"], "TC-009")
+        self.assertEqual(identity["uid-a"]["previous_case_ids"], ["TC-001"])
+
+    def test_stale_coverage_evidence_is_reported_not_fabricated(self):
+        before = fixture()
+        after = copy.deepcopy(before)
+        after["cases"] = after["cases"][1:]
+        report = impact(before, after)
+        self.assertEqual(report["stale_coverage_evidence"], [
+            {"coverage_cell_index": 1, "case_id": "TC-001"}
+        ])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
