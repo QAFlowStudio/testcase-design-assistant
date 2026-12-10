@@ -294,7 +294,8 @@ def validate_intake(report,cases=None,require_routing=False):
     if decision=="PASS" and any(isinstance(x.get("status"),str) and x.get("status") in {"PARTIALLY_TESTABLE","NOT_TESTABLE"} for x in testability): errors.append("PASS cannot include partially or non-testable requirements")
     if decision=="PARTIAL_PASS" and not any(x.get("status")=="NOT_TESTABLE" for x in testability) and not blocked:
         errors.append("PARTIAL_PASS requires a genuinely blocked scope")
-    if isinstance(routing,dict) and any(x in DESIGN_TASKS for x in routing.get("task_sequence",[]) if isinstance(routing.get("task_sequence",[]),list)):
+    task_sequence=(routing.get("task_sequence",[routing.get("task_type")]) if isinstance(routing,dict) else [])
+    if isinstance(task_sequence,list) and any(isinstance(x,str) and x in DESIGN_TASKS for x in task_sequence):
         if not testability: errors.append("design task requires at least one testability record")
         if cases is not None and isinstance(cases,dict):
             reqs=_items(cases.get("requirements",[]),"cases.requirements",errors)
