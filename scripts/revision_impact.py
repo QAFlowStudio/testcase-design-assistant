@@ -78,9 +78,15 @@ def impact(before, after):
     changed = sorted(k for k in set(old_req) & set(new_req) if canonical(old_req[k]) != canonical(new_req[k]))
     changed_req = set(added + removed + changed)
 
+    old_tmp = {tid(x): x for x in before.get("tmps", []) if isinstance(x, dict) and isinstance(tid(x), str)}
+    new_tmp = {tid(x): x for x in after.get("tmps", []) if isinstance(x, dict) and isinstance(tid(x), str)}
+    tmp_added = sorted(set(new_tmp) - set(old_tmp))
+    tmp_removed = sorted(set(old_tmp) - set(new_tmp))
+    tmp_changed = sorted(k for k in set(old_tmp) & set(new_tmp) if canonical(old_tmp[k]) != canonical(new_tmp[k]))
+    changed_tmp_ids = set(tmp_added + tmp_removed + tmp_changed)
     old_links, new_links = req_tmp_links(before), req_tmp_links(after)
     all_links = {t: old_links.get(t, set()) | new_links.get(t, set()) for t in set(old_links) | set(new_links)}
-    affected_tmps = {t for t, reqs in all_links.items() if reqs & changed_req}
+    affected_tmps = {t for t, reqs in all_links.items() if reqs & changed_req} | changed_tmp_ids
     old_tmp_cases = {t: set() for t in old_links}
     new_tmp_cases = {t: set() for t in new_links}
     for case in before.get("cases", []):
@@ -107,6 +113,8 @@ def impact(before, after):
     for uid in set(old_by_uid) | set(new_by_uid):
         if uid not in old_by_uid or uid not in new_by_uid or canonical(old_by_uid[uid]) != canonical(new_by_uid[uid]):
             changed_uids.add(uid)
+    changed_case_ids = {cid(row) for uid in changed_uids for row in (old_by_uid.get(uid), new_by_uid.get(uid)) if isinstance(row, dict)}
+    affected_cases.update(changed_case_ids)
     stale_evidence = []
     scope_to_req = {}
     for source in (before, after):
@@ -130,6 +138,7 @@ def impact(before, after):
     return {
         "requirement_changes": {"added": added, "changed": changed, "removed": removed},
         "affected_requirement_ids": sorted(changed_req),
+        "tmp_changes": {"added": tmp_added, "changed": tmp_changed, "removed": tmp_removed},
         "affected_tmp_ids": sorted(affected_tmps),
         "affected_case_ids": sorted(v for v in affected_cases if isinstance(v, str)),
         "changed_case_uids": sorted(changed_uids),
