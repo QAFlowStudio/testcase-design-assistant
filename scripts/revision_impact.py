@@ -101,6 +101,8 @@ def impact(before, after):
 
     old_by_uid = {c.get("case_uid"): c for c in before.get("cases", []) if isinstance(c, dict) and c.get("case_uid")}
     new_by_uid = {c.get("case_uid"): c for c in after.get("cases", []) if isinstance(c, dict) and c.get("case_uid")}
+    affected_uids = {case.get("case_uid") for case in before.get("cases", []) + after.get("cases", [])
+                     if isinstance(case, dict) and case.get("case_uid") and cid(case) in affected_cases}
     changed_uids = set()
     for uid in set(old_by_uid) | set(new_by_uid):
         if uid not in old_by_uid or uid not in new_by_uid or canonical(old_by_uid[uid]) != canonical(new_by_uid[uid]):
@@ -134,7 +136,7 @@ def impact(before, after):
         "affected_coverage_cell_indexes": affected_coverage_cells,
         "stale_coverage_evidence": stale_evidence,
         "unaffected_case_uids": sorted(uid for uid in set(old_by_uid) & set(new_by_uid)
-                                       if uid not in changed_uids),
+                                       if uid not in changed_uids and uid not in affected_uids),
     }
 
 
