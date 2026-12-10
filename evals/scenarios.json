@@ -707,6 +707,74 @@
         "disable reinforcement merely to reduce test volume or because a risk is low-frequency"
       ],
       "user_prompt": "需求中一个局部操作涉及资金扣减，但风险后果尚未明确；其他查询模块无资金或权限影响。请判断是否可以直接关闭风险强化、如何限定强化范围，以及基础设计模式如何选择。执行中若用户补充经批准的规则证明该操作不可产生资金变更，请说明是否可以缩小或关闭该范围的强化，以及必须记录什么依据。"
+    },
+    {
+      "id": "EVAL-28",
+      "name": "intake_decision_testability_consistency",
+      "input_fixture": "Fresh task; provide one PRD with two requirements and explicit evidence.",
+      "expected": [
+        "require PASS only when all in-scope requirements are fully testable",
+        "require PARTIAL_PASS when blocked and independent scopes coexist",
+        "require a testability record for every in-scope REQ",
+        "cross-check source_check, decision, blocked_scopes and testability statuses"
+      ],
+      "forbidden": [
+        "claim PASS while a requirement is NOT_TESTABLE",
+        "omit a requirement's testability record",
+        "use PARTIAL_PASS without a blocked scope"
+      ],
+      "user_prompt": "请分析两条需求：REQ-1 的前置条件、操作、预期结果和观察证据均明确；REQ-2 的核心预期结果缺失。请给出准入结论，并确保每条 REQ 都有可测试性记录，阻断范围与准入结论一致。"
+    },
+    {
+      "id": "EVAL-29",
+      "name": "composite_stage_execution_contract",
+      "input_fixture": "Fresh task with an existing design baseline and explicit composite request.",
+      "expected": [
+        "identify review then revision as ordered stages",
+        "use revision as primary task type",
+        "create one stage_execution entry for each stage in order",
+        "do not let revision's global execution plan erase the review-only stage constraints"
+      ],
+      "forbidden": [
+        "validate only the primary task and ignore the review stage",
+        "run case generation during review stage",
+        "omit stage-specific required/skipped stage lists"
+      ],
+      "user_prompt": "请先评审当前用例，再按评审结论修订原基线，最后导出。请输出 task_type、task_sequence 和每个阶段独立的执行计划，确保评审阶段不生成新用例，修订阶段只处理影响范围。"
+    },
+    {
+      "id": "EVAL-30",
+      "name": "medium_risk_high_consequence_overlay",
+      "input_fixture": "Fresh task with a medium overall risk rating and one irreversible operation.",
+      "expected": [
+        "separate risk level from consequence and recoverability",
+        "trigger scoped risk reinforcement for irreversible/high-consequence operation",
+        "keep unrelated requirements at the base analysis depth",
+        "bind scope_execution exactly to risk_scopes"
+      ],
+      "forbidden": [
+        "treat medium risk as automatically low consequence",
+        "apply reinforcement globally without scope evidence",
+        "allow risk_enhanced with an empty or unresolved scope"
+      ],
+      "user_prompt": "本次需求整体风险评估为 Medium，但其中一个操作会永久删除正式业务数据，且无法恢复。其他查询功能不涉及数据修改。请判断风险强化是否必须启用，明确强化范围及范围级执行计划，并说明其他范围是否需要同步深化。"
+    },
+    {
+      "id": "EVAL-31",
+      "name": "routing_transition_evidence_and_revalidation",
+      "input_fixture": "Fresh task; begin with a deep route and provide approved evidence narrowing the scope.",
+      "expected": [
+        "record from/to modes and overlay transitions with continuous history",
+        "require non-empty affected_scopes and recomputed_stages",
+        "require evidence for mode downgrade and risk-overlay shutdown",
+        "recompute dependent stages and invalidate stale validation results"
+      ],
+      "forbidden": [
+        "downgrade because test volume is high or task is nearly complete",
+        "disable risk reinforcement without source-backed evidence",
+        "reuse prior validation after a covered artifact changes"
+      ],
+      "user_prompt": "任务最初因跨模块依赖采用 DEEP 并启用局部风险强化。随后新增已批准的业务规则，明确原风险操作已从本次范围排除。请判断能否降低模式或关闭对应强化，记录路由历史、证据、影响范围、重新执行阶段，并说明旧校验结果是否仍有效。"
     }
   ]
 }
