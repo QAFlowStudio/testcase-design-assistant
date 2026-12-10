@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 新增根目录 `CAPABILITY-ASSESSMENT.md`：建立当前流程、逻辑依赖、任务路由、能力成熟度等级、证据边界和 P1/P2/P3 改进基线；明确按变更影响范围定向自测，避免每次无目标全量质检。同步 README / SKILL 渐进加载索引，并将 Agent 行为评测文档与门禁场景数统一到 EVAL-01～EVAL-31。
+
 - 闭环强化自适应决策：复合任务增加逐阶段 stage_execution；非设计任务不再强制伪造需求 assessment；准入 decision/source_check/testability/blocked_scopes 与 REQ 映射强一致；Medium 风险的不可逆/高后果信号触发范围强化；risk_scopes 必须与 scope_execution 一一对应；路由降级/关闭强化需要证据、连续 history、影响集重算和校验失效。
 - 新增 EVAL-28～EVAL-31，覆盖准入与可测试性一致性、复合任务分阶段执行、Medium 风险高后果触发、路由转换证据与重新验证；决策回归测试同步扩展。
 
