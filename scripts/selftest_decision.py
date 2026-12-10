@@ -25,7 +25,7 @@ class RoutingTests(unittest.TestCase):
         self.assertTrue(any("fast route" in x for x in validate_routing(r)))
     def test_high_risk_requires_overlay(self):
         r=sample(); r["assessment"]["risk"]="high"; r["route"]["base_mode"]="standard"
-        self.assertTrue(any("high risk requires" in x for x in validate_routing(r)))
+        self.assertTrue(any("high or unknown risk requires" in x for x in validate_routing(r)))
     def test_quality_gates_cannot_be_skipped(self):
         r=sample(); r["execution_plan"]["coverage_check"]="skipped"
         self.assertTrue(any("coverage_check" in x for x in validate_routing(r)))
