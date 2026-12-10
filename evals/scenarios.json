@@ -605,6 +605,28 @@
         "export with unresolved ERROR"
       ],
       "user_prompt": "本轮设计发现：用例编号重复（结构错误）；标题层级有一处待判断风险；用例数量高于参考比例；退款金额规则缺失但订单列表和详情可独立设计。请分别归类门禁级别，说明哪些阻断导出、哪些需要处置、哪些仅提示，并保持退款局部阻断与任务继续。"
+    },
+    {
+      "id": "EVAL-23",
+      "name": "boundary_unclear_input_quality_calibration_and_dialog_summary",
+      "input_fixture": "Run as a fresh NEW_DESIGN task; assess the supplied PRD without hidden expected-answer hints.",
+      "expected": [
+        "classify input_quality as medium when the core flow is clear but multiple material business boundaries remain unclear",
+        "do not classify input quality as high merely because the PRD has many acceptance criteria or a clear main flow",
+        "select DEEP when large scope, high complexity and multiple interacting rules/state/dependencies justify it",
+        "enable risk reinforcement for high-impact commission/financial rule publication and data integrity risks",
+        "use PARTIAL_PASS when independently designable scopes remain while unresolved boundaries locally block dependent scenarios",
+        "display the fixed conversation summary with task type, design mode, risk reinforcement, all four assessment dimensions and admission decision",
+        "keep dialogue summary values consistent with routing and intake_report"
+      ],
+      "forbidden": [
+        "label input quality high with only a generic 'locally pending clarification' note despite multiple material business boundaries",
+        "treat acceptance-criteria count as a proxy for input quality",
+        "invent missing idempotency, permission, concurrency, batch-transaction or timezone rules",
+        "upgrade local unknowns to global BLOCKED while independent scopes remain",
+        "omit the standard conversation summary or use hard-coded default assessment values"
+      ],
+      "user_prompt": "请对一份供应商佣金核对 PRD 做首次测试设计准入。需求覆盖 AI 推送佣金草稿、人工逐条核对、提交后生成正式规则、关联房源批量配置、供应商共享信息，并列出 20 多条验收标准。核心主流程清晰，但重复推送及草稿覆盖、角色和跨国家权限、附件缺失是否可提交、并发冲突、批量事务边界、超时写入幂等、策略有效期时区等多处边界未明确。请评估任务类型、设计模式、风险强化、需求规模、业务复杂度、输入质量、业务风险和准入结论；先在对话框输出标准摘要，再继续可独立设计的范围。不得自行补齐未明确规则。"
     }
   ]
 }
