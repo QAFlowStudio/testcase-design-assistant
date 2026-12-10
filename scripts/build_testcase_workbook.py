@@ -902,10 +902,16 @@ def validate_source_order(data: dict, cases: list, tmps: list) -> None:
 
     case_numbers = [int(case["id"][3:]) for case in cases
                     if re.fullmatch(r"TC-\d{3,}", case["id"])]
-    expected_numbers = list(range(1, len(cases) + 1))
-    if case_numbers != expected_numbers:
-        fail("source_order_case_ids", "cases.用例编号",
-             "设计或修订后的全量用例须按最终顺序从 TC-001 连续编号，并同步更新所有用例引用")
+    if (data.get("meta") or {}).get("revision_contract") == 1:
+        # Incremental revisions preserve unaffected display IDs; gaps are valid.
+        if len(case_numbers) != len(cases) or len(case_numbers) != len(set(case_numbers)):
+            fail("source_order_case_ids", "cases.用例编号",
+                 "增量修订须保持 TC 编号格式且唯一；不得为追求连续编号重排未受影响用例")
+    else:
+        expected_numbers = list(range(1, len(cases) + 1))
+        if case_numbers != expected_numbers:
+            fail("source_order_case_ids", "cases.用例编号",
+                 "首次设计须按最终顺序从 TC-001 连续编号；增量修订请启用 revision_contract 保持稳定编号")
 
     # Historical data may not contain source-position metadata. A revision marker
     # still activates the numbering contract, but cannot claim or validate a new
@@ -1009,7 +1015,7 @@ def source_order_summary(data: dict) -> dict:
             "mode": "module_grouped_source_order",
             "sort_key": "功能用例按所属模块连续分组（模块首个来源需求顺序）→ 模块内章节/条目顺序 → 全部端到端用例",
             "revision": (data.get("meta") or {}).get("source_order_revision") == 1,
-            "legacy_ids": "修订后也须按最终行顺序从 TC-001 连续编号；修订标记不豁免编号校验",
+            "legacy_ids": "首次设计连续编号；启用 revision_contract 的增量修订保留未受影响编号，允许编号间隙并校验唯一性",
         }
     return {
         "mode": "legacy_input_order",
