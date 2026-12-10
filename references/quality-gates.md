@@ -42,7 +42,9 @@
 - ADVISORY 不阻断，不要求处置。
 - task_gate: BLOCKED 与非空 cases 或 independent_scope_ids 冲突，机器校验将阻断。
 - task_gate: PARTIAL_PASS 必须同时声明 SCOPE_BLOCKED 和非空 independent_scope_ids；存在 SCOPE_BLOCKED 时不得标记 PASS。
-- **所有正式 schema-v1 导出都必须显式提供** `meta.task_gate` 与 `meta.gate_findings`；无问题时 `gate_findings: []`，不得省略。历史文件须先补齐门禁结论再导出，不提供隐式兼容绕过。\n- 存在 `SCOPE_BLOCKED` 时，每条可导出用例必须提供 `_scope_ids`，且全部属于 `independent_scope_ids`，不得包含阻断 scope；缺失归属或混入阻断范围均拒绝导出。阻断范围用例应从交付集隔离，保留在内部待确认/追踪记录中。\n- 脚本校验是结构门禁，不替代来源语义判断。
+- **所有正式 schema-v1 导出都必须显式提供** `meta.task_gate` 与 `meta.gate_findings`；无问题时 `gate_findings: []`，不得省略。历史文件须先补齐门禁结论再导出，不提供隐式兼容绕过。
+- 存在 `SCOPE_BLOCKED` 时，内部基线中的每条用例必须提供 `_scope_ids`，且范围只能属于阻断范围或 `independent_scope_ids`；两类范围不得重叠。导出器保留完整内部基线及其追溯校验，只将不涉及阻断范围的用例写入 Excel/飞书行数据；混合关联阻断范围的用例整体隔离，不进入交付集。归属缺失或未知范围阻断导出。
+- 脚本校验是结构门禁，不替代来源语义判断。
 
 ## 4. 修复与交付原则
 
