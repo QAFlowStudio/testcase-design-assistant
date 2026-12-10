@@ -41,7 +41,7 @@ from design_validation import (
 from proofread import mask_literals, proofread_data
 from case_contract import precondition_cell, prepare_titles, validate_export_sheet, title_contract_summary
 from coverage_contract import validate_coverage, coverage_summary
-from revision_gate_contract import validate_revision_identity, validate_gate_contract
+from revision_gate_contract import validate_revision_identity, validate_gate_contract, is_exportable_case
 from xlsx_writer import col_letter, compute_widths, write_xlsx
 
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -1854,18 +1854,54 @@ def build(
     *,
     skip_proofread: bool = False,
     red_team_md: str | None = None,
+    before_data: dict | None = None,
 ) -> dict:
+    revision_report = None
+    if (data.get("meta") or {}).get("revision_contract") == 1:
+        if before_data is None:
+            raise DesignValidationError([{
+                "severity": "error",
+                "code": "revision_before_required",
+                "location": "revision",
+                "message": "增量修订导出必须提供修订前基线 --before；影响集计算、引用同步和复核门禁不可跳过",
+            }])
+        from revision_impact import impact, synchronize
+        revision_report = impact(before_data, data)
+        data, sync_errors = synchronize(data, before=before_data)
+        if sync_errors:
+            raise DesignValidationError([{
+                "severity": "error",
+                "code": "revision_sync",
+                "location": "revision",
+                "message": "增量修订引用同步失败：" + "；".join(sync_errors),
+            }])
+    elif before_data is not None:
+        raise DesignValidationError([{
+            "severity": "error",
+            "code": "revision_before_unexpected",
+            "location": "revision",
+            "message": "仅启用 revision_contract 的增量修订允许提供 --before",
+        }])
+
     cases, tmps, warnings = prepare_design(data, skip_proofread=skip_proofread)
+    export_cases = [case for case in cases if is_exportable_case(data, case.get("raw", {}))]
+    if cases and not export_cases:
+        raise DesignValidationError([{
+            "severity": "error",
+            "code": "no_independent_export_cases",
+            "location": "cases",
+            "message": "当前用例全部属于阻断范围，不能生成空的部分交付工作簿",
+        }])
     layout, fields, source = resolve_layout(data, template_path)
     warnings += template_header_hints(fields, template_path) + template_mapping_hints(
-        cases, fields, template_path
+        export_cases, fields, template_path
     )
 
-    # 交付只含测试用例；需求、TMP、疑点等仍参与预检和摘要统计。
+    # 内部基线保留全部用例并参与追溯校验；Excel 仅导出独立可交付范围。
     sheets = [
-        build_horizontal_sheet(cases)
+        build_horizontal_sheet(export_cases)
         if layout == "horizontal"
-        else build_wide_sheet(cases, fields)
+        else build_wide_sheet(export_cases, fields)
     ]
     validate_export_sheet(sheets[0], layout, ALIASES, _norm)
 
@@ -1885,7 +1921,9 @@ def build(
         "title_contract": title_contract_summary(data),
         "output": dest,
         "layout": layout,
-        "cases": len(cases),
+        "cases": len(export_cases),
+        "internal_cases": len(cases),
+        "scope_blocked_cases": len(cases) - len(export_cases),
         "tmps": len(tmps),
         "main_rows": len(sheets[0]["rows"]),
         "fields": fields,
@@ -1909,7 +1947,8 @@ def build(
             },
         },
         "warnings": warnings,
-        "advisories": quantity_advisories(cases, data, tmps),
+        "advisories": quantity_advisories(export_cases, data, tmps),
+        "revision_impact": revision_report,
         "template_support": template_support(fields, template_path, layout),
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
@@ -1930,6 +1969,7 @@ def main() -> int:
     )
     ap.add_argument("--input", required=True, help="cases.json 路径")
     ap.add_argument("--output", required=True, help="输出 .xlsx 路径")
+    ap.add_argument("--before", help="增量修订必填：修订前 cases.json 基线；触发强制影响集计算与引用同步")
     ap.add_argument(
         "--template",
         help="外部模板文件（csv/md/xlsx/docx/txt），给出则一行一用例 wide 版式",
@@ -1956,6 +1996,7 @@ def main() -> int:
 
     try:
         data = load_json(args.input)
+        before_data = load_json(args.before) if args.before else None
         for key, path in (
             ("reviews", args.review),
             ("rework", args.rework),
@@ -1974,6 +2015,7 @@ def main() -> int:
                     args.template,
                     skip_proofread=args.skip_proofread,
                     red_team_md=args.red_team_md,
+                    before_data=before_data,
                 ),
                 ensure_ascii=False,
             )
