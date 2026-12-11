@@ -18,7 +18,7 @@ def _with_schema_fields(profile: dict) -> dict:
     profile["id"] = profile.get("profile_id", "builtin.default")
     profile["name"] = "默认测试用例模板" if profile["id"] == "builtin.default" else "客户上传模板"
     profile["version"] = profile.get("profile_version", "1.0.0")
-    profile["source"] = "builtin" if profile["id"] == "builtin.default" else "user"
+    profile["source"] = "builtin" if profile["id"] == "builtin.default" else ("customer" if profile["id"].startswith("customer.") else "user")
     for column in profile.get("columns", []):
         key = column.get("semantic_key")
         column["key"] = key
