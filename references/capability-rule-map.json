@@ -9,10 +9,10 @@
         "references/agent-execution-contract.md#ARTIFACT_PASSING_INTEGRITY"
       ],
       "implementation_refs": [
-        "scripts/artifact_passing_contract.py#ARTIFACT_PASSING_INTEGRITY"
+        "scripts/artifact_passing_contract.py#ARTIFACT_PASSING_IMPLEMENTATION"
       ],
       "test_refs": [
-        "scripts/selftest_artifact_passing.py#ARTIFACT_PASSING_INTEGRITY"
+        "scripts/selftest_artifact_passing.py#ARTIFACT_PASSING_TEST"
       ],
       "eval_refs": [],
       "status": "tested"
@@ -25,10 +25,10 @@
         "references/decision-routing.md#ROUTING_TASK_CLASSIFICATION"
       ],
       "implementation_refs": [
-        "scripts/intake_contract.py#ROUTING_TASK_CLASSIFICATION"
+        "scripts/intake_contract.py#ROUTING_IMPLEMENTATION"
       ],
       "test_refs": [
-        "scripts/selftest_intake_v111.py#ROUTING_TASK_CLASSIFICATION"
+        "scripts/selftest_intake_v111.py#ROUTING_TEST"
       ],
       "eval_refs": [
         "evals/scenarios.json#EVAL-34"
@@ -43,12 +43,12 @@
         "references/template-contract.md#TEMPLATE_PROFILE_SCHEMA"
       ],
       "implementation_refs": [
-        "scripts/template_adapter.py#TEMPLATE_PROFILE_SCHEMA",
-        "scripts/template_profile.py#TEMPLATE_PROFILE_SCHEMA"
+        "scripts/template_adapter.py#TEMPLATE_ADAPTER_IMPLEMENTATION",
+        "scripts/template_profile.py#TEMPLATE_PROFILE_IMPLEMENTATION"
       ],
       "test_refs": [
-        "scripts/selftest_template_adapter.py#TEMPLATE_PROFILE_SCHEMA",
-        "scripts/selftest_template_profile.py#TEMPLATE_PROFILE_SCHEMA"
+        "scripts/selftest_template_adapter.py#TEMPLATE_ADAPTER_TEST",
+        "scripts/selftest_template_profile.py#TEMPLATE_PROFILE_TEST"
       ],
       "eval_refs": [
         "evals/scenarios.json#EVAL-35"
