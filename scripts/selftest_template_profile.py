@@ -7,6 +7,8 @@ from template_profile import default_profile, validate_profile, content_fingerpr
 
 def main():
     profile=default_profile()
+    saved=json.loads((Path(__file__).resolve().parents[1]/"templates"/"default-template-profile.json").read_text(encoding="utf-8"))
+    assert saved==profile, "checked-in default profile must match the resolver default"
     errors=validate_profile(profile)
     assert not errors, errors
     assert content_fingerprint(profile).startswith("sha256:")
