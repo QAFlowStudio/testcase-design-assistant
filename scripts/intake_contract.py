@@ -39,7 +39,7 @@ def _sequence_errors(sequence,task):
     design=[x for x in sequence if x in {"new_design","revision","tmp_only"}]
     if len(analysis)>1: errors.append("task_sequence can contain at most one analysis stage")
     if analysis and sequence[0] not in ANALYSIS_TASKS: errors.append("analysis task must be the first stage")
-    if analysis and (len(sequence)<2 or sequence[1] not in {"new_design","revision"}): errors.append("analysis task must be followed by exactly one new_design or revision stage")
+    if analysis and len(sequence)>1 and sequence[1] not in {"new_design","revision"}: errors.append("analysis task must be followed by exactly one new_design or revision stage")
     if analysis and sequence[1:2]==["new_design"] and len(sequence)!=2: errors.append("analysis followed by new_design cannot have a suffix")
     if analysis and sequence[1:2]==["revision"] and sequence[2:] not in ([],["compression"],["compression","export_only"]): errors.append("analysis followed by revision allows only compression and optional export_only suffix")
     if len(design)>1: errors.append("task_sequence can contain at most one design-producing stage")
