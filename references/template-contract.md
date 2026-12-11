@@ -8,7 +8,7 @@
 
 - `template_schema_version` 当前为整数 `1`，表示 Profile 总 Schema 版本。
 - `id` / `name` / `version` / `source` 是规范身份字段（source=`builtin` / `user` / `customer`）；`profile_id` / `profile_version` 仅作为兼容旧进度与内部调用的别名，必须与 `id` / `version` 一致。
-- `content_fingerprint` 使用 UTF-8 canonical JSON（对象键排序、数组顺序保留、无空白、拒绝 NaN）计算 SHA-256；指纹字段本身不参与哈希。
+- `content_fingerprint` 使用 UTF-8 canonical JSON（按 UTF-16 码元排序对象键、数组顺序保留、无空白、拒绝浮点数与无效 Unicode）计算 SHA-256；指纹字段本身不参与哈希。
 - `row_rules.schema_version` 独立为整数 `1`，不得与 Profile Schema 版本混用。
 
 ## Profile Schema 与冲突优先级
