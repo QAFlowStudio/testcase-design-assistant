@@ -293,7 +293,7 @@ def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profil
             {"id":"customer.sheet.name","type":"sheet_name","scope":"sheet","params":{"equals":"测试用例"},"on_failure":"error"}
         ]}
     }
-    return profile
+    return _with_schema_fields(profile)
 
 def validate_default_profile() -> list[str]:
     return validate_profile(default_profile())
