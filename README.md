@@ -20,6 +20,19 @@
 
 ---
 
+## 目录
+
+- [能做什么](#能做什么)
+- [能力全景](#能力全景)
+- [核心特点](#核心特点)
+- [工作流程](#工作流程)
+- [输出是什么](#输出是什么)
+- [怎么使用](#怎么使用)
+- [能力边界](#能力边界)
+- [商业使用与授权](#商业使用与授权)
+- [了解更多](#了解更多)
+- [许可](#许可)
+
 ## 能做什么
 
 <table>
@@ -41,53 +54,101 @@
 
 > 下列能力均已工程级落地（对应 [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md) 的 L3 工程侧）；真实 Agent 行为以评测记录为准，不宣称 L4/L5，也不以 CI 通过代替业务行为验证。
 
+分组图例：🧭 路由与分析 · 🧩 设计与决策 · ✅ 覆盖与质量 · 🔁 增量与可靠性 · 📦 交付与扩展
+
 | 能力 | 能力说明 | 参考文档（深入阅读） |
 |---|---|---|
-| **八类任务路由** | 新建、需求变更、用例评审、补漏压量、仅梳理 TMP、仅导出、需求质量分析、需求文档评审，按任务类型进入对应路径 | [自适应决策规则](references/decision-routing.md) · [工作流](references/codex-workflow.md) |
-| **需求准入与来源判断** | 核对需求来源、版本、范围，判断业务可测试性与阻断范围 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
-| **需求感知与 REQ/TMP 建模** | 识别业务对象、规则与依赖，建立可判定的 REQ/TMP 验证目标 | [设计规范](references/design-standard.md) |
-| **复杂度与风险决策** | 按规模、复杂度、输入质量与风险选择 fast/standard/deep，高风险范围叠加风险强化 | [自适应决策规则](references/decision-routing.md) · [设计深度](references/design-depth.md) |
-| **局部阻断与独立范围继续** | 只冻结直接受影响范围，仍有独立范围时继续设计与交付 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
-| **功能与 E2E 用例设计** | 设计功能、异常边界及跨模块端到端场景 | [设计规范](references/design-standard.md) |
-| **覆盖与追溯** | 核对 REQ→TMP→用例→步骤证据的承接，定位遗漏与待确认项 | [覆盖核对](references/coverage-checks.md) |
-| **稳定用例身份与增量修订** | 以不可变 case_uid 追踪用例，只修订受影响范围，保留无关用例编号 | [执行可靠性](references/agent-execution-contract.md) |
-| **统一质量门禁** | ERROR / WARNING / ADVISORY / 范围阻断（SCOPE_BLOCKED）的统一处置规则 | [统一质量门禁](references/quality-gates.md) |
-| **进度恢复与幂等** | 检查点、故障恢复、重复执行幂等与文件保护 | [执行可靠性](references/agent-execution-contract.md) · [自动交付规则](references/autonomous-delivery.md) |
-| **Excel 单 Sheet 交付** | 默认输出单 Sheet「测试用例」，字段与结构固定，便于审核 | [输出格式](references/output-formats.md) |
-| **模板解耦与客户定制** | 内置默认模板与客户定制模板；默认零配置即等同现状，关键列缺失阻断并披露差异 | [模板契约](references/template-contract.md) |
-| **跨任务产物传递** | 复合任务间产物版本、指纹、失效条件与消费前校验的闭包约束 | [执行可靠性](references/agent-execution-contract.md) · [成熟度评估](CAPABILITY-ASSESSMENT.md) |
+| 🧭 **八类任务路由** | 新建、需求变更、用例评审、补漏压量、仅梳理 TMP、仅导出、需求质量分析、需求文档评审，按任务类型进入对应路径 | [自适应决策规则](references/decision-routing.md) · [工作流](references/codex-workflow.md) |
+| 🧭 **需求准入与来源判断** | 核对需求来源、版本、范围，判断业务可测试性与阻断范围 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
+| 🧭 **需求感知与 REQ/TMP 建模** | 识别业务对象、规则与依赖，建立可判定的 REQ/TMP 验证目标 | [设计规范](references/design-standard.md) |
+| 🧩 **复杂度与风险决策** | 按规模、复杂度、输入质量与风险选择 fast/standard/deep，高风险范围叠加风险强化 | [自适应决策规则](references/decision-routing.md) · [设计深度](references/design-depth.md) |
+| 🧩 **局部阻断与独立范围继续** | 只冻结直接受影响范围，仍有独立范围时继续设计与交付 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
+| 🧩 **功能与 E2E 用例设计** | 设计功能、异常边界及跨模块端到端场景 | [设计规范](references/design-standard.md) |
+| ✅ **覆盖与追溯** | 核对 REQ→TMP→用例→步骤证据的承接，定位遗漏与待确认项 | [覆盖核对](references/coverage-checks.md) |
+| ✅ **统一质量门禁** | ERROR / WARNING / ADVISORY / 范围阻断（SCOPE_BLOCKED）的统一处置规则 | [统一质量门禁](references/quality-gates.md) |
+| 🔁 **稳定用例身份与增量修订** | 以不可变 case_uid 追踪用例，只修订受影响范围，保留无关用例编号 | [执行可靠性](references/agent-execution-contract.md) |
+| 🔁 **进度恢复与幂等** | 检查点、故障恢复、重复执行幂等与文件保护 | [执行可靠性](references/agent-execution-contract.md) · [自动交付规则](references/autonomous-delivery.md) |
+| 📦 **Excel 单 Sheet 交付** | 默认输出单 Sheet「测试用例」，字段与结构固定，便于审核 | [输出格式](references/output-formats.md) |
+| 📦 **模板解耦与客户定制** | 内置默认模板与客户定制模板；默认零配置即等同现状，关键列缺失阻断并披露差异 | [模板契约](references/template-contract.md) |
+| 📦 **跨任务产物传递** | 复合任务间产物版本、指纹、失效条件与消费前校验的闭包约束 | [执行可靠性](references/agent-execution-contract.md) · [成熟度评估](CAPABILITY-ASSESSMENT.md) |
 
 ## 核心特点
 
-| 能力 | 带来的价值 |
-|---|---|
-| **自适应设计深度** | 根据规模、复杂度、经业务边界校准的输入质量和风险选择 fast / standard / deep；高风险范围叠加风险强化，并在对话框固定展示任务路由与需求评估摘要。 |
-| **局部阻断，持续推进** | 缺失或冲突只冻结直接受影响范围；仍有独立范围时继续设计，不让局部问题拖停整体。 |
-| **步骤级覆盖追溯** | 不只检查需求是否关联用例，还核对 TMP、实际步骤与预期结果是否形成有效承接。 |
-| **稳定身份与局部门禁** | 增量修订以不可变 case_uid 追踪用例；ERROR、WARNING、ADVISORY 和范围阻断采用统一处置规则。 |
-| **多层质量门禁** | 脚本校验结构、字段和追溯；Agent 结合原文核对业务语义、E2E 分类及覆盖有效性。 |
-| **动态升级，减少重复分析** | 发现新风险或依赖时，重新评估并局部升级，只重算受影响范围，复用已验证结果。 |
-| **模板解耦与客户定制** | 支持内置默认模板与客户定制模板，默认零配置即等同现状；关键列缺失会阻断交付并披露差异。 |
+- 🎯 **自适应设计深度**：根据规模、复杂度、经业务边界校准的输入质量和风险选择 fast / standard / deep；高风险范围叠加风险强化，并在对话框固定展示任务路由与需求评估摘要。
+- 🛡️ **局部阻断，持续推进**：缺失或冲突只冻结直接受影响范围；仍有独立范围时继续设计，不让局部问题拖停整体。
+- 🔗 **步骤级覆盖追溯**：不只检查需求是否关联用例，还核对 TMP、实际步骤与预期结果是否形成有效承接。
+- 🆔 **稳定身份与局部门禁**：增量修订以不可变 case_uid 追踪用例；ERROR、WARNING、ADVISORY 和范围阻断采用统一处置规则。
+- 🚦 **多层质量门禁**：脚本校验结构、字段和追溯；Agent 结合原文核对业务语义、E2E 分类及覆盖有效性。
+- ♻️ **动态升级，减少重复分析**：发现新风险或依赖时，重新评估并局部升级，只重算受影响范围，复用已验证结果。
+- 🧩 **模板解耦与客户定制**：支持内置默认模板与客户定制模板，默认零配置即等同现状；关键列缺失会阻断交付并披露差异。
 
 ## 工作流程
 
 从需求输入到用例交付，按任务类型和需求风险动态选择执行路径，不要求每次都完整执行所有阶段。
 
-<p align="center">
-  <img src="assets/workflow-overview.svg" width="85%" alt="智能测试设计工作流程">
-</p>
+### 主流程
 
+<table>
+  <tbody>
+    <tr><td align="center">📥 <strong>需求输入</strong><br><sub>需求文档 / 变更材料 / 现有用例</sub></td></tr>
+    <tr><td align="center">⬇️</td></tr>
+    <tr><td align="center">🧭 <strong>需求准入与智能决策</strong><br><sub>来源核验 · 需求感知 · 可测试性 · 风险评估 → PASS / PARTIAL_PASS / BLOCKED</sub></td></tr>
+    <tr><td align="center">⬇️</td></tr>
+    <tr><td align="center">🧩 <strong>自适应路由</strong>：FAST / STANDARD / DEEP<br><sub>按需叠加风险强化</sub></td></tr>
+    <tr><td align="center">⬇️</td></tr>
+    <tr><td align="center">🔎 <strong>REQ / TMP 分析</strong></td></tr>
+    <tr><td align="center">⬇️</td></tr>
+    <tr><td align="center">🧪 <strong>功能 / E2E 用例设计</strong></td></tr>
+    <tr><td align="center">⬇️</td></tr>
+    <tr><td align="center">✅ <strong>质量校验</strong>（覆盖 · 追溯 · 语义 · 结构）</td></tr>
+    <tr><td align="center">⬇️</td></tr>
+    <tr><td align="center">📊 <strong>Excel 生成与交付</strong></td></tr>
+    <tr><td align="center">⬇️</td></tr>
+    <tr><td align="center">🔁 <strong>动态反馈与局部升级</strong><br><sub>仅重算受影响范围，复用已验证结果</sub></td></tr>
+  </tbody>
+</table>
+
+### 任务路由（八类）
+
+<table>
+  <thead>
+    <tr><th>任务类型</th><th>路径特征</th><th>是否产出 Excel</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>新建用例</td><td>准入 → 路由 → REQ/TMP → 设计 → 校验 → Excel</td><td>✅ 是</td></tr>
+    <tr><td>需求变更</td><td>增量修订受影响范围</td><td>✅ 是</td></tr>
+    <tr><td>用例评审</td><td>评审 → 修订/建议</td><td>✅ 视任务</td></tr>
+    <tr><td>补漏压量</td><td>覆盖核对 → 去重/补漏</td><td>✅ 视任务</td></tr>
+    <tr><td>仅梳理 TMP</td><td>REQ → TMP，不生成用例</td><td>⛔ 否</td></tr>
+    <tr><td>仅导出</td><td>校验现有设计后重新导出</td><td>✅ 是</td></tr>
+    <tr><td>需求质量分析<br><sub>requirement_quality_analysis</sub></td><td><strong>只读分支</strong>：只读需求材料，不进入用例设计</td><td>⛔ 否（只读、不生成用例）</td></tr>
+    <tr><td>需求文档评审<br><sub>requirement_review</sub></td><td><strong>只读分支</strong>：只读评审，不改需求、不生成用例</td><td>⛔ 否（只读、不生成用例）</td></tr>
+  </tbody>
+</table>
+
+### 执行要点
 
 - **按任务路由：** 新建、需求变更、用例评审、补漏压量、仅梳理 TMP 或仅导出，按需进入对应阶段，避免无关步骤重复执行。
 - **局部阻断：** 首次设计不等待局部疑点答复；明确部分正常设计并交付 Excel，只有依赖未决规则的测试目标暂缓，并明确标记待确认事项。
 - **澄清后增量更新：** 收到答复后以原始设计基线为依据，通过稳定用例身份（case_uid）识别变更范围，同步更新受影响用例及其追溯引用，完成影响分析与质量校验后再更新原 Excel 文件，不另建一套交付物。
 - **动态反馈：** 执行中发现新风险、依赖或覆盖缺口时重新评估决策，只升级和重算受影响范围，复用已验证结果。
 
+<details>
+<summary>查看旧版流程图（简版，仅主干）</summary>
+
+<p align="center">
+  <img src="assets/workflow-overview.svg" width="85%" alt="智能测试设计工作流程（简版）">
+</p>
+
+<sub>此图为早期简版，仅展示主干线性流程，未包含八类任务路由（含需求质量分析 / 需求文档评审两条只读分支）、模板解耦与跨任务产物传递；主干流程与上方「主流程」一致。</sub>
+
+</details>
+
 各阶段的执行规则与判断标准见[自适应决策规则](references/decision-routing.md)、[需求准入与可测试性](references/requirement-intake-and-testability.md)、[执行可靠性](references/agent-execution-contract.md)及[工作流与自动交付](references/codex-workflow.md)，门禁与错误级别见[统一质量门禁](references/quality-gates.md)。
 
 ## 输出是什么
 
-默认交付 **一个 Excel 文件、一个「测试用例」Sheet**。
+**一句话：** 默认交付 **一个 Excel 文件、一个「测试用例」Sheet**，字段与结构固定，便于审核。
 
 <table>
   <thead>
@@ -130,12 +191,6 @@
 </table>
 
 <sub>以上仅展示交付字段结构。需求分析、TMP、追溯、疑点和执行检查点保留在任务工作区，不额外塞进 Excel。</sub>
-
-## 商业使用与授权
-
-<blockquote>
-<strong>注意：本仓库不是标准开源许可证项目。</strong> GitHub 公开可见仅授权查看、评审及为提交 PR 所必要的 Fork/修改，不代表获得免费商业使用、转售、出租或再分发权。商业或企业内部使用本 Skill，须先取得权利人的有效授权。Skill 生成的测试用例和 Excel 交付物归使用方所有。请在使用前阅读完整的 <a href="LICENSE.txt">商业使用许可</a>。
-</blockquote>
 
 ## 怎么使用
 
@@ -187,6 +242,12 @@
     <td>不绕过授权写入在线文档；仅生成 JSON / TSV 不代表已写入在线表格</td>
   </tr>
 </table>
+
+## 商业使用与授权
+
+<blockquote>
+<strong>注意：本仓库不是标准开源许可证项目。</strong> GitHub 公开可见仅授权查看、评审及为提交 PR 所必要的 Fork/修改，不代表获得免费商业使用、转售、出租或再分发权。商业或企业内部使用本 Skill，须先取得权利人的有效授权。Skill 生成的测试用例和 Excel 交付物归使用方所有。请在使用前阅读完整的 <a href="LICENSE.txt">商业使用许可</a>。
+</blockquote>
 
 ## 了解更多
 
