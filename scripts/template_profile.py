@@ -305,8 +305,12 @@ def validate_row_rules(profile: dict, cases: list[dict], rows: list[list[str]], 
                 left=[x.get("step") for x in steps]
                 right=[x.get("expected") for x in steps]
                 if params.get("require_equal_length") and len(left)!=len(right): errors.append(f"{rule['id']}: paired arrays have different lengths for case {index+1}")
+        elif kind=="sheet_count" and params.get("equals")!=1:
+            errors.append(f"{rule['id']}: workbook must contain exactly one sheet")
         elif kind=="sheet_name" and params.get("equals")!=profile.get("sheet_name"):
             errors.append(f"{rule['id']}: sheet name assertion conflicts with profile")
+        elif kind=="no_blank_rows" and params.get("enabled") is True and any(not row for row in rows):
+            errors.append(f"{rule['id']}: blank rows are not allowed")
     return errors
 
 def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profile_id: str="customer.upload") -> dict:
