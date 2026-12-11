@@ -36,7 +36,7 @@ def main():
     assert profile["id"] == "builtin.default" and profile["version"] == "1.0.1"
     assert all(column["key"] == column["semantic_key"] for column in profile["columns"])
     changed=json.loads(json.dumps(profile)); changed["profile_version"]="1.0.2"; changed["version"]="1.0.2"
-    assert any("profile_version does not match profile_payload" in e for e in validate_snapshot(snapshot,changed))
+    assert any("does not match active profile" in e for e in validate_snapshot(snapshot,changed))
     cases=[{"id":"TC-001","title":"正常提交","priority":"P1","case_type":"功能","preconditions":["用户已登录","具备提交权限"],"steps":[{"step":"填写并提交","expected":"提交成功","result":"NOT RUN"},{"step":"查看记录","expected":"状态为已提交","result":"NOT RUN"}]}]
     rows,ctx=render_step_rows(cases,lambda values:"\n".join(f"{i}. {v}" for i,v in enumerate(values,1)) if values else "无")
     assert rows==[
