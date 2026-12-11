@@ -114,14 +114,28 @@ def build(
     if cases and not export_cases:
         raise ValueError("当前用例全部属于阻断范围，不能生成空的部分交付行数据")
     layout, fields, source = resolve_layout(data, template_path)
+    from template_profile import default_profile, create_snapshot, validate_profile
+    if layout == "horizontal":
+        profile = default_profile()
+    else:
+        from template_adapter import adapt_headers
+        alias_map = {str(field): ALIASES.get(_norm(field), field) for field in fields}
+        adapter_result = adapt_headers(fields, alias_map)
+        if not adapter_result["ok"]:
+            raise ValueError("template_adapter_invalid: " + "；".join(adapter_result["errors"]))
+        profile = adapter_result["profile"]
+    profile_errors = validate_profile(profile)
+    if profile_errors:
+        raise ValueError("template_profile_invalid: " + "；".join(profile_errors))
+    template_snapshot = create_snapshot(profile)
     warnings += template_header_hints(fields, template_path)
     warnings += template_mapping_hints(export_cases, fields, template_path)
 
-    # 内部基线保留全部用例；在线行数据仅包含独立可交付范围。
+    # 内部基线保留全部用例；在线行数据与本地 Excel 使用同一 Profile 渲染路径。
     sheets = [
-        build_horizontal_sheet(export_cases)
+        build_horizontal_sheet(export_cases, profile=profile)
         if layout == "horizontal"
-        else build_wide_sheet(export_cases, fields)
+        else build_wide_sheet(export_cases, fields, profile=profile)
     ]
     validate_export_sheet(sheets[0], layout, ALIASES, _norm)
     reqs = collect_requirements(data, tmps, cases)
@@ -160,6 +174,7 @@ def build(
         "warnings": warnings,
         "advisories": quantity_advisories(export_cases, data, tmps),
         "template_support": template_support(fields, template_path, layout),
+        "template_snapshot": template_snapshot,
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
             "scope": "需求条目、TMP、用例、疑点、差集和实际评审/修订记录",
