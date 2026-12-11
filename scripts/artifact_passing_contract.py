@@ -86,4 +86,23 @@ def validate_artifacts_passing(routing: dict) -> list[str]:
                 if not isinstance(ref,dict): errors.append(f"{mloc}.source_edge_ref is required")
                 elif ref.get("artifact_key")!=sk: errors.append(f"{mloc}.source_edge_ref.artifact_key must match source_key")
         if source_keys!=sorted(source_keys) or len(source_keys)!=len(set(source_keys)): errors.append(f"{loc}.source_manifest must be sorted by unique source_key")
+    # Verify produced-artifact references resolve to a declared upstream edge.
+    for i,edge in enumerate(edges,1):
+        if not isinstance(edge,dict) or not isinstance(edge.get("source_manifest"),list): continue
+        for j,item in enumerate(edge["source_manifest"],1):
+            if not isinstance(item,dict) or item.get("source_kind")!="produced_artifact": continue
+            ref=item.get("source_edge_ref")
+            loc=f"artifacts_passing[{i}].source_manifest[{j}].source_edge_ref"
+            if not isinstance(ref,dict):
+                continue
+            ref_fields=("artifact_key","producer_run_id","from_task","from_stage","to_task","to_stage")
+            for field in ref_fields:
+                if not isinstance(ref.get(field),str) or not ref[field].strip(): errors.append(f"{loc}.{field} is required")
+            if ref.get("artifact_key")!=item.get("source_key"): errors.append(f"{loc}.artifact_key must match source_key")
+            if ref.get("producer_run_id")!=run_id: errors.append(f"{loc}.producer_run_id must match routing.run_id")
+            if ref.get("to_task")!=edge.get("from_task"): errors.append(f"{loc}.to_task must match the current producer task")
+            upstream=next((candidate for candidate in edges if isinstance(candidate,dict) and
+                all(candidate.get(k)==ref.get(k) for k in ("artifact_key","producer_run_id","from_task","from_stage","to_task","to_stage"))),None)
+            if upstream is None: errors.append(f"{loc} does not resolve to a declared upstream edge")
+            elif item.get("source_version")!=upstream.get("source_version"): errors.append(f"{loc} source_version does not match upstream edge")
     return errors
