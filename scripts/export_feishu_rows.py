@@ -115,7 +115,7 @@ def build(
         raise ValueError("当前用例全部属于阻断范围，不能生成空的部分交付行数据")
     layout, fields, source = resolve_layout(data, template_path)
     from template_profile import (
-        default_profile, create_snapshot, validate_profile, validate_snapshot, canonical_json,
+        default_profile, create_snapshot, validate_profile, validate_snapshot, canonical_json, template_intake_report,
     )
     if layout == "horizontal":
         requested_profile = default_profile()
@@ -140,6 +140,8 @@ def build(
         (task_kind in {"revision", "compression", "export_only"} and meta.get("revision_mode") != "initial")
         or meta.get("revision_mode") == "incremental"
     )
+    inherited_from_snapshot = inherited_snapshot if isinstance(inherited_snapshot, dict) else None
+    selection_mode = None
     if inherited_snapshot is not None:
         snapshot_errors = validate_snapshot(inherited_snapshot)
         if snapshot_errors:
@@ -153,12 +155,15 @@ def build(
                     raise ValueError("template_change_confirmation_required: revision template switch requires explicit user confirmation")
                 profile = requested_profile
                 template_snapshot = create_snapshot(profile)
+                selection_mode = "confirmed_override"
             else:
                 profile = inherited_profile
                 template_snapshot = inherited_snapshot
+                selection_mode = "inherited"
         else:
             profile = inherited_profile
             template_snapshot = inherited_snapshot
+            selection_mode = "inherited"
             layout = "horizontal" if profile["layout"] == "step_rows" else "wide"
             fields = [column["header"] for column in profile["columns"]]
             source = "inherited template snapshot"
@@ -170,16 +175,18 @@ def build(
             raise ValueError("template_snapshot_migration_confirmation_required: legacy baseline must be confirmed equivalent to builtin.default")
         profile = default_profile()
         template_snapshot = create_snapshot(profile)
+        selection_mode = "legacy_migration"
     else:
         profile = requested_profile
         template_snapshot = create_snapshot(profile)
+        selection_mode = "builtin_default" if profile.get("source") == "builtin" else "customer_upload"
 
     profile_errors = validate_profile(profile)
     if profile_errors:
         raise ValueError("template_profile_invalid: " + "；".join(profile_errors))
     warnings += template_header_hints(fields, template_path)
     warnings += template_mapping_hints(export_cases, fields, template_path)
-
+    template_report = template_intake_report(\n        profile, template_snapshot, selection_mode,\n        inherited_snapshot=inherited_from_snapshot,\n        degraded_notes=warnings,\n    )\n
     # 内部基线保留全部用例；在线行数据与本地 Excel 使用同一 Profile 渲染路径。
     sheets = [
         build_horizontal_sheet(export_cases, profile=profile)
@@ -224,6 +231,7 @@ def build(
         "advisories": quantity_advisories(export_cases, data, tmps),
         "template_support": template_support(fields, template_path, layout),
         "template_snapshot": template_snapshot,
+        "template": template_report,
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
             "scope": "需求条目、TMP、用例、疑点、差集和实际评审/修订记录",
