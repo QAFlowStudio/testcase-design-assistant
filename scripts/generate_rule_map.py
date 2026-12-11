@@ -94,8 +94,8 @@ def main():
     except (OSError,json.JSONDecodeError) as exc:
         print(f"rule map: {exc}",file=sys.stderr); return 2
     if errors:
-        print("\\n".join(errors),file=sys.stderr); return 1
-    rendered=json.dumps(manifest,ensure_ascii=False,indent=2)+"\\n"
+        print("\n".join(errors),file=sys.stderr); return 1
+    rendered=json.dumps(manifest,ensure_ascii=False,indent=2)+"\n"
     if args.check:
         if not OUTPUT.is_file() or OUTPUT.read_text(encoding="utf-8")!=rendered:
             print("rule map is stale; run scripts/generate_rule_map.py",file=sys.stderr); return 1
