@@ -114,20 +114,69 @@ def build(
     if cases and not export_cases:
         raise ValueError("当前用例全部属于阻断范围，不能生成空的部分交付行数据")
     layout, fields, source = resolve_layout(data, template_path)
-    from template_profile import default_profile, create_snapshot, validate_profile
+    from template_profile import (
+        default_profile, create_snapshot, validate_profile, validate_snapshot, canonical_json,
+    )
     if layout == "horizontal":
-        profile = default_profile()
+        requested_profile = default_profile()
     else:
         from template_adapter import adapt_headers
         alias_map = {str(field): ALIASES.get(_norm(field), field) for field in fields}
         adapter_result = adapt_headers(fields, alias_map)
         if not adapter_result["ok"]:
             raise ValueError("template_adapter_invalid: " + "；".join(adapter_result["errors"]))
-        profile = adapter_result["profile"]
+        requested_profile = adapter_result["profile"]
+    profile_errors = validate_profile(requested_profile)
+    if profile_errors:
+        raise ValueError("template_profile_invalid: " + "；".join(profile_errors))
+    semantic_keys = {column.get("semantic_key") for column in requested_profile.get("columns", [])}
+    if layout == "wide" and ({"content", "expected"} - semantic_keys):
+        raise ValueError("template_profile_invalid: customer template must map both content and expected")
+
+    snapshot_contract = meta.get("template_profile_contract") == 1
+    inherited_snapshot = meta.get("template_snapshot")
+    task_kind = meta.get("task_type")
+    needs_inherited_snapshot = snapshot_contract and (
+        (task_kind in {"revision", "compression", "export_only"} and meta.get("revision_mode") != "initial")
+        or meta.get("revision_mode") == "incremental"
+    )
+    if inherited_snapshot is not None:
+        snapshot_errors = validate_snapshot(inherited_snapshot)
+        if snapshot_errors:
+            raise ValueError("template_snapshot_invalid: " + "；".join(snapshot_errors))
+        inherited_profile = inherited_snapshot["profile_payload"]
+        if template_path:
+            if canonical_json(inherited_profile) != canonical_json(requested_profile):
+                if task_kind != "revision":
+                    raise ValueError("template_change_not_allowed: compression/export_only must retain the inherited Template Profile")
+                if meta.get("template_change_confirmed") is not True:
+                    raise ValueError("template_change_confirmation_required: revision template switch requires explicit user confirmation")
+                profile = requested_profile
+                template_snapshot = create_snapshot(profile)
+            else:
+                profile = inherited_profile
+                template_snapshot = inherited_snapshot
+        else:
+            profile = inherited_profile
+            template_snapshot = inherited_snapshot
+            layout = "horizontal" if profile["layout"] == "step_rows" else "wide"
+            fields = [column["header"] for column in profile["columns"]]
+            source = "inherited template snapshot"
+    elif needs_inherited_snapshot:
+        migration = meta.get("template_snapshot_migration")
+        confirmed = isinstance(migration, dict) and migration.get("confirmed_builtin_equivalent") is True
+        reason = migration.get("reason") if isinstance(migration, dict) else None
+        if not confirmed or not isinstance(reason, str) or not reason.strip():
+            raise ValueError("template_snapshot_migration_confirmation_required: legacy baseline must be confirmed equivalent to builtin.default")
+        profile = default_profile()
+        template_snapshot = create_snapshot(profile)
+    else:
+        profile = requested_profile
+        template_snapshot = create_snapshot(profile)
+
     profile_errors = validate_profile(profile)
     if profile_errors:
         raise ValueError("template_profile_invalid: " + "；".join(profile_errors))
-    template_snapshot = create_snapshot(profile)
     warnings += template_header_hints(fields, template_path)
     warnings += template_mapping_hints(export_cases, fields, template_path)
 
