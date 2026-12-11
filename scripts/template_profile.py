@@ -134,12 +134,13 @@ def default_profile() -> dict:
             "schema_version": 1,
             "rules": [
                 {"id":"default.precondition.count","type":"row_count","scope":"per_case","when":{"row_scope":"precondition"},"params":{"equals":1},"on_failure":"error"},
-                {"id":"default.step.count","type":"row_count","scope":"per_case","when":{"row_scope":"step"},"params":{"min":1},"on_failure":"error"},
+                {"id":"default.step.count","type":"row_count","scope":"per_case","when":{"row_scope":"step"},"params":{"equals_ir_path":"cases[].步骤.length"},"on_failure":"error"},
                 {"id":"default.step.metadata.blank","type":"cells_blank","scope":"per_row","when":{"row_scope":"step"},"params":{"column_keys":["case_id","title","priority","case_type"]},"on_failure":"error"},
                 {"id":"default.precondition.expected.blank","type":"cells_blank","scope":"per_row","when":{"row_scope":"precondition"},"params":{"column_keys":["expected","execution_result"]},"on_failure":"error"},
-                {"id":"default.step.expected.pair","type":"paired_values","scope":"per_case","params":{"left_column_key":"content","right_column_key":"expected","pair_group":"steps","alignment":"by_index","require_equal_length":True},"on_failure":"error"},
+                {"id":"default.step.expected.pair","type":"paired_values","scope":"per_case","params":{"left_column_key":"content","left_ir_path":"cases[].步骤[].动作","right_column_key":"expected","right_ir_path":"cases[].步骤[].预期","pair_group":"steps","alignment":"by_index","require_equal_length":True},"on_failure":"error"},
                 {"id":"default.workbook.sheet.count","type":"sheet_count","scope":"workbook","params":{"equals":1},"on_failure":"error"},
-                {"id":"default.sheet.name","type":"sheet_name","scope":"sheet","params":{"equals":"测试用例"},"on_failure":"error"}
+                {"id":"default.sheet.name","type":"sheet_name","scope":"sheet","params":{"equals":"测试用例"},"on_failure":"error"},
+                {"id":"default.sheet.no_blank_rows","type":"no_blank_rows","scope":"sheet","params":{"enabled":true},"on_failure":"error"}
             ]
         }
     }
@@ -235,15 +236,67 @@ def validate_profile(profile: Any) -> list[str]:
     if not isinstance(row_rules,dict) or row_rules.get("schema_version")!=1 or not isinstance(row_rules.get("rules"),list):
         errors.append("row_rules must use schema_version 1 and a rules array")
     else:
+        unknown_rule_fields=sorted(set(row_rules)-{"schema_version","rules"})
+        if unknown_rule_fields: errors.append("row_rules contains undeclared fields: "+", ".join(unknown_rule_fields))
         ids=set()
-        allowed={"row_count","cells_blank","paired_values","sheet_count","sheet_name"}
+        allowed={"row_count","cells_blank","cell_equals","paired_values","sheet_count","sheet_name","no_blank_rows"}
         for i,rule in enumerate(row_rules["rules"],1):
-            if not isinstance(rule,dict): errors.append(f"row_rules.rules[{i}] must be an object"); continue
+            prefix=f"row_rules.rules[{i}]"
+            if not isinstance(rule,dict):
+                errors.append(f"{prefix} must be an object"); continue
             rid=rule.get("id")
-            if not isinstance(rid,str) or not rid.strip() or rid in ids: errors.append(f"row_rules.rules[{i}].id must be unique and non-empty")
-            ids.add(rid)
-            if rule.get("type") not in allowed: errors.append(f"row_rules.rules[{i}].type is unsupported")
-            if rule.get("on_failure") not in {"error","warning"}: errors.append(f"row_rules.rules[{i}].on_failure must be error or warning")
+            if not isinstance(rid,str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}",rid or ""):
+                errors.append(f"{prefix}.id must match the rule ID pattern")
+            elif rid in ids:
+                errors.append(f"{prefix}.id must be unique")
+            else:
+                ids.add(rid)
+            kind=rule.get("type")
+            if kind not in allowed:
+                errors.append(f"{prefix}.type is unsupported"); continue
+            scope=rule.get("scope")
+            expected_scope={"row_count":"per_case","cells_blank":"per_row","cell_equals":"per_row","paired_values":"per_case","sheet_count":"workbook","sheet_name":"sheet","no_blank_rows":"sheet"}[kind]
+            if scope!=expected_scope: errors.append(f"{prefix}.scope must be {expected_scope}")
+            if set(rule)-{"id","type","scope","when","params","on_failure"}: errors.append(f"{prefix} contains undeclared fields")
+            if rule.get("on_failure","error") not in {"error","warning"}: errors.append(f"{prefix}.on_failure must be error or warning")
+            params=rule.get("params")
+            if not isinstance(params,dict): errors.append(f"{prefix}.params must be an object"); continue
+            when=rule.get("when")
+            if when is not None and (not isinstance(when,dict) or set(when)-{"layout","row_scope"}):
+                errors.append(f"{prefix}.when contains invalid fields")
+            elif isinstance(when,dict):
+                if not when: errors.append(f"{prefix}.when must not be empty")
+                if when.get("layout") not in (None,profile.get("layout")): errors.append(f"{prefix}.when.layout conflicts with profile layout")
+                if when.get("row_scope") not in (None,*ROW_SCOPES): errors.append(f"{prefix}.when.row_scope is invalid")
+            if kind in {"row_count","cells_blank","cell_equals"} and (not isinstance(when,dict) or when.get("row_scope") not in ROW_SCOPES):
+                errors.append(f"{prefix}.when.row_scope is required")
+            if kind=="row_count":
+                if set(params)=={"equals"}:
+                    if isinstance(params["equals"],bool) or not isinstance(params["equals"],int) or params["equals"]<0: errors.append(f"{prefix}.params.equals must be a non-negative integer")
+                elif set(params)=={"equals_ir_path"}:
+                    if params["equals_ir_path"]!="cases[].步骤.length": errors.append(f"{prefix}.params.equals_ir_path is unsupported")
+                else: errors.append(f"{prefix}.params must contain exactly equals or equals_ir_path")
+            elif kind=="cells_blank":
+                keys=params.get("column_keys")
+                if (set(params)!={"column_keys"} or not isinstance(keys,list) or not keys
+                    or any(not isinstance(key,str) or key not in SEMANTIC_KEYS for key in keys)
+                    or len(keys)!=len(set(keys))):
+                    errors.append(f"{prefix}.params.column_keys must be a non-empty unique semantic-key array")
+            elif kind=="cell_equals":
+                key=params.get("column_key"); value=params.get("equals")
+                if set(params)!={"column_key","equals"} or not isinstance(key,str) or key not in SEMANTIC_KEYS or not isinstance(value,(str,int,float,bool)) or value is None:
+                    errors.append(f"{prefix}.params requires a semantic column_key and scalar equals value")
+            elif kind=="paired_values":
+                required={"left_column_key","left_ir_path","right_column_key","right_ir_path","pair_group","alignment","require_equal_length"}
+                if set(params)!=required or params.get("left_column_key")!="content" or params.get("left_ir_path")!="cases[].步骤[].动作" or params.get("right_column_key")!="expected" or params.get("right_ir_path")!="cases[].步骤[].预期" or not isinstance(params.get("pair_group"),str) or not params["pair_group"].strip() or params.get("alignment")!="by_index" or params.get("require_equal_length") is not True:
+                    errors.append(f"{prefix}.params does not match the supported paired_values contract")
+            elif kind=="sheet_count":
+                value=params.get("equals")
+                if set(params)!={"equals"} or isinstance(value,bool) or not isinstance(value,int) or value<1: errors.append(f"{prefix}.params.equals must be a positive integer")
+            elif kind=="sheet_name":
+                if set(params)!={"equals"} or not isinstance(params.get("equals"),str) or not params["equals"].strip(): errors.append(f"{prefix}.params.equals must be a non-empty string")
+            elif kind=="no_blank_rows":
+                if set(params)!={"enabled"} or not isinstance(params.get("enabled"),bool): errors.append(f"{prefix}.params.enabled must be boolean")
     return errors
 
 def _lookup_path(case: dict, path: str, step_index: int | None):
@@ -344,38 +397,59 @@ def render_step_rows(cases: list[dict], precondition_cell: Callable[[Any],str], 
             rows.append([_step_row_profile_value(case, column, row_context, precondition_cell) for column in profile["columns"]])
     return rows,contexts
 
-def validate_row_rules(profile: dict, cases: list[dict], rows: list[list[str]], contexts: list[dict]) -> list[str]:
-    """Execute the default row_rules as assertions; rules never mutate cell values."""
+def validate_row_rules(profile: dict, cases: list[dict], rows: list[list[str]], contexts: list[dict], degraded_notes: list[str] | None=None) -> list[str]:
+    """Execute Profile row assertions in stable rule-ID order; warnings are disclosed."""
     errors=[]
     columns={col["semantic_key"]:i for i,col in enumerate(profile.get("columns",[]))}
-    rules=(profile.get("row_rules") or {}).get("rules",[])
+    rules=sorted((profile.get("row_rules") or {}).get("rules",[]),key=lambda item:item.get("id",""))
+    warnings=degraded_notes if degraded_notes is not None else []
     for rule in rules:
         kind=rule.get("type"); params=rule.get("params") or {}; when=rule.get("when") or {}
         scope=when.get("row_scope")
+        failures=[]
         if kind=="row_count":
-            for case_index in range(len(cases)):
-                count=sum(1 for ctx in contexts if ctx["case_index"]==case_index and (scope is None or ctx["row_scope"]==scope))
-                if "equals" in params and count!=params["equals"]: errors.append(f"{rule['id']}: row count must equal {params['equals']}")
-                if "min" in params and count<params["min"]: errors.append(f"{rule['id']}: row count must be at least {params['min']}")
+            for case_index,case in enumerate(cases):
+                actual=sum(1 for ctx in contexts if ctx["case_index"]==case_index and (scope is None or ctx["row_scope"]==scope))
+                expected=len(case.get("steps") or []) if params.get("equals_ir_path")=="cases[].步骤.length" else params.get("equals")
+                if expected is not None and actual!=expected:
+                    failures.append(f"case {case_index+1}: row count {actual} != {expected}")
         elif kind=="cells_blank":
             for ctx in contexts:
                 if scope is not None and ctx["row_scope"]!=scope: continue
                 row=rows[ctx["row_index"]]
                 for key in params.get("column_keys",[]):
-                    if key not in columns: errors.append(f"{rule['id']}: unknown column key {key}")
-                    elif row[columns[key]] not in (None,""): errors.append(f"{rule['id']}: {key} must be blank for {ctx['row_scope']} row")
+                    if key not in columns: failures.append(f"unknown column key {key}")
+                    elif row[columns[key]] not in (None,""): failures.append(f"{key} must be blank for {ctx['row_scope']} row")
+        elif kind=="cell_equals":
+            key=params.get("column_key")
+            if key not in columns:
+                failures.append(f"unknown column key {key}")
+            else:
+                for ctx in contexts:
+                    if scope is not None and ctx["row_scope"]!=scope: continue
+                    actual=rows[ctx["row_index"]][columns[key]]
+                    if actual!=str(params.get("equals")):
+                        failures.append(f"{key} must equal {params.get('equals')!r} for {ctx['row_scope']} row")
         elif kind=="paired_values":
             for index,case in enumerate(cases):
                 steps=case.get("steps") or []
-                left=[x.get("step") for x in steps]
-                right=[x.get("expected") for x in steps]
-                if params.get("require_equal_length") and len(left)!=len(right): errors.append(f"{rule['id']}: paired arrays have different lengths for case {index+1}")
-        elif kind=="sheet_count" and params.get("equals")!=1:
-            errors.append(f"{rule['id']}: workbook must contain exactly one sheet")
-        elif kind=="sheet_name" and params.get("equals")!=profile.get("sheet_name"):
-            errors.append(f"{rule['id']}: sheet name assertion conflicts with profile")
-        elif kind=="no_blank_rows" and params.get("enabled") is True and any(not row for row in rows):
-            errors.append(f"{rule['id']}: blank rows are not allowed")
+                left=[item.get("step") for item in steps]
+                right=[item.get("expected") for item in steps]
+                if params.get("require_equal_length") and len(left)!=len(right):
+                    failures.append(f"paired arrays have different lengths for case {index+1}")
+                if params.get("require_equal_length") and any(value in (None,"") for value in left+right):
+                    failures.append(f"paired arrays contain empty values for case {index+1}")
+        elif kind=="sheet_count":
+            if params.get("equals")!=1: failures.append("workbook must contain exactly one sheet")
+        elif kind=="sheet_name":
+            if params.get("equals")!=profile.get("sheet_name"): failures.append("sheet name assertion conflicts with profile")
+        elif kind=="no_blank_rows" and params.get("enabled") is True:
+            if any(not any(value not in (None,"") for value in row) for row in rows):
+                failures.append("blank rows are not allowed")
+        if failures:
+            message=f"{rule.get('id','<unknown>')}: "+"; ".join(failures)
+            if rule.get("on_failure","error")=="warning": warnings.append(message)
+            else: errors.append(message)
     return errors
 
 def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profile_id: str="customer.upload") -> dict:
@@ -427,7 +501,7 @@ def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profil
         "layout":"wide","sheet_name":"测试用例","columns":columns,
         "row_rules":{"schema_version":1,"rules":[
             {"id":"customer.case.count","type":"row_count","scope":"per_case","when":{"row_scope":"case"},"params":{"equals":1},"on_failure":"error"},
-            {"id":"customer.steps.expected.pair","type":"paired_values","scope":"per_case","params":{"left_column_key":"content","right_column_key":"expected","pair_group":"steps","alignment":"by_index","require_equal_length":True},"on_failure":"error"},
+            {"id":"customer.steps.expected.pair","type":"paired_values","scope":"per_case","params":{"left_column_key":"content","left_ir_path":"cases[].步骤[].动作","right_column_key":"expected","right_ir_path":"cases[].步骤[].预期","pair_group":"steps","alignment":"by_index","require_equal_length":True},"on_failure":"error"},
             {"id":"customer.workbook.sheet.count","type":"sheet_count","scope":"workbook","params":{"equals":1},"on_failure":"error"},
             {"id":"customer.sheet.name","type":"sheet_name","scope":"sheet","params":{"equals":"测试用例"},"on_failure":"error"}
         ]}

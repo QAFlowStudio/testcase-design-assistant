@@ -1376,7 +1376,8 @@ def build_horizontal_sheet(cases: list, profile: dict | None = None) -> dict:
     profile = profile or default_profile()
     columns = [column["header"] for column in profile["columns"]]
     rows, row_contexts = render_step_rows(cases, precondition_cell, profile=profile)
-    rule_errors = validate_row_rules(profile, cases, rows, row_contexts)
+    rule_warnings = []
+    rule_errors = validate_row_rules(profile, cases, rows, row_contexts, degraded_notes=rule_warnings)
     if rule_errors:
         raise ValueError("Template Profile row_rules failed: " + "; ".join(rule_errors))
 
@@ -1428,6 +1429,7 @@ def build_horizontal_sheet(cases: list, profile: dict | None = None) -> dict:
         "boundary_rows": sorted(set(boundary_rows)),
         "autofilter": autofilter,
         "freeze_header": bool(profile.get("frozen_header", {}).get("enabled")),
+        "degraded_notes": rule_warnings,
     }
 
 

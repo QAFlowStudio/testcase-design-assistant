@@ -3,7 +3,7 @@
 from __future__ import annotations
 import json
 from pathlib import Path
-from template_profile import default_profile, validate_profile, content_fingerprint, canonical_json, render_step_rows, create_snapshot, validate_snapshot, profile_from_headers
+from template_profile import default_profile, validate_profile, content_fingerprint, canonical_json, render_step_rows, validate_row_rules, create_snapshot, validate_snapshot, profile_from_headers
 from build_testcase_workbook import build_horizontal_sheet
 
 def main():
@@ -62,6 +62,30 @@ def main():
     assert any("semantic_key" in e for e in validate_profile(bad))
     bad=json.loads(json.dumps(profile)); bad["row_rules"]["schema_version"]=2
     assert any("row_rules" in e for e in validate_profile(bad))
+    # The validator and executor must implement the complete SDD row_rules type set.
+    assert not any(rule["type"]=="cell_equals" for rule in profile["row_rules"]["rules"])
+    rule_profile=json.loads(json.dumps(profile))
+    rule_profile["row_rules"]["rules"].append({"id":"test.step.marker.equals","type":"cell_equals","scope":"per_row","when":{"row_scope":"step"},"params":{"column_key":"row_marker","equals":"步骤"},"on_failure":"error"})
+    rule_profile["row_rules"]["rules"].append({"id":"test.sheet.no_blank","type":"no_blank_rows","scope":"sheet","params":{"enabled":True},"on_failure":"error"})
+    assert not validate_profile(rule_profile),validate_profile(rule_profile)
+    assert validate_row_rules(rule_profile,cases,rows,ctx)==[]
+    bad_rule=json.loads(json.dumps(rule_profile))
+    bad_rule["row_rules"]["rules"][0]["params"]={"min":1}
+    assert any("equals or equals_ir_path" in error for error in validate_profile(bad_rule))
+    bad_rule=json.loads(json.dumps(rule_profile))
+    bad_rule["row_rules"]["rules"].append({"id":"test.unsupported","type":"unknown","scope":"sheet","params":{},"on_failure":"error"})
+    assert any("type is unsupported" in error for error in validate_profile(bad_rule))
+    step_count_profile=json.loads(json.dumps(profile))
+    step_count_profile["row_rules"]["rules"]=[{"id":"test.step.count","type":"row_count","scope":"per_case","when":{"row_scope":"step"},"params":{"equals_ir_path":"cases[].步骤.length"},"on_failure":"error"}]
+    assert validate_row_rules(step_count_profile,cases,rows,ctx)==[]
+    step_count_profile["row_rules"]["rules"][0]["params"]={"equals":1}
+    assert any("row count" in error for error in validate_row_rules(step_count_profile,cases,rows,ctx))
+    warning_profile=json.loads(json.dumps(rule_profile))
+    warning_profile["row_rules"]["rules"][-1]["on_failure"]="warning"
+    warning_notes=[]
+    blank_rows=rows+[[""]*len(rows[0])]
+    assert validate_row_rules(warning_profile,cases,blank_rows,ctx,warning_notes)==[]
+    assert any("blank rows" in note for note in warning_notes)
     customer=profile_from_headers(["用例编号","用例标题","优先级","用例类型","前提条件","测试步骤","预期结果","执行结果","备注","客户自定义字段"])
     assert not validate_profile(customer),validate_profile(customer)
     assert customer["layout"]=="wide" and customer["source"]=="customer"
