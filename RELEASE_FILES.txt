@@ -71,7 +71,7 @@ templates/red-team-template.csv
 templates/requirements-template.csv
 templates/review-record-template.md
 templates/tmp-template.csv
-SDD_v1.11.md
+
 references/template-contract.md
 scripts/artifact_passing_contract.py
 scripts/selftest_artifact_passing.py

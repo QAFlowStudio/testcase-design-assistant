@@ -7,7 +7,7 @@
 
   <p>
     <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=main" alt="Main branch CI"></a>
-    <img src="https://img.shields.io/badge/Skill-v3.9.0-2563EB" alt="Skill version 3.9.0">
+    <img src="https://img.shields.io/badge/Skill-v3.10.0-2563EB" alt="Skill version 3.10.0">
     <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
     <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
     <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
@@ -47,6 +47,7 @@
 | **稳定身份与局部门禁** | 增量修订以不可变 case_uid 追踪用例；ERROR、WARNING、ADVISORY 和范围阻断采用统一处置规则。 |
 | **多层质量门禁** | 脚本校验结构、字段和追溯；Agent 结合原文核对业务语义、E2E 分类及覆盖有效性。 |
 | **动态升级，减少重复分析** | 发现新风险或依赖时，重新评估并局部升级，只重算受影响范围，复用已验证结果。 |
+| **模板解耦与客户定制** | 支持内置默认模板与客户定制模板，默认零配置即等同现状；关键列缺失会阻断交付并披露差异。 |
 
 ## 工作流程
 
@@ -128,6 +129,9 @@
 | 需求变更 | 「根据本次需求变更，只修订受影响的测试用例。」 |
 | 用例压量 | 「检查重复和可合并场景，在不损失覆盖的前提下精简用例。」 |
 | 检查覆盖 / 导出 | 「检查需求覆盖并补齐遗漏。」 / 「校验现有设计后重新导出 Excel。」 |
+| 需求质量分析 | 「评估这份需求的质量和可测试性，输出分析报告，不生成用例。」 |
+| 需求文档评审 | 「从测试角度评审这份需求文档，找出问题并给出修改建议。」 |
+| 自定义模板交付 | 「按我提供的模板表头/模板文件生成 Excel。」 |
 
 提供 **Codex** 和 **Claude Code** 的运行说明，共用同一套设计规则；实际文件读取、命令执行和外部工具能力取决于宿主版本、会话权限及环境。Claude Code 的安装发现与端到端行为需在目标环境验收。详见：[Codex](references/codex-runtime.md) · [Claude Code](references/claude-code-runtime.md)。
 
@@ -174,6 +178,7 @@
 - [统一质量门禁](references/quality-gates.md)：ERROR / WARNING / ADVISORY / SCOPE_BLOCKED 与任务级阻断规则。
 - [工作流与自动交付](references/codex-workflow.md) · [自动交付规则](references/autonomous-delivery.md)：任务阶段路由、修复边界与交付门禁。
 - [输出格式](references/output-formats.md)：JSON、Excel、模板及在线表格输出契约。
+- [模板契约](references/template-contract.md)：模板 Profile 契约与客户定制模板接入。
 - [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md)：当前流程、逻辑依赖、路由路径、能力等级、改进优先级与定向自测策略。
 - [Agent 行为评测](evals/README.md)：固定场景与独立判分协议；评测汇总器不自动调用模型或宿主。
 - [贡献指南](CONTRIBUTING.md) · [许可说明](LICENSE.txt)

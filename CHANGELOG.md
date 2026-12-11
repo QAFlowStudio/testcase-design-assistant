@@ -1,6 +1,6 @@
 # 变更记录
 
-## Unreleased
+## 2026-12-11 — source-version 3.10.0 / codex-adaptation 20 → 21
 
 - 新增 `requirement_quality_analysis` 与 `requirement_review` 需求侧任务路由，明确 3R → `semantic_review` 映射及只读边界。
 - 引入 Template Profile 契约与内置默认 Profile，默认逐步骤行由统一解析器生成。

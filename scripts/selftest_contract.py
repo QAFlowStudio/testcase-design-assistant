@@ -545,6 +545,26 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises(DesignValidationError):
                 validate_export_sheet({"name":"测试用例","columns":["Title"],"rows":[["中"*151]]},"wide",B.ALIASES,B._norm)
 
+    def test_export_sheet_profile_semantic_localization(self):
+        from template_profile import default_profile
+        profile=default_profile()
+        marker=next(c for c in profile["columns"] if c["semantic_key"]=="row_marker")
+        # 模拟客户模板把 row_marker 列移到末尾（列序漂移）
+        profile["columns"]=[c for c in profile["columns"] if c["semantic_key"]!="row_marker"]+[marker]
+        headers=[c["header"] for c in profile["columns"]]
+        content_idx=headers.index("用例内容")
+        marker_idx=headers.index("标识")
+        row=[""]*len(headers)
+        row[0]="TC-001"
+        row[content_idx]="中"*101
+        row[marker_idx]="前提条件"
+        sheet={"name":"测试用例","columns":headers,"rows":[row]}
+        # 提供 profile：按 semantic_key 定位 row_marker（末尾）→ 识别前置条件行 → 阻断超长
+        with self.assertRaises(DesignValidationError):
+            validate_export_sheet(sheet,"horizontal",B.ALIASES,B._norm,profile=profile)
+        # 不提供 profile：回退固定列位置 row[4]（此处为内容列，非"前提条件"）→ 不误判
+        validate_export_sheet(sheet,"horizontal",B.ALIASES,B._norm)
+
     def test_legacy_mode_and_csv(self):
         result=F.build(base_data(),None,"")
         self.assertEqual(result["title_contract"]["mode"],"legacy_unstructured")

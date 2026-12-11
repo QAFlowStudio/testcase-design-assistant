@@ -47,7 +47,10 @@ def main() -> int:
                 errors.append("frontmatter: description must identify the task and usage intent")
 
     # Validate local Markdown links in the human-facing docs and all reference docs.
-    markdown_files = [p for p in ROOT.rglob("*.md") if ".git" not in p.parts]
+    # .codeartsdoer is the agent/IDE working directory (specs, temp, mcp metadata) and is
+    # not part of the shipped skill, so it is excluded just like outputs/work.
+    markdown_files = [p for p in ROOT.rglob("*.md")
+                      if ".git" not in p.parts and ".codeartsdoer" not in p.parts]
     link_pattern = re.compile(r"!?(?:\[[^\]]*\])\(([^)]+)\)")
     for source_path in markdown_files:
         text = source_path.read_text(encoding="utf-8")
@@ -80,7 +83,7 @@ def main() -> int:
                 errors.append(f"release_manifest: unsafe path {entry}")
                 continue
             require_file(entry)
-        excluded_roots = {".git", "__pycache__", "outputs", "work"}
+        excluded_roots = {".git", "__pycache__", "outputs", "work", ".codeartsdoer"}
         actual_files = {
             path.relative_to(ROOT).as_posix()
             for path in ROOT.rglob("*")
@@ -112,7 +115,7 @@ def main() -> int:
             "scripts/validation_contract.py",
             "scripts/selftest_validation_contract.py",
             "scripts/selftest_revision_impact.py",
-            "SDD_v1.11.md",
+
             "references/template-contract.md",
             "scripts/artifact_passing_contract.py",
             "scripts/selftest_artifact_passing.py",

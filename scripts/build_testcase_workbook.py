@@ -2126,7 +2126,7 @@ def build(
         inherited_snapshot=inherited_from_snapshot,
         degraded_notes=warnings,
     )
-    validate_export_sheet(sheets[0], layout, ALIASES, _norm)
+    validate_export_sheet(sheets[0], layout, ALIASES, _norm, profile=profile)
 
     reqs = collect_requirements(data, tmps, cases)
     redteam = [

@@ -3,8 +3,8 @@ name: testcase-design-assistant
 description: "为软件需求提供需求质量分析、需求文档评审，生成 TMP、功能及端到端测试用例及单页 Excel；当用户要求需求分析/评审、测试用例设计、用例评审、修订、补漏或压量时使用。不生成或执行自动化脚本。"
 license: "使用许可见 LICENSE.txt。"
 metadata:
-  source-version: "3.9.0"
-  codex-adaptation: "20"
+  source-version: "3.10.0"
+  codex-adaptation: "21"
 ---
 
 # 功能测试用例设计与交付

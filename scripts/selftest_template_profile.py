@@ -6,13 +6,19 @@ import tempfile
 import zipfile
 from pathlib import Path
 from template_profile import default_profile, validate_profile, content_fingerprint, canonical_json, render_step_rows, validate_row_rules, create_snapshot, validate_snapshot, profile_from_headers
-from build_testcase_workbook import build_horizontal_sheet, build_wide_sheet
+from build_testcase_workbook import (
+    HORIZONTAL_HEADER, resolve_layout, build_horizontal_sheet, build_wide_sheet,
+)
 from xlsx_writer import write_xlsx
 
 def main():
     profile=default_profile()
     saved=json.loads((Path(__file__).resolve().parents[1]/"templates"/"default-template-profile.json").read_text(encoding="utf-8"))
     assert saved==profile, "checked-in default profile must match the resolver default"
+    # RU4 默认零回归三重对拍：模块常量种子 == default_profile 列序 == 默认渲染列序。
+    default_headers=[c["header"] for c in profile["columns"]]
+    assert HORIZONTAL_HEADER == default_headers, "常量和 profile 列序漂移"
+    assert resolve_layout({}, None) == ("horizontal", HORIZONTAL_HEADER, "built-in horizontal layout")
     errors=validate_profile(profile)
     assert not errors, errors
     assert content_fingerprint(profile).startswith("sha256:")
