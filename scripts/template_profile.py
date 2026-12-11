@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Template Profile contract and deterministic row resolver (stdlib only)."""
+from __future__ import annotations
+import hashlib
+import json
+from typing import Any, Callable
+
+TEMPLATE_SCHEMA_VERSION = 1
+ROW_SCOPES = {"precondition", "step", "case"}
+JOIN_MODES = {"none", "nonewline", "numbered_newline"}
+EMPTY_POLICIES = {"blank", "literal", "error"}
+SEMANTIC_KEYS = {"case_id", "title", "priority", "case_type", "row_marker", "content", "expected", "execution_result", "remarks"}
+
+def canonical_json(value: Any) -> bytes:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+def content_fingerprint(profile: dict) -> str:
+    payload = dict(profile)
+    payload.pop("content_fingerprint", None)
+    return "sha256:" + hashlib.sha256(canonical_json(payload)).hexdigest()
+
+def default_profile() -> dict:
+    return {
+        "template_schema_version": 1,
+        "profile_id": "builtin.default",
+        "profile_version": "1.0.0",
+        "layout": "step_rows",
+        "sheet_name": "测试用例",
+        "columns": [
+            {"semantic_key":"case_id","header":"用例编号","ir_binding":{"sources":[{"row_scope":"precondition","path":"cases[].用例编号","join":"none","on_empty":"error"}],"value_by_row_scope":{"step":""}}},
+            {"semantic_key":"title","header":"用例标题","ir_binding":{"sources":[{"row_scope":"precondition","path":"cases[].用例标题","join":"none","on_empty":"error"}],"value_by_row_scope":{"step":""}}},
+            {"semantic_key":"priority","header":"优先级","ir_binding":{"sources":[{"row_scope":"precondition","path":"cases[].优先级","join":"none","on_empty":"error"}],"value_by_row_scope":{"step":""}}},
+            {"semantic_key":"case_type","header":"用例类型","ir_binding":{"sources":[{"row_scope":"precondition","path":"cases[].用例类型","join":"none","on_empty":"error"}],"value_by_row_scope":{"step":""}}},
+            {"semantic_key":"row_marker","header":"标识","ir_binding":{"value_by_row_scope":{"precondition":"前提条件","step":"步骤"}}},
+            {"semantic_key":"content","header":"用例内容","ir_binding":{"sources":[{"row_scope":"precondition","path":"cases[].前置条件","join":"numbered_newline","on_empty":"literal","empty_value":"无"},{"row_scope":"step","path":"cases[].步骤[].动作","join":"none","on_empty":"error"}]}},
+            {"semantic_key":"expected","header":"预期结果","ir_binding":{"sources":[{"row_scope":"step","path":"cases[].步骤[].预期","join":"none","on_empty":"error"}],"value_by_row_scope":{"precondition":""}}},
+            {"semantic_key":"execution_result","header":"执行结果","ir_binding":{"value_by_row_scope":{"precondition":"","step":"NOT RUN"}}},
+            {"semantic_key":"remarks","header":"备注","ir_binding":{"value_by_row_scope":{"precondition":"","step":""}}}
+        ],
+        "row_rules": {
+            "schema_version": 1,
+            "rules": [
+                {"id":"default.precondition.count","type":"row_count","scope":"per_case","when":{"row_scope":"precondition"},"params":{"equals":1},"on_failure":"error"},
+                {"id":"default.step.count","type":"row_count","scope":"per_case","when":{"row_scope":"step"},"params":{"min":1},"on_failure":"error"},
+                {"id":"default.step.metadata.blank","type":"cells_blank","scope":"per_row","when":{"row_scope":"step"},"params":{"column_keys":["case_id","title","priority","case_type"]},"on_failure":"error"},
+                {"id":"default.precondition.expected.blank","type":"cells_blank","scope":"per_row","when":{"row_scope":"precondition"},"params":{"column_keys":["expected","execution_result"]},"on_failure":"error"},
+                {"id":"default.step.expected.pair","type":"paired_values","scope":"per_case","params":{"left_column_key":"content","right_column_key":"expected","pair_group":"steps","alignment":"by_index","require_equal_length":True},"on_failure":"error"},
+                {"id":"default.workbook.sheet.count","type":"sheet_count","scope":"workbook","params":{"equals":1},"on_failure":"error"},
+                {"id":"default.sheet.name","type":"sheet_name","scope":"sheet","params":{"equals":"测试用例"},"on_failure":"error"}
+            ]
+        }
+    }
+
+def validate_profile(profile: Any) -> list[str]:
+    errors=[]
+    if not isinstance(profile,dict):
+        return ["profile must be an object"]
+    if profile.get("template_schema_version") != TEMPLATE_SCHEMA_VERSION:
+        errors.append("template_schema_version must be integer 1")
+    if not isinstance(profile.get("profile_id"),str) or not profile["profile_id"].strip():
+        errors.append("profile_id is required")
+    if not isinstance(profile.get("profile_version"),str) or not profile["profile_version"].strip():
+        errors.append("profile_version is required")
+    if profile.get("layout") not in {"step_rows","wide"}:
+        errors.append("layout must be step_rows or wide")
+    if not isinstance(profile.get("sheet_name"),str) or not profile["sheet_name"].strip():
+        errors.append("sheet_name is required")
+    columns=profile.get("columns")
+    if not isinstance(columns,list) or not columns:
+        errors.append("columns must be a non-empty array")
+        columns=[]
+    seen=set()
+    for i,col in enumerate(columns,1):
+        if not isinstance(col,dict):
+            errors.append(f"columns[{i}] must be an object"); continue
+        key=col.get("semantic_key")
+        if key not in SEMANTIC_KEYS: errors.append(f"columns[{i}].semantic_key is invalid")
+        if key in seen: errors.append(f"duplicate semantic_key: {key}")
+        seen.add(key)
+        if not isinstance(col.get("header"),str) or not col["header"].strip(): errors.append(f"columns[{i}].header is required")
+        binding=col.get("ir_binding")
+        if not isinstance(binding,dict): errors.append(f"columns[{i}].ir_binding must be an object"); continue
+        sources=binding.get("sources",[])
+        values=binding.get("value_by_row_scope")
+        constant="constant" in binding
+        if sum(bool(x) for x in (sources,values,constant)) > 1 and not (sources and values):
+            errors.append(f"columns[{i}] binding modes are mutually exclusive")
+        if sources and not isinstance(sources,list): errors.append(f"columns[{i}].sources must be an array")
+        source_scopes=set()
+        for j,src in enumerate(sources if isinstance(sources,list) else [],1):
+            if not isinstance(src,dict): errors.append(f"columns[{i}].sources[{j}] must be an object"); continue
+            scope=src.get("row_scope")
+            if scope not in ROW_SCOPES: errors.append(f"columns[{i}].sources[{j}].row_scope is invalid")
+            if scope in source_scopes: errors.append(f"columns[{i}] has duplicate source row_scope {scope}")
+            source_scopes.add(scope)
+            if not isinstance(src.get("path"),str) or not src["path"].startswith("cases[]"): errors.append(f"columns[{i}].sources[{j}].path must be an IR path rooted at cases[]")
+            if src.get("join","none") not in JOIN_MODES: errors.append(f"columns[{i}].sources[{j}].join is invalid")
+            policy=src.get("on_empty","error")
+            if policy not in EMPTY_POLICIES: errors.append(f"columns[{i}].sources[{j}].on_empty is invalid")
+            if policy=="literal" and "empty_value" not in src: errors.append(f"columns[{i}].sources[{j}] literal on_empty requires empty_value")
+        if values is not None:
+            if not isinstance(values,dict) or not values: errors.append(f"columns[{i}].value_by_row_scope must be a non-empty object")
+            else:
+                for scope in values:
+                    if scope not in ROW_SCOPES: errors.append(f"columns[{i}].value_by_row_scope has invalid scope {scope}")
+                    if scope in source_scopes: errors.append(f"columns[{i}] source and value both define {scope}")
+        if constant and (sources or values): errors.append(f"columns[{i}].constant conflicts with other bindings")
+    row_rules=profile.get("row_rules")
+    if not isinstance(row_rules,dict) or row_rules.get("schema_version")!=1 or not isinstance(row_rules.get("rules"),list):
+        errors.append("row_rules must use schema_version 1 and a rules array")
+    else:
+        ids=set()
+        allowed={"row_count","cells_blank","paired_values","sheet_count","sheet_name"}
+        for i,rule in enumerate(row_rules["rules"],1):
+            if not isinstance(rule,dict): errors.append(f"row_rules.rules[{i}] must be an object"); continue
+            rid=rule.get("id")
+            if not isinstance(rid,str) or not rid.strip() or rid in ids: errors.append(f"row_rules.rules[{i}].id must be unique and non-empty")
+            ids.add(rid)
+            if rule.get("type") not in allowed: errors.append(f"row_rules.rules[{i}].type is unsupported")
+            if rule.get("on_failure") not in {"error","warning"}: errors.append(f"row_rules.rules[{i}].on_failure must be error or warning")
+    return errors
+
+def _lookup_path(case: dict, path: str, step_index: int | None):
+    parts=path.removeprefix("cases[].").split(".")
+    current: Any=case
+    for part in parts:
+        if part=="步骤[]":
+            if step_index is None: return current
+            steps=current if isinstance(current,list) else []
+            current=steps[step_index] if step_index < len(steps) else None
+        else:
+            if isinstance(current,dict): current=current.get(part)
+            else: return None
+    return current
+
+def _serialize(value: Any, join: str, on_empty: str, empty_value: Any=None):
+    empty=value is None or value=="" or value==[]
+    if empty:
+        if on_empty=="blank": return ""
+        if on_empty=="literal": return str(empty_value)
+        raise ValueError("required template source is empty")
+    values=value if isinstance(value,list) else [value]
+    if any(v is None or v=="" for v in values): raise ValueError("array contains empty element")
+    if join=="none":
+        if len(values)!=1: raise ValueError("join=none requires exactly one value")
+        return str(values[0])
+    if join=="nonewline": return "".join(str(v) for v in values)
+    if len(values)==1: return str(values[0])
+    return "\n".join(f"{i}. {v}" for i,v in enumerate(values,1))
+
+def render_step_rows(cases: list[dict], precondition_cell: Callable[[Any],str]) -> tuple[list[list[str]],list[dict]]:
+    """Render the built-in step_rows layout from the profile's canonical semantics."""
+    rows=[]; contexts=[]
+    for case_index,case in enumerate(cases):
+        steps=case.get("steps") or [{"step":"","expected":"","result":"NOT RUN"}]
+        pre=precondition_cell(case.get("preconditions",[]))
+        contexts.append({"case_index":case_index,"row_scope":"precondition","row_index":len(rows)})
+        rows.append([case["id"],case["title"],case["priority"],case["case_type"],"前提条件",pre,"","",""])
+        for step_index,item in enumerate(steps):
+            contexts.append({"case_index":case_index,"step_index":step_index,"row_scope":"step","row_index":len(rows)})
+            rows.append(["","","","","步骤",item.get("step",""),item.get("expected",""),item.get("result") or "NOT RUN",""])
+    return rows,contexts
+
+def validate_default_profile() -> list[str]:
+    return validate_profile(default_profile())
