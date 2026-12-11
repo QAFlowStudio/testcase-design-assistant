@@ -2531,3 +2531,7 @@ Profile 的 `columns[]` 每列必须声明到 IR 的取值规则。评审指出�
 4. 若实现暴露 SDD 规格缺陷，暂停受影响实现，先修订 SDD 并记录变更，再继续；不得用门槛豁免免除正确性、安全性或回归测试。
 
 **门槛关系**：本节是针对本次实施授权的明确例外记录，仅覆盖功能实现启动前的双轨评分门槛；SDD 中其他设计约束、实现要求、验收条件与诚实性要求继续有效。
+
+### 14.12 意图识别契约的实现级 Schema 补充
+
+为落实 §5.2/§5.7 的双信号意图识别，并保持旧报告兼容，新增可选 `intent` 对象。其字段为 `instruction_signals`（非空字符串数组）、`material_type`（非空字符串，推荐值 `requirement_document` / `existing_cases` / `mixed` / `none` / `unknown) 与可选 `disambiguation`。后者结构为 `required: boolean`、`status: not_required|pending|confirmed`；当 `required=true` 时必须有 `reason` 和唯一 `question`，当 `status=confirmed` 时还必须有 `user_confirmation`。待确认状态不得同时存在 routing；可输出 `decision=BLOCKED` 和问题。旧报告缺少 `intent` 时继续按旧契约校验。此 Schema 是对 v1.11 原“字段定义”未细化部分的实施补充，不改变双信号判定原则。
