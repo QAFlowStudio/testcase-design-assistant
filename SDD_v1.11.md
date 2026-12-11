@@ -998,3 +998,1536 @@ flowchart TD
         BR["从全绿 main 创建 review 分支"]:::base
     end
     subgraph P1["波次1 · 设计定稿（设计轨）"]
+        D1["D-INT / D-TASK / D-OUT"]:::design
+        D2["D-TPL 模板解耦设计"]:::design
+        R1["R1~R5 路由设计"]:::design
+        T1["T1~T5 模板设计"]:::design
+    end
+    subgraph P2["波次2 · 规则定稿（规则轨）"]
+        SK["SKILL / 路由 / 契约规则规格"]:::rule
+        CT["唯一来源与兼容规则"]:::rule
+    end
+    subgraph P3["波次3 · 功能实现准入门"]
+        GATE{"设计 10/10、规则 10/10 且基线仍有效？"}:::gate
+    end
+    subgraph P4["波次4 · 功能分支核心实现"]
+        SI["规范文件 + S-INT 契约脚本"]:::base
+        ST["S-TPL 解析 / 适配"]:::base
+        SG["S-GEN 渲染"]:::base
+        SV["S-VAL 校验"]:::base
+    end
+    subgraph P5["波次5 · EVAL / 映射 / CI 集成"]
+        EV["EVAL32~35 可执行化"]:::base
+        MP["G2 映射生成与校验"]:::base
+        CI["集成测试与 CI"]:::base
+    end
+    subgraph P6["波次6 · 实践留证（不评分）"]
+        PR["CAP评测 + 双宿主冒烟 + 证据归档"]:::practice
+    end
+
+    G1 --> BR
+    BR --> D1
+    BR --> D2
+    G1 --> GATE
+    D1 --> R1
+    D2 --> T1
+    R1 --> SK
+    T1 --> SK
+    R1 --> CT
+    T1 --> CT
+    SK --> GATE
+    CT --> GATE
+    GATE -->|"满分 / 允许实现"| SI
+    GATE -->|"满分 / 允许实现"| ST
+    GATE -->|"设计未满分 / 退回"| D1
+    GATE -->|"规则未满分 / 退回"| D2
+    GATE -->|"基线失效 / 退回波次0"| G1
+    SI --> SV
+    ST --> SG --> SV
+    R1 --> EV
+    T1 --> EV
+    CT --> MP
+    SV --> EV
+    SV --> MP
+    SV --> CI
+    EV --> CI
+    MP --> CI
+    CI --> PR
+
+    classDef base fill:#e5e7eb,stroke:#6b7280,color:#111827
+    classDef design fill:#cffafe,stroke:#0891b2,color:#083344
+    classDef rule fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef gate fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef practice fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+```
+
+> 图读法：波次 0 只读核对基线；波次 0.5 在 CI 全绿后创建隔离评审修复分支；波次 1/2 在该分支冻结设计与规则；波次 3 独立复核双轨 10/10，未满分不得开始功能实现；通过后进入波次 4 落地规范、契约、解析、渲染与校验；波次 5 集成 EVAL、映射和 CI；波次 6 进行真实实践留证。全程不含新增宿主适配任务。
+
+### 13.9 与第 9 章路线图的对齐与纠偏
+
+| 第 9 章阶段 | 本章波次 | 说明 |
+|---|---|---|
+| 阶段 0 文档基线 | 波次 0 | 对齐 |
+| 阶段 1 治理基线 | 波次 0 | G1 先行，刷新评估基线 |
+| 阶段 2 多任务意图识别 | 波次 1/2 设计与规则 + 波次 4 实现 + 波次 5 集成 | 先定设计/规则，过门后才实现 |
+| 阶段 2.5 模板解耦 | 波次 1/2 设计与规则 + 波次 4 实现 + 波次 5 集成 | 与路由共享契约文件按波次合并 |
+| 阶段 3 能力验证 | 波次 6 实践 | 真实评测留证，不评分 |
+| 阶段 4/5 工程与质量优化 | 波次 6 实践延伸 | 不评分，仅留证 |
+
+**纠偏点（v1.11）**：波次 0.5 允许在基线 CI 全绿后先创建隔离评审修复分支；波次 3 仍是不可豁免的功能实现前独立门，只有设计轨与规则轨均 10/10 才可开始波次 4。波次 5 是实现后的场景/映射集成验收，不是设计/规则评分门。宿主范围固定为 Codex / Claude Code，全程无新增宿主任务。
+
+### 13.10 规则边界与定义明确性专项（v1.5.2 新增）
+
+本章回应用户追问："规则边界问题、定义不明确问题，这次分析是否识别到、是否给出解决方案"。
+
+#### 13.10.1 识别状态（诚实标注）
+
+- **部分识别，但未成体系**：先前分析确实触及若干边界/定义问题，但分散在不同章节、以别的名义出现，没有以"规则边界 / 定义明确性"为独立维度集中梳理，也缺少针对性解决方案。
+- **已触及的项**：R1（指令意图边界模糊、易默认 new_design）、R2（review 与需求评审的边界）、R4（专业分析映射分散）、T1/T2/T4（模板列定义、客户模板支持边界、列位置硬编码）、CAP-09（规范唯一来源漂移）、G2（文档与实现一致性）、§12.3 的"large≠deep / risk 范围级 / FAST 不共存"等边界纪律。
+- **未识别的项**：多数"术语定义不明确"问题（如 confidence 阈值、risk=unknown 判定、"范围级强化"的粒度、需求侧"只读"的具体禁写清单、客户模板"支持范围保持不变"的精确边界）此前未列为独立问题。
+- **本节补齐**：将上述分散项归并为 **BD 规则边界系列** 与 **DF 定义明确性系列**，逐项给出边界定义与解决方案，并纳入规则轨验收。
+
+#### 13.10.2 BD 系列：规则边界问题与解决方案
+
+| 编号   | 边界问题                                                       | 现状证据                                               | 风险                            | 解决方案（边界定义）                                                         | 落地载体                                       |
+| ---- | ---------------------------------------------------------- | -------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------ |
+| BD-1 | `review`（评审用例）与 `requirement_review`（评审需求）边界不清             | R2：`review` 定义为"评审已有用例产物"，需求侧评审无独立类型               | 用户说"评审"时路由到错误任务、产物不符          | 按**作用对象**划界：对象=用例产物→`review`；对象=需求文档→`requirement_review`；写入判定表    | decision-routing §4 + intent.material_type |
+| BD-2 | `requirement_quality_analysis` 与 `requirement_review` 边界不清 | §5.2 已有定性区分（客观评估 vs 评审意见），但无硬性判据                   | 两类需求侧任务互相串味                   | 按**产出形态**划界：出"分档+可行性结论"→质量分析；出"逐条位置/问题/建议"→评审意见；用户未明确时先确认          | §5.2 边界表 + 输出契约                            |
+| BD-3 | 设计类任务（new_design）与需求侧只读任务边界                                | §5.1"单一基线"原则，需求侧禁写用例                               | 需求侧任务误生成 Excel / 改 cases.json | 定义**只读禁写清单**：禁建/改 cases.json、禁进 1–2A/2B/2C、禁导出 Excel；仅写 work/ 报告   | EVAL-32/33 关键失败断言 + §5.6                   |
+| BD-4 | 修订（revision）与新设计（new_design）边界                             | §4.1 识别顺序①"改基线→revision"                           | 小改动被当新设计重跑全流程                 | 按**是否已有基线 + 是否改基线**划界：已有 cases.json 且目标为改动→revision；无基线→new_design | decision-routing §4 + revision_impact      |
+| BD-5 | `risk_enhanced` 与 fast / deep 的模式边界                        | §12.3：FAST 与 risk_enhanced 不共存；risk 只做范围级          | 既要 fast 又强化、或全局 deep 过度投入     | 硬规则：risk 强化是**范围级 overlay**，base_mode 至少 standard；需强化时禁用 fast      | decision-routing §3/§7 + §12.3.2           |
+| BD-6 | 客户模板"支持范围保持不变"的精确边界                                        | T2：`field-spec.md` §9 明示"不复制样式/合并/公式/原验证/辅助 sheet" | 承诺过度复刻或静默漏列                   | 固定边界：只映射表头与值 + 语义 key；样式/公式/合并/辅助 sheet 明确不支持；差异显式披露               | template-contract.md + §6.8                |
+| BD-7 | 模板 profile 改变时修订任务的适用性边界                                   | §6.6"更换 profile 须重算映射并提示用户"                        | 换模板后 case_uid 引用/编号错位         | 定义：revision 中**不得静默换 profile**；换 profile 触发重新映射 + 引用核对 + 用户确认      | §6.6 + revision_gate_contract              |
+
+#### 13.10.3 DF 系列：定义不明确问题与解决方案
+
+| 编号   | 定义不明确项                 | 现状                        | 风险                            | 解决方案（明确定义）                                                         | 落地载体                                  |
+| ---- | ---------------------- | ------------------------- | ----------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
+| DF-1 | confidence 的取值与阈值未定义   | §4.1 提到 confidence，但无取值口径 | fast 五条件中 confidence=high 无判据 | 定义 confidence 取值（high/medium/low）及 high 的判定条件；与四维评估一致性挂钩           | decision-routing §2/§3                |
+| DF-2 | risk=unknown 的判定与处置未定义 | 旧口径未区分设计类与需求侧分析类 | 直接判 none 导致投入不足，或需求分析误启用设计强化 | 设计类任务：定义 unknown 触发条件并对可识别范围保守强化；需求侧分析类：只报告 unknown 与待确认事项，强制 `risk_overlay=none`、`risk_scopes=[]` | §14.5 DF-2 + decision-routing 风险规则 |
+| DF-3 | "范围级强化"的粒度未定义          | §12.3"强化落到具体 REQ/TMP 范围"  | 强化范围随意、无法验收                   | 设计类任务定义粒度=到 REQ/TMP 编号级并列出 risk_scopes；需求侧分析类只记录风险信号，不启用 risk_scopes/overlay                      | risk_overlay.risk_scopes 契约           |
+| DF-4 | "只读"任务的具体禁写集合未定义       | §5.1/§5.6 定性描述            | 边界靠理解、易越界                     | 枚举禁写产物清单（cases.json、Excel、progress.json 状态/检查点字段、设计检查点）+ 允许写清单（work/ 报告/意见；复合任务仅允许扩展 progress.json.artifacts） | §5.6 输出契约 + EVAL 断言                   |
+| DF-5 | "语义 key"的取值域未定义        | §6.3 给出 key 示例但未成词表       | 客户模板映射不一致、校验失效                | 建立语义 key 标准词表（case_id/content/expected/execution_result 等）；step/precondition 仅为 row_scope，不是独立 key + 别名映射规则  | template-contract.md §词表              |
+| DF-6 | "默认模板零回归"的判定口径未定义 | 多处旧口径写"逐字节对齐" | ZIP 元数据可能造成假失败 | 规范化工作簿结构/行为与基准一致 + 契约测试全绿 + 旧样例回放通过；仅生成器具备确定性时附加逐字节比较 | §14.4.7 + EVAL-35 门禁 |
+| DF-7 | "客户模板差异披露"的范围未定义       | §6.8"报告具体差异"              | 披露不充分或过度曝光                    | 定义必披露字段（unmapped_columns/degraded_notes/关键列缺失）+ 披露格式               | intake_report.json.template + §6.6    |
+
+#### 13.10.4 落地与验收
+
+- **落地位置**：BD-1～2 进 decision-routing §4 判定表与 §5.2；BD-3/DF-4 进 §5.6 输出契约与 EVAL 断言；BD-5/DF-2/DF-3 进 decision-routing §2/§3/§7 与 risk_overlay 契约；BD-6/DF-5/DF-7 进 template-contract.md；BD-7 进 §6.6 与 revision 门禁；DF-1 进 §2/§3；DF-6 进 §6.7 与 EVAL-35。
+- **波次归属**：全部落在**波次 1（设计轨）与波次 2（规则轨）**——边界与definition 属于设计/规则范畴，非实现或实践；在满分门前必须完成。
+- **验收方式**：并入规则轨 RU1/RU2/RU5 的达标判据——每条 BD/DF 须有明确书面定义 + 至少一个契约字段或 EVAL 断言承载；缺任一即对应 RU 项不满分，退回波次 1/2 修补。
+- **口径纪律**：定义必须可判定（有取值、有阈值、有正反例），不接受"视情况""合理判断"等不可验收表述；否则规则轨不予满分。
+
+### 13.11 多轮执行的产物识别与复用（v1.5.3 新增）
+
+本章回应："多轮执行时能否识别到前面的文档，从而减少重新分析？"结论分两层——**同一任务跨会话续跑：已完整实现，是既有能力；复合任务间前序产物消费：契约缺口，需补设计**。依据为 `references/agent-execution-contract.md` 实读，不引入未验证假设。
+
+#### 13.11.1 已实现：同一任务的跨会话恢复与局部复用（非缺口）
+
+现有契约已把"识别前面文档、避免重跑"做成强制机制，证据如下：
+
+| 机制        | 契约条款（`agent-execution-contract.md`）                                                  | 对"减少重新分析"的作用        |
+| --------- | ------------------------------------------------------------------------------------ | ------------------- |
+| 检查点恢复     | §2：新会话先读 `progress.json`、`cases.json` 及来源清单，验证文件存在 / JSON 可解析 / 契约版本 / 关键关联；非零退出不得续跑 | 自动识别前序产物，不凭进度标记跳过校验 |
+| 最后有效检查点续跑 | §2：只从最后一个有效检查点继续，先算受影响范围，再重做依赖该范围的步骤；**不得无故重跑或覆盖未受影响的用户数据**                          | 直接减少重复分析的核心条款       |
+| 进度重建      | §2：进度缺失或与实际文件矛盾时以可验证的实际文件为准重建；无法确认来源/版本则 `BLOCKED`，不猜测                               | 文档与进度不一致时仍能识别真实产物   |
+| 状态-产物对应门  | §1：每个状态（SOURCE_READY→…→DELIVERED）规定必须留下的可恢复产物；`progress_contract.py` 按状态强制检查         | 前序产物是否"可复用"有客观判据    |
+| 最小回归范围    | §6 变更类型矩阵：来源/需求/TMP/用例/编号/门禁/仅模板变化各有明确回归范围，**未受影响范围复用**                              | 需求变化不重跑全流程，只回归依赖闭包  |
+| 校验指纹新鲜度   | §6/§10：任一内容变化使指纹失效，禁止复用旧 `VALIDATED`/`EXPORTED`；须重新封存                                | 防止错误复用过期产物，保证复用安全   |
+| 澄清作增量来源   | §3：澄清答复作为原任务基线的**增量来源记录**，不默认启动全新设计；沿用原任务 ID、基线、输出路径（§5）                             | 多轮澄清不会重建基线或新文件      |
+
+**结论**：用户所说的"多轮执行识别前面文档、减少重新分析"——在**同一任务的续跑、修订、澄清、风险收敛**场景下，现有契约已完整覆盖且是硬性要求，无需新增能力。此前 SDD 第 8.2 节 CAP-05/§12.4 的"局部重算"杠杆也源于此。
+
+#### 13.11.2 缺口：复合任务间"前序产物识别与消费"未定义
+
+| 缺口                   | 表现                                                                                                                             | 证据                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| P1 跨任务产物传递无契约        | 复合序列（如 `requirement_review→new_design`、`review→revision`）中，前序任务产物（质量报告、评审意见）如何被后序任务"识别并作为输入"，`stage_execution` 只定义阶段集合，未定义产物传递 | §5.5/§5.7 只有阶段序列与 task_type，无 `artifacts_passing` 字段 |
+| P2 需求侧报告无稳定引用名       | 需求质量报告 / 需求评审意见写入 `work/`，但无约定的文件命名与引用键，后序任务难以确定性识别                                                                            | §5.6 仅"位于 work/，用户要求时另出 Markdown"                    |
+| P3 复用与重分析的边界未在复合场景定义 | 单一任务有 §6 最小回归矩阵，但跨任务的"哪些前序结论可直接消费、哪些必须重新验证"未列明                                                                                 | §10 仅覆盖路由变更，不覆盖跨 task_type 传递                        |
+
+#### 13.11.3 解决方案
+
+| 缺口 | 方案（摘要；权威定义见 §14.3 六要素闭环）                                                                                                               | 落地载体                                                     | 波次     |
+| -- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------ |
+| P1 | 在 **routing 根节点**增加 `artifacts_passing[]`（权威路径，不嵌套在 `stage_execution` 内）：声明前序产物作为后序输入（如需求评审意见 → new_design 的 open_questions、用例评审意见 → revision 的 review_findings、revision → compression 的 cases 基线）。须含产物版本 / 来源身份 / 内容指纹 / source_manifest 与需求版本 / rule_fingerprint / 失效条件 / 消费前验证六要素，并使用不可变快照 | 波次 1/2 冻结规则规格；波次 4 在 `decision-routing.md` / `agent-execution-contract.md` / `intake_contract.py` 落地；波次 5 集成验证 |
+| P2 | 为需求侧报告、用例评审记录及复合任务用例阶段快照定义稳定引用键；引用值指向按 `routing.run_id` 隔离的不可变路径并登记到 `progress.json.artifacts`（既有可扩展字段），后序按引用键识别，不靠文件名猜测 | 波次 1/2 定义契约；波次 4 落地 run_id 路径与原子引用登记；波次 5 验证 |
+| P3 | 新增"跨任务复用矩阵"：明确前序产物哪些可直接消费（如已确认需求边界、可测试性结论）、哪些须重验（如风险范围、校验指纹、身份映射），沿用 §6 新鲜度规则；前序缺失须显式降级 / 阻断 | 波次 1/2 定义；波次 5 集成验证 |
+
+**纪律**：产物复用不等于跳过门禁——消费前序产物仍须验证其指纹/契约版本有效（复用 §10 新鲜度规则）；需求正文或规则变化后，前序结论按 §6 最小回归矩阵失效并只重算受影响范围。复用收益是"少走不该走的路"，不是"降低合格门槛"。产物传递的完整字段结构、失效条件、消费前验证与缺失策略见 §14.3（本版权威定义）。
+
+#### 13.11.4 验收（并入规则轨）
+
+- RU2 增补：routing 根节点支持 `artifacts_passing[]`（权威路径）且六要素、`source_manifest`、`rule_fingerprint`、`artifact_key` / `consume_as`、`producer_task_id` / `producer_run_id` 齐全；需求分析、用例评审、用例基线三类传递边均有正反例；旧任务无该字段仍通过；新增产物稳定引用键与不可变快照写入 `progress.json.artifacts`。
+- RU3 增补：跨任务复用矩阵与 §6 新鲜度规则一致，无"可直接消费却要求重跑"或"须重验却跳过"的错配。
+- 实践轨仅留证：记录复用前后的对比（哪些阶段被跳过、哪些被重算、产物指纹状态），不评分。
+
+---
+
+## 14. 阻断问题修订与达标复核（v1.6 建立，v1.7/v1.8 按独立评审持续收敛）
+
+本章回应独立评审给出的 **7.5/10「暂不达标」** 结论。评审的 4 项阻断问题**全部成立**：本版以仓库真实契约（`scripts/intake_contract.py`、`references/decision-routing.md`、`references/agent-execution-contract.md`、`references/field-spec.md` 重新实读，commit `48e8c21`）为准逐项修订。本章为**权威定义**：与前文（第 5/6/7/13 章）冲突时，以本章为准；前文合理架构主线不变。
+
+### 14.0 评审结论与修订原则
+
+| 评审发现 | 本版处理 |
+|---|---|
+| 总体 7.5/10，暂不达标 | 接受结论；不进入实施，先修订到"设计轨 10/10、规则轨 10/10"再评审 |
+| 阻断：任务路由与现有契约不兼容 | §14.1 给出两个新 task_type 的完整组合规则、合法序列、主任务判定、精确 stage 集合 |
+| 阻断：单任务/复合任务 `stage_execution` 矛盾 | §14.2 明确两种契约结构与字段出现条件 |
+| 阻断：跨任务产物复用不完整 + 文档矛盾 | §14.3 六要素闭环 + 修复 §7.3/§13.11 的 `progress.json` 表述（已改） |
+| 阻断：Template Profile 未达可实现程度 | §14.4 补齐 IR 映射、逐步骤行、冲突优先级、版本兼容、失败回退、零回归完整行为清单 |
+| P1/P2 其他项 | §14.5 逐项落实 |
+| 达标标准 5 项 | §14.6 达标自查表（对照评审 5 项 + 双轨 10 分） |
+
+**修订原则**：① 以可执行校验器为准——凡写入的契约字段必须能被 `intake_contract.py` / `progress_contract.py` 校验；② 不推倒合理架构——保留意图识别、需求侧只读、Template Profile 分层、双轨满分验收四条主线；③ 定义可判定——每条规则有取值、集合、正反例；④ 修一处查全文——同一事实（如 `progress.json`）在所有章节口径一致。
+
+---
+
+
+
+### 14.1 阻断问题 1：任务路由与现有契约完整化
+
+#### 14.1.1 既有契约事实（实读 `scripts/intake_contract.py` @ SHA dcb7487）
+
+以下内容描述**当前基线实现**，不是本 SDD 的目标扩展规则。表中旧 task_type、旧排序、旧主任务优先级及旧组合限制是兼容性基线；目标扩展只能在明确列出的新增分析链中增加行为，不得反向放宽旧序列。
+
+| 契约点 | 当前基线事实（`_sequence_errors` / `validate_routing` 实读） |
+|---|---|
+| 合法 task_type 集合 | `ROUTING_TASKS = {new_design, revision, review, compression, tmp_only, export_only}`；`task_sequence` 每个元素必须属于此集合 |
+| 设计阶段集合 | `DESIGN_TASKS = {new_design, revision, tmp_only}`；决定是否需要 `assessment` 与非 `not_applicable` 模式 |
+| review 位置与后继 | `review` 若在序列中必须是首位，且只能跟 `revision` 或 `compression`；不能与 `new_design` / `tmp_only` 组合 |
+| new_design 组合 | 复合任务中 `new_design` **只能**与 `compression` 组合，序列恰为 `[new_design, compression]`；不得追加 `export_only` |
+| revision 组合 | `revision` 可单独执行；复合时可为 `[revision, compression]` 或 `[revision, compression, export_only]` |
+| tmp_only | 不可与其他阶段组合 |
+| compression / export_only | `[compression, export_only]` 合法；`export_only` 必须末位，且不能直接跟在 `new_design` 或 `tmp_only` 后 |
+| 排序表 | `order = {review:0, new_design:1, revision:1, tmp_only:1, compression:2, export_only:3}`；序列必须按此非降序 |
+| 最多一个设计阶段 | 序列中 `new_design/revision/tmp_only` 至多 1 个 |
+| 主任务判定 | `primary` 按 `(revision, new_design, tmp_only, compression, review, export_only)` 首次命中；**必须等于** `task_type` |
+| 精确集合校验 | 复合任务 `required_stages` / `skipped_stages` 必须与 `required_by_task` / `skipped_by_task` **集合完全相等**（不接受子集），且不相交 |
+
+**当前基线允许的既有复合序列（精确集合）**：
+
+- `[review, revision]`
+- `[review, compression]`
+- `[review, revision, compression, export_only]`
+- `[new_design, compression]`
+- `[revision, compression]`
+- `[revision, compression, export_only]`
+- `[compression, export_only]`
+
+上述事实仅用于描述 `intake_contract.py @ dcb7487` 的当前基线。新增分析任务后的目标组合规则统一由 §14.1.3 定义；目标规则不得改变以上既有序列的合法性，也不得把当前基线明确拒绝的序列默认为兼容行为。
+**既有精确集合（逐字抄录，作为扩展基线，禁止改动旧值）**：
+
+| task | required_stages | skipped_stages |
+|---|---|---|
+| new_design | requirement_perception, business_testability, req_tmp_analysis, functional_cases, coverage_check, semantic_review | （空） |
+| revision | requirement_perception, business_testability, req_tmp_analysis, functional_cases, coverage_check, semantic_review | （空） |
+| tmp_only | requirement_perception, business_testability, req_tmp_analysis, coverage_check, semantic_review | functional_cases, e2e_cases |
+| review | coverage_check, semantic_review | requirement_perception, business_testability, req_tmp_analysis, functional_cases, e2e_cases, risk_analysis |
+| compression | coverage_check, semantic_review | requirement_perception, business_testability, req_tmp_analysis, functional_cases, e2e_cases, risk_analysis |
+| export_only | structural_validation, export_validation | requirement_perception, business_testability, req_tmp_analysis, functional_cases, e2e_cases, risk_analysis, semantic_review |
+
+> 注：`export_only` 的 `required_stages` 使用门禁名 `structural_validation`/`export_validation`（不在 `STAGE_KEYS` 中，靠 `allowed_stage_names` 并集放过）。新任务不得仿此例外，除非同步扩展 `allowed_stage_names`。
+
+#### 14.1.2 关键发现：需求侧任务不能被当作"非设计任务"简单塞入
+
+评审指出 SC-21 无法通过，其根因比表面更深：`validate_routing()` 只有 **has_design / 非设计** 二分。非设计分支强制 `requirement_perception`、`business_testability`、`req_tmp_analysis` 等设计阶段全部 `skipped`，且 `base_mode=not_applicable`、`risk_overlay=none`。但需求侧任务的**本质工作就是需求感知与可测试性分析**——若归入非设计分支，契约会强制跳过它唯一要做的事，自相矛盾。
+
+**解决方案**：引入第三类 `ANALYSIS_TASKS`，在契约中与设计任务、非设计任务三分，而不是复用现有二分。下表的 `base_mode` 是该任务作为单任务根节点时的值；复合任务根节点仍由主任务决定（§14.1.4）。
+
+| 任务类别 | 成员 | assessment | base_mode | 设计专属阶段 | 语义复核 |
+|---|---|---|---|---|---|
+| 设计类 `DESIGN_TASKS` | new_design, revision, tmp_only | 必填完整六字段 | fast/standard/deep | 按模式 | standard/deep |
+| 分析类 `ANALYSIS_TASKS`（新增） | `requirement_quality_analysis` / `requirement_review` | 必填需求侧子集（见 §14.1.4） | `not_applicable` | 复用需求感知/可测试性，跳过功能/E2E 用例阶段 | 分别为 `skipped` / `standard`（均不出 Excel） |
+| 非设计类 | review, compression, export_only | 不强制 | `not_applicable` | 全 skipped | standard/deep 或 export 跳过 |
+
+#### 14.1.3 新增两个 task_type 的完整组合规则
+
+**新增枚举**：`ROUTING_TASKS` 扩展为八类，追加 `requirement_quality_analysis`、`requirement_review`；`ANALYSIS_TASKS = {requirement_quality_analysis, requirement_review}`。
+
+**合法序列定义（v1.10：显式产生式为唯一权威来源，序列全集由程序生成）**
+
+记 `A` = 分析类（`requirement_review` / `requirement_quality_analysis`），`D_case` = 用例设计类（仅 `new_design` / `revision`，不等同于完整 `DESIGN_TASKS`；`tmp_only` 虽属设计类，但不消费需求分析产物，因此明确排除）。以下语法是唯一权威定义；合法序列全集、总数及测试参数必须由 `scripts/selftest_intake.py` 按语法展开生成，禁止手工维护第二套白名单。
+
+```text
+A := requirement_review | requirement_quality_analysis
+
+单任务 := A | new_design | revision | review | compression | tmp_only | export_only
+
+新增分析复合链 :=
+    A new_design
+  | A revision
+  | A revision compression
+  | A revision compression export_only
+
+既有复合链 :=
+    review revision
+  | review revision compression export_only
+  | review compression
+  | new_design compression
+  | revision compression
+  | revision compression export_only
+  | compression export_only
+
+合法任务序列 := 单任务 | 新增分析复合链 | 既有复合链
+```
+
+**语法解释与生成器契约**：以上采用显式产生式，不使用嵌套可选项表达后缀。特别是 `review revision compression export_only` 是一个完整产生式；不存在 `review revision compression` 产生式。`A` 在展开时分别替换为 `requirement_review` 与 `requirement_quality_analysis`。生成器必须逐个展开产生式、按 task_type 笛卡尔展开 `A`、去重并按固定字典序输出；不得自行推导额外后缀，也不得用“前缀合法”推断更长序列合法。当前语法展开结果用于测试报告，不把序列总数写成第二个权威常量。
+
+**主任务映射校验**：对生成的每条序列，按 AR-8 的优先级计算 `primary`，并断言 `primary == task_type`。具体地，`A→new_design` 的 `task_type=new_design`；`A→revision` 及其压量/导出后缀的 `task_type=revision`；`review→revision` 的 `task_type=revision`；`review→compression` 与 `compression→export_only` 的 `task_type=compression`；单任务的 `task_type` 等于自身。该映射是生成器的第二个独立断言，不以序列合法性替代主任务校验。
+
+约束补充：
+- 复合任务中的 `requirement_quality_analysis` 产物封存到 `work/artifacts/<routing.run_id>/requirement_quality_report.json`；`requirement_review` 产物封存到 `work/artifacts/<routing.run_id>/requirement_review.json`，分别登记稳定引用键并按 §14.3 传递。单任务时写入 `work/` 普通交付路径，不创建 `progress.json`。
+- `A` 只能出现在复合序列首位，最多一个；`A` 后必须且只能有一个 `D_case` 阶段。若该设计阶段为 `new_design`，分析链仅允许 `[A, new_design]`；若为 `revision`，可继续追加 `compression`，再可选末位 `export_only`。该差异用于保持 `new_design` 不得追加 `export_only` 的既有契约。
+- `review` 只能首位；其后可选 `revision` 或 `compression`。若选择 `revision`，只允许继续追加完整后缀 `compression → export_only`；若直接选择 `compression`，序列止于 `compression`，不得追加 `export_only`。不得生成 `[review, revision, compression]`。
+- `new_design` 的复合链仅允许 `[new_design, compression]`，不得追加 `export_only`；`revision` 的复合链允许 `[revision, compression]` 或 `[revision, compression, export_only]`。`new_design`、`revision` 不得同序列共存。
+- `tmp_only` 只能单独执行；`export_only` 只能末位且必须有前序可导出的用例基线；任何阶段不得重复。
+- 全序列必须满足 `order` 非降序：`{review:0, requirement_quality_analysis:0, requirement_review:0, new_design:1, revision:1, tmp_only:1, compression:2, export_only:3}`；不得同时包含 `review` 与分析类任务。
+- 本节语法是**目标契约**的唯一权威来源，但不得覆盖或放宽 §14.1.1 所列的当前基线兼容性约束。所有既有合法序列必须继续通过；当前基线明确不允许的序列不得因语法简写而变为合法。新增行为仅限本节明确列出的分析链，且必须由正向与反向测试证明边界。
+
+**关键判定（明确回答分析链与导出链的边界）**：
+
+| 问题 | 判定 | 理由 |
+|---|---|---|
+| `A → compression` / `A → export_only` | **非法** | 分析报告不产生用例基线，不能直接压量或导出 |
+| `A → D_case` | **合法** | 分析结果作为用例设计/修订输入，设计阶段重新执行自身门禁 |
+| `A → new_design → compression` | **非法** | `new_design` 的既有复合契约只允许 `[new_design, compression]`，不因前置分析任务而扩大后继集合 |
+| `A → revision → compression` | **合法** | 修订既有用例基线后可压量 |
+| `A → revision → compression → export_only` | **合法** | 复用既有用例基线修订后再压量导出 |
+| `A → tmp_only` / `A → review` / `A → A` | **非法** | 不符合分析链单一入口与唯一设计阶段约束 |
+
+**`export_only` 基线解析与兼容规则**：
+- `task_sequence` 含 `export_only` 时，必须在导出前解析到唯一、当前有效的用例基线；此规则是运行前置门禁，不新增必填 routing 字段，避免破坏既有 `export_only` 输入结构。
+- 若同一 `task_sequence` 中存在更早的 `revision` / `compression`，使用本次运行最后一个 `compression` 阶段封存的 `progress.json.artifacts.cases_compression` 快照作为导出基线；否则（单任务 `[export_only]`）使用 `progress.json.artifacts.cases` 指向的既有基线。
+- 基线必须存在、schema v1 可解析、通过现有结构/语义校验，且其当前内容指纹与已封存指纹一致；状态必须为现有契约认可的可导出状态（`VALIDATED` 或其后继 `EXPORTED`）。同时必须解析 `progress.json.artifacts.template_snapshot`，校验 profile schema 版本、profile 版本与 `content_fingerprint`；缺失/不兼容按 §14.4.4/§14.4.6 阻断或走经确认的 legacy 推断。缺失、过期、状态不符或指纹不一致均阻断导出，不得回退到空表或旧文件。
+- 该解析结果仅作为本次执行的内部 `export_baseline` 证据，不额外写入 `routing`；校验复用现有 cases/progress 契约，除非实现评审证明现有校验能力不足，不得擅自改写状态机。
+
+**组合规则（对应 `_sequence_errors` 的补丁，逐条可单测）**：
+
+| 编号 | 规则 | 与既有规则的衔接 |
+|---|---|---|
+| AR-1 | 分析类可作为单任务，也可作为复合序列唯一的首个分析阶段 | 分析任务不能出现在中间或末位 |
+| AR-2 | 分析类阶段最多一个；两个分析任务不共存 | 防止需求质量分析与需求评审阶段重复 |
+| AR-3 | 分析类后必须且只能接一个用例设计阶段 `D_case`（`new_design` 或 `revision`，不含 `tmp_only`） | 不允许分析报告直接进入压量/导出 |
+| AR-4 | 分析链若接 `new_design`，序列止于 `new_design`；若接 `revision`，可追加 `compression`，再可选追加末位 `export_only` | 保持 `new_design` 的既有后继限制；revision 可复用既有导出链 |
+| AR-5 | `review` 只能首位；后续可选 `revision` 或 `compression`；直接接 `compression` 后不得再追加 `export_only` | 与既有评审先行语义一致 |
+| AR-6 | `review → revision` 后可结束；若继续追加，只允许完整后缀 `compression → export_only`；`review → compression` 到此结束 | 保留既有 `[review, revision, compression, export_only]`，禁止新增 `[review, revision, compression]` 与 `[review, compression, export_only]` |
+| AR-7 | `new_design` 复合链仅为 `new_design → compression`；`revision` 复合链为 `revision → compression → (export_only)?`；`tmp_only` 不可组合 | 保留两类设计任务不同的既有后继约束 |
+| AR-8 | 主任务优先级为 `(revision, new_design, tmp_only, compression, review, export_only, requirement_review, requirement_quality_analysis)`；复合分析链由设计阶段作为主任务 | 主任务必须等于 `task_type` |
+
+**全集生成与穷举测试（替代手工 27 条列表）**：
+
+1. `selftest_intake.py` 必须实现本节语法的确定性展开器，生成全部合法序列；生成结果同时用于正向断言和测试报告。
+2. 生成器必须去重，并校验每条序列满足：任务枚举合法、阶段顺序合法、设计阶段最多一个、分析阶段最多一个且仅首位、`tmp_only` 不组合、`export_only` 末位且有可导出基线、主任务判定正确。
+3. 负向测试按约束生成最小反例，至少覆盖：分析非首位、两个分析任务、`A→compression`、`A→export_only`、`A→tmp_only`、`A→review`、两个设计阶段、`review` 非首位、重复阶段、排序倒置、无基线 `export_only`。
+4. 文档不得手工写死合法序列总数。CI 输出生成数量、序列清单及校验摘要；本版按显式产生式独立展开得到 23 条作为当前自检结果，但 23 不得写成第二个权威常量；文档始终以“由语法生成的全集”为准。
+5. `export_only` 基线门禁须分别测试：单任务外部基线存在且有效时通过；无 `progress.json.artifacts.cases`、文件缺失、schema 不兼容、未达 `VALIDATED`、指纹过期时阻断；复合序列必须消费本次最后一个 `compression` 阶段封存的 `cases_compression` 不可变快照。
+6. 必须对以下近似序列做反向断言：`[review, revision, compression]`、`[review, compression, export_only]`、`[new_design, compression, export_only]`、`[A, new_design, compression]`、`[A, revision, export_only]` 均非法；其中 `A` 两个具体 task_type 均须分别测试。不得仅测试“明显错误”的乱序输入。
+
+#### 14.1.4 两个新任务的精确 stage 集合与 assessment 规则
+
+**解释边界**：下表定义的是每个 `stage_execution[i].task` 的阶段集合，不直接覆盖复合 routing 根节点的 `base_mode` / `assessment` / `execution_plan`。复合任务根节点三者统一由 `task_type`（主任务）决定；例如 SC-21 的 `requirement_review` 子阶段按需求评审集合执行，但根节点 `task_type=new_design`，故顶层评估与设计计划按 `new_design` 判定。
+
+**新增精确集合（`required_by_task` / `skipped_by_task` 补丁，集合完全相等校验）**：
+
+| task | required_stages（精确） | skipped_stages（精确） |
+|---|---|---|
+| requirement_quality_analysis | requirement_perception, business_testability, coverage_check | req_tmp_analysis, functional_cases, e2e_cases, risk_analysis, semantic_review |
+| requirement_review | requirement_perception, business_testability, coverage_check, semantic_review | req_tmp_analysis, functional_cases, e2e_cases, risk_analysis |
+
+**`3R` 与契约阶段键的唯一映射**：
+
+| 工作流展示值 | 适用 task_type | 契约阶段键 | `required_stages` / `execution_plan` 写法 | 输入对象与输出 |
+|---|---|---|---|---|
+| `3R` | `requirement_review` | `semantic_review` | 只写 `semantic_review`；不得写 `3R` | 输入需求文档；输出编号需求评审意见 |
+| `3`（用例评审） | `review` | `semantic_review` | 只写 `semantic_review` | 输入既有用例基线；输出用例评审记录 |
+| `7` | 所有任务 | `coverage_check` 或相应收尾门禁，按 task 精确集合 | 仅使用 §14.1.4 列出的契约阶段键 | 任务收尾与交付检查 |
+
+`3R` 是工作流层的展示别名/宏阶段，不是契约枚举；不得扩展 `STAGE_KEYS`，也不得将 `3R` 写入 `required_stages`、`skipped_stages`、`execution_plan` 或 `artifacts_passing.from_stage/to_stage`。`artifacts_passing` 的 `from_stage` / `to_stage` 一律使用 `semantic_review` 等正式契约阶段键。两个 `semantic_review` 的业务语义由 `task_type`、阶段输入对象和产物类型区分，不以新增阶段键区分。
+
+> 设计理由：分析类任务必须执行"需求感知 + 可测试性"（否则无法分析），保留 `coverage_check` 作为一致性核对；**跳过功能用例/E2E 生成**（`functional_cases`/`e2e_cases`）与风险强化专属阶段（`risk_analysis`），因此"不出用例、不出 Excel"由契约而非仅由文档约束。`requirement_review` 额外保留 `semantic_review`（逐条意见需语义复核）；质量分析为客观分档，用 `coverage_check` 核对即可。`allowed_stage_names` 无需扩展（全部为既有 `STAGE_KEYS` 成员）。
+
+**assessment 规则（解决 §5.7 悬而未决的"需求侧 assessment"）**：
+
+- `validate_routing()` 的 assessment 判定从 `has_design` 二分扩展为三分：`has_design` → 必填完整六字段；`has_analysis` → 必填需求侧子集；非设计 → 不强制。
+- 需求侧子集：`input_quality`、`risk`、`confidence` 必填（取值沿用既有枚举），`signals` 必填（可为空数组）；`scope`、`complexity` **不强制**（需求侧不做设计模式选择），但若填写须为合法枚举。
+- `route.base_mode` 对分析类强制 `not_applicable`；`risk_overlay` 对分析类强制 `none`、`risk_scopes` 必须为空——需求侧只识别并**报告**风险信号，不执行设计风险强化。
+- `execution_plan` 对分析类：`requirement_perception`/`business_testability` 必须 `required`（这是分析类存在的前提，区别于非设计类的全 skipped）；`functional_cases`/`e2e_cases` 必须 `skipped`；`coverage_check` 必须 `required` 或 `compact`。`semantic_review` **按 analysis 子类且与上表精确集合逐字一致**：`requirement_review = standard`（在 required 集合内，逐条意见需语义复核），`requirement_quality_analysis = skipped`（在 skipped 集合内，客观分档用 `coverage_check` 核对即可，不做语义复核）。
+- **唯一口径纪律（v1.7 修订）**：`semantic_review` 的取值由上表 `required_by_task`/`skipped_by_task` 唯一决定，`execution_plan` 必须与该集合一致——凡在 `skipped_stages` 中的阶段，`execution_plan` 取值必须为 `skipped`。此前"质量分析 semantic_review=standard"的表述作废，全文以本条为准。
+- 对话摘要（§5.1）：任务类型展示增加 `REQUIREMENT_QUALITY_ANALYSIS` / `REQUIREMENT_REVIEW`；分析类设计模式恒显示"不适用（需求侧只读分析）"，风险强化恒显示"未启用（仅报告信号）"。
+
+#### 14.1.5 SC-21 的完整可校验样例
+
+`[requirement_review, new_design]` 按修订后契约的 `routing` 对象（关键字段，其余沿用 §5.7 结构）：
+
+```json
+{
+  "contract_version": 1,
+  "run_id": "550e8400-e29b-41d4-a716-446655440000",
+  "task_type": "new_design",
+  "task_sequence": [
+    "requirement_review",
+    "new_design"
+  ],
+  "stage_execution": [
+    {
+      "task": "requirement_review",
+      "required_stages": [
+        "requirement_perception",
+        "business_testability",
+        "coverage_check",
+        "semantic_review"
+      ],
+      "skipped_stages": [
+        "req_tmp_analysis",
+        "functional_cases",
+        "e2e_cases",
+        "risk_analysis"
+      ]
+    },
+    {
+      "task": "new_design",
+      "required_stages": [
+        "requirement_perception",
+        "business_testability",
+        "req_tmp_analysis",
+        "functional_cases",
+        "coverage_check",
+        "semantic_review"
+      ],
+      "skipped_stages": []
+    }
+  ],
+  "assessment": {
+    "scope": "medium",
+    "complexity": "medium",
+    "input_quality": "high",
+    "risk": "low",
+    "confidence": "high",
+    "signals": []
+  },
+  "route": {
+    "base_mode": "standard",
+    "risk_overlay": "none",
+    "risk_scopes": [],
+    "rationale": [
+      "前置需求评审已确认需求边界，设计段按实际影响选模式"
+    ]
+  },
+  "execution_plan": {
+    "requirement_perception": "required",
+    "business_testability": "required",
+    "req_tmp_analysis": "required",
+    "functional_cases": "required",
+    "e2e_cases": "conditional",
+    "risk_analysis": "skipped",
+    "coverage_check": "required",
+    "semantic_review": "standard"
+  },
+  "artifacts_passing": [
+    {
+      "from_task": "requirement_review",
+      "from_stage": "semantic_review",
+      "to_task": "new_design",
+      "to_stage": "requirement_perception",
+      "artifact_key": "requirement_review",
+      "consume_as": "open_questions",
+      "artifact_version": 1,
+      "producer_task_id": "logical-task-id",
+      "producer_run_id": "550e8400-e29b-41d4-a716-446655440000",
+      "content_fingerprint": "sha256:ab12…",
+      "source_version": "REQ-BASE-v2",
+      "source_manifest": [
+        {
+          "source_key": "sources",
+          "source_version": "REQ-BASE-v2",
+          "source_fingerprint": "sha256:cd34…",
+          "source_kind": "external_source"
+        }
+      ],
+      "source_fingerprint": "sha256:ab34…",
+      "rule_fingerprint": "sha256:ef56…",
+      "invalidation": [
+        "on_source_change",
+        "on_rule_change",
+        "on_fingerprint_mismatch"
+      ],
+      "consume_check": [
+        "verify_contract_version",
+        "resolve_ref_key",
+        "verify_artifact_version",
+        "verify_rule_fingerprint",
+        "verify_fingerprint",
+        "verify_source_version"
+      ]
+    }
+  ]
+}
+```
+
+- 主任务为 `new_design`（AR-8），满足 `primary == task_type`；
+- 两个 `stage_execution` 项与 §14.1.4 精确集合逐字一致；
+- `artifacts_passing` 位于 **routing 根节点**（权威路径），含 §14.3.2 全部六要素，样例与 §14.3.2 条目结构逐字一致；`artifact_key` 引用 §14.3 定义的需求侧产物引用键；
+- 评审阶段产物封存到 `work/artifacts/<routing.run_id>/requirement_review.json` 并登记到 `progress.json.artifacts`（§14.3），设计阶段据 §6 最小回归复用未受影响范围。
+
+---
+
+### 14.2 阻断问题 2：单任务与复合任务的 `stage_execution` 契约自洽
+
+#### 14.2.1 既有契约事实
+
+`validate_routing()` 明确规定：
+
+- **仅当** `len(task_sequence) > 1`（复合任务）时才校验 `stage_execution`，且必须与序列**等长、同序、每项一条**。
+- **单任务携带 `stage_execution` 会直接报错**：`stage_execution is only allowed for composite task_sequence`。
+- 复合任务缺少或长度不符同样报错：`composite task_sequence requires one stage_execution entry per task in the same order`。
+
+因此 §5.7 原文"为两个新任务定义 required_stages / skipped_stages 精确集合"必须澄清：**这些集合只在复合任务的 `stage_execution` 中出现**；单任务不得携带该字段。
+
+新契约另定义 routing 根节点 `run_id`：所有新生成的 routing 输出均必须生成；同一执行中断恢复可沿用。旧报告若无 `run_id` 且无 `artifacts_passing[]`，仍按旧契约解析。该字段不写入 `progress.json`，避免改变现有进度状态机。
+
+#### 14.2.2 修订后的契约结构（二元分明）
+
+| 路由形态 | `task_sequence` | `stage_execution` | 阶段执行如何表达 | assessment |
+|---|---|---|---|---|
+| 单任务（8 类任一） | `[task]`（长度 1） | **禁止出现** | 由 `execution_plan`（8 阶段的 `ROUTING_LEVELS` 取值）+ `route.base_mode` 表达；新 routing 必须含 `run_id` | 按任务类别（§14.1.4 三分） |
+| 复合任务（含新序列） | 长度 ≥2 | **必须出现**，长度 = 序列长度，同序 | 每阶段一条 `{task, required_stages, skipped_stages}` + 全局 `execution_plan`/`route`；根节点必须含 `run_id` 与 `artifacts_passing[]` | 按主任务类别；分析阶段自身门禁由 stage 集合保证 |
+
+**硬规则**：
+1. 单任务 routing 中若出现 `stage_execution` → 校验失败（沿用现有错误）。
+2. 复合任务必须逐阶段给出精确集合；新任务的集合由 §14.1.4 定义，旧任务集合逐字沿用 §14.1.1，**不得**用主任务集合覆盖分析阶段。
+3. `stage_execution[i].task` 必须等于 `task_sequence[i]`；顺序即执行顺序。
+4. 分析阶段作为复合首阶段时，其产物通过 **routing 根节点的 `artifacts_passing[]`**（权威路径，§14.3）传给后序，既不嵌套在 `stage_execution` 内，也不改写后序的 `stage_execution`。
+
+#### 14.2.3 单任务的阶段表达样例（需求质量分析）
+
+```json
+{
+  "contract_version": 1,
+  "run_id": "550e8400-e29b-41d4-a716-446655440000",
+  "task_type": "requirement_quality_analysis",
+  "task_sequence": [
+    "requirement_quality_analysis"
+  ],
+  "assessment": {
+    "input_quality": "medium",
+    "risk": "medium",
+    "confidence": "high",
+    "signals": []
+  },
+  "route": {
+    "base_mode": "not_applicable",
+    "risk_overlay": "none",
+    "risk_scopes": [],
+    "rationale": [
+      "需求侧只读分析，不进入用例设计"
+    ]
+  },
+  "execution_plan": {
+    "requirement_perception": "required",
+    "business_testability": "required",
+    "req_tmp_analysis": "skipped",
+    "functional_cases": "skipped",
+    "e2e_cases": "skipped",
+    "risk_analysis": "skipped",
+    "coverage_check": "required",
+    "semantic_review": "skipped"
+  },
+  "constraints": {
+    "preserve_traceability": true,
+    "allow_assumption": false,
+    "partial_blocking": true
+  },
+  "escalation_triggers": [
+    "critical_rule_missing",
+    "source_conflict"
+  ],
+  "history": [],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "tool_calls": null,
+    "elapsed_seconds": null,
+    "rework_rounds": null
+  }
+}
+```
+
+> 该样例无 `stage_execution`，符合"单任务禁止该字段"；`assessment` 只含需求侧子集；`execution_plan` 保留分析所需阶段、跳过所有用例生成阶段。其中 `semantic_review=skipped` 与 §14.1.4 `requirement_quality_analysis` 的 `skipped_stages` 逐字一致（质量分析不做语义复核）。可单测通过 `validate_routing()`。
+
+#### 14.2.4 契约脚本改动清单（波次 4，一次写入）
+
+| 文件 | 改动 | 兼容保证 |
+|---|---|---|
+| `scripts/intake_contract.py` | `ROUTING_TASKS` +2；新增 `ANALYSIS_TASKS`；`_sequence_errors` 按 AR-1～8 补丁；`validate_routing()` 校验新 routing `run_id`、producer task/run 身份、`source_kind`、`source_edge_ref` 唯一性与递归依赖 DAG；校验 `artifacts_passing[]` 六类信息 | 既有合法序列与既有集合逐字不变；旧报告无新字段仍按旧契约解析；新报告字段严格校验 |
+| `scripts/selftest_intake.py` | 补 §14.1.3 合法序列全集 + 非法序列断言 + 两个单任务样例 + 精确集合正反例；补 run_id 续跑/重跑、source_edge_ref 递归、DAG 循环、路径穿越与失效传播用例 | 旧用例零回归 |
+| `references/decision-routing.md` §4/§9 | task_type 表 +2；§9.1 有序组合规则补 AR-1～8 与 §14.1.1 精确集合表；补 run_id 与 artifacts_passing 结构契约 | §2/§3/§6/§7 不变 |
+| `references/agent-execution-contract.md` | 记录 run_id 与 progress.task_id 分工、run-scoped 不可变快照、artifacts 原子写入后登记、来源边递归验证；不改变现有状态机 | `progress.json` 状态/门禁语义不变 |
+| `references/codex-workflow.md` | 「路由」表 +需求侧请求与 3R 阶段；阶段 0–7 编号不变 | 既有请求路由不变 |
+
+---
+
+### 14.3 阻断问题 3：跨任务产物传递六要素闭环
+
+#### 14.3.1 既有契约的复用基础（非缺口）
+
+`references/agent-execution-contract.md` §2/§6/§10 已实现**同一任务跨会话**的检查点恢复、最小回归与指纹新鲜度；§2 建议结构中 `artifacts` 已是 `progress.json` 的既有可扩展对象（示例含 `cases`/`intake_report`/`sources`）。因此本修订**复用**该机制，不新建恢复体系；`artifacts` 扩展需求侧产物键属字段扩展，不改状态机与 `progress_contract.py` 的门禁语义。
+
+#### 14.3.2 六要素闭环（评审要求逐项补齐）
+
+**唯一权威字段路径（v1.8 建立，v1.10 扩展）**：`artifacts_passing[]` 定义在 **routing 根节点**，与 `task_sequence` / `stage_execution` / `route` 同级，**不嵌套在 `stage_execution` 内**。它是一条生产者到消费者的有向传递边，必须同时定位来源任务/阶段与目标任务/阶段；`intake_contract.py` 在 routing 层统一校验。§14.1.5 样例、§14.3.2 结构、§13.11.3 方案表及 RU2 均以此为准。
+
+复合序列中每个前序→后序的产物传递，用 routing 根节点的 `artifacts_passing[]` 声明，每条必须含**六类信息**，其中第二类为生产者与消费者身份定位（由 `from_task`、`from_stage`、`to_task`、`to_stage`、`producer_task_id`、`producer_run_id` 六个字段共同表达），缺一即规则轨 RU2 不满分：
+
+| 要素 | 字段 | 定义（可判定） | 示例 |
+|---|---|---|---|
+| ① 产物版本 | `artifact_version` | 整数，与产物 schema 版本绑定；消费者只接受声明版本 | `1` |
+| ② 来源与目标身份 | `from_task` + `from_stage` + `to_task` + `to_stage` + `producer_task_id` + `producer_run_id` | `from_task`/`to_task` 是 `task_sequence` 中的 task_type；`from_stage`/`to_stage` 是阶段键；`producer_task_id` 是逻辑任务 ID，必须等于 `progress.task_id`；`producer_run_id` 是执行运行 ID，必须等于 `routing.run_id`；`from_task` 单独标识生产者 task_type。不得混淆逻辑任务 ID、运行 ID 与 task_type | `requirement_review` / `semantic_review` / `new_design` / `requirement_perception` / `logical-task-id` / `550e8400-e29b-41d4-a716-446655440000` |
+| ③ 内容指纹 | `content_fingerprint` | 按 canonical JSON 规则计算的产物内容 SHA-256；消费前重算比对，不一致即失效 | `sha256:ab12…` |
+| ④ 关联需求/规则版本 | `source_version` + `source_manifest[]` + `source_fingerprint` + `rule_fingerprint`（本节六类复合边稳定产物均必填） | `source_manifest` 列出本产物全部来源引用；`source_fingerprint` 是该清单的 canonical SHA-256；`source_version` 标识主要需求版本；`rule_fingerprint` 是权威规则集合指纹 | `REQ-BASE-v2` / `source_manifest[]` / `sha256:<manifest>` / `sha256:<rules>` |
+| ⑤ 失效条件 | `invalidation` | 枚举：`on_source_change` / `on_rule_change` / `on_fingerprint_mismatch` / `never`（仅允许来源无关、内容不可变且不依赖需求版本的只读产物；本节六类复合边稳定产物必须声明前三项） | `[on_source_change, on_rule_change, on_fingerprint_mismatch]` |
+| ⑥ 消费前验证 | `consume_check` | 消费者必须按序执行的验证动作：`verify_contract_version` → `resolve_ref_key` → `verify_artifact_version` → `verify_rule_fingerprint` → `verify_fingerprint` → `verify_source_version` | 有序数组 |
+
+**边身份校验**：`from_task` 必须存在于 `task_sequence`，`to_task` 必须位于 `from_task` 之后；`from_stage` 必须属于来源任务的 required stage，`to_stage` 必须属于目标任务的 required stage；同一条边不得指向不存在的任务或 skipped 阶段。`producer_task_id` 是逻辑任务 ID，必须等于 `progress.task_id`；`producer_run_id` 是本次执行运行 ID，必须等于 routing 根节点 `run_id`。`from_task` 才标识该运行中的具体生产者 task_type。当前契约不为每个 `stage_execution` 项另设独立 task_id，禁止实现者自行假设存在 stage-local task_id。若一个产物被多个目标阶段消费，必须声明多条独立边，每条边分别校验目标阶段与消费用途。
+
+**`run_id` 唯一性**：`run_id` 是 routing 根节点字段，写入 `intake_report.json.routing.run_id`；新执行尝试必须生成新的 UUID/ULID。仅在同一运行的中断恢复/澄清续跑且不重跑生产阶段时沿用原 `run_id`；若重跑任一产物生产阶段或重新生成快照，必须生成新 `run_id`。`progress.task_id` 是逻辑任务身份，可按 §3 的增量澄清规则保持不变。所有新生成的 routing 输出均必须包含 `run_id`；旧报告若无 `run_id` 且无 `artifacts_passing[]`，按旧契约解析。`progress.json` 不新增顶层 `run_id` 字段，避免改变 `progress_contract.py` 状态契约。
+
+**来源清单与指纹计算**：
+
+```json
+[
+  {"source_key":"sources","source_kind":"external_source","source_version":"REQ-BASE-v2","source_fingerprint":"sha256:<file-or-tree>"},
+  {"source_key":"cases_input","source_kind":"run_snapshot","source_version":"cases-v1","source_fingerprint":"sha256:<snapshot>","producer_run_id":"550e8400-e29b-41d4-a716-446655440000"},
+  {"source_key":"review_record","source_kind":"produced_artifact","source_version":"REQ-BASE-v2","source_fingerprint":"sha256:<artifact-bytes>","source_edge_ref":{"artifact_key":"review_record","producer_run_id":"550e8400-e29b-41d4-a716-446655440000","from_task":"review","from_stage":"semantic_review","to_task":"revision","to_stage":"req_tmp_analysis"}}
+]
+```
+
+上例仅演示三种来源类型；`source_edge_ref` 指向同一 routing 对象中更早的生产边（此片段省略该上游边本身）；真实 `source_manifest[]` 按 `source_key` 排序并只包含本产物实际消费的来源。
+- 每条边必须包含 `source_manifest[]`，至少一项；每项基础结构为 `{source_key, source_kind, source_version, source_fingerprint}`。`source_key` 只能引用 `progress.json.artifacts` 中已登记的键（`sources` / `cases_input` / `requirement_quality_report` / `requirement_review` / `review_record` / `cases_new_design` / `cases_revision` / `cases_compression`）；不得引用可变的 `cases` 当前工作路径，不得使用任意路径。
+- `source_kind` 仅允许 `external_source` / `run_snapshot` / `produced_artifact`：`sources` 使用 `external_source`；`cases_input` 使用 `run_snapshot`，并额外携带 `producer_run_id`；其余六类产物键使用 `produced_artifact`，并额外携带 `source_edge_ref={artifact_key, producer_run_id, from_task, from_stage, to_task, to_stage}`。`source_edge_ref` 必须唯一命中本 routing `artifacts_passing[]` 中一个更早的生产边，且 `artifact_key` 等于 `source_key`；引用边的 `to_task` 必须等于当前产物的生产任务，`to_stage` 必须是该生产任务实际消费来源产物的阶段。
+- `verify_source_version` 对 `external_source` 重算文件/目录指纹；对 `run_snapshot` 校验 `producer_run_id` 与路径所属 `routing.run_id` 一致并重算指纹；对 `produced_artifact` 除重算产物文件指纹外，还必须确认 `source_version` 与上游边一致，并通过 `source_edge_ref` 递归验证上游边的 artifact/schema、内容指纹、规则指纹及其自身 `source_manifest`。边只能引用 `task_sequence` 中更早的任务，形成有向无环依赖；禁止循环引用。由此上游规则或来源失效会传递到下游，不得只检查上游文件当前字节。
+- `source_manifest[]` 按 `source_key` 字典序排列、键不重复；每个来源项的 `source_version` 使用来源显式版本，未提供时写 `unversioned:<该项 source_fingerprint>`；`produced_artifact` 的来源版本必须与 `source_edge_ref` 命中的上游生产边 `source_version` 完全一致。清单 canonical JSON 使用与 `content_fingerprint` 相同的序列化规则但不排除任何字段；`source_fingerprint`（边级）是该清单 canonical JSON 的 SHA-256。`source_version`（边级）为主要需求来源版本；若无需求文档来源，则沿用输入 cases 快照中的来源版本；无显式版本时使用 `unversioned:<边级 source_fingerprint>`。
+- 复合任务若其首个用例消费阶段是 `review` / `revision` / `compression`（即此前没有 `new_design` 作为本次运行内的用例生产者），启动时先将外部 `work/cases.json` 封存为 `cases_input`，后续生产阶段不得再以可变 `cases` 路径作为来源引用；若序列以 `new_design` 开始（如 `[new_design, compression]`），则不创建 `cases_input`，后续改用 `cases_new_design`。`review_record` 的来源至少包含 `cases_input`；`cases_revision` 的来源包含 `cases_input`、其实际消费的需求分析/评审报告；`cases_compression` 的来源包含其直接消费的前一用例快照（`cases_new_design` / `cases_revision` / `cases_input`）以及实际消费的 `review_record`（若有）。`cases_new_design` 的来源包含需求源及其实际消费的分析报告。未实际消费的来源不得伪造写入清单。
+
+**指纹计算与规则集合唯一来源**：
+- `content_fingerprint`：对产物 JSON 做 canonical JSON 序列化（UTF-8、LF、对象键按字典序、数组保持原顺序、无多余空白、仅排除根级 `metadata` 对象中的 `generated_at`、`updated_at`、`elapsed_ms`、`run_duration_ms`、`token_usage`；其他位置同名字段仍参与哈希，除此之外不得删字段或改写业务值），再计算 SHA-256。不得对数组排序，不得删除业务字段。
+- `source_manifest[]` 中每个来源项的指纹：文件/不可变快照按原始字节计算 SHA-256；若 `source_key=sources` 指向目录，则递归枚举普通文件，按 POSIX 相对路径字典序拼接“相对路径 + LF + 文件 SHA-256 + LF”，再计算目录级 SHA-256；拒绝符号链接，空目录视为无有效来源并阻断。边级 `source_fingerprint` 则对规范化后的整个 `source_manifest[]` 计算 SHA-256。`source_version` 使用主要需求来源的显式版本，未提供版本时写 `unversioned:<source_fingerprint>`，不得伪造版本号。
+- `rule_fingerprint`：对下表对应的权威规则文件清单按相对路径字典序排列，逐项拼接“相对路径 + LF + 文件规范化内容 + LF”，整体计算 SHA-256。文件内容统一 UTF-8/LF；规则文件清单必须逐项列出精确相对路径，不允许 glob、目录猜测或运行时扩展；不得包含文件时间戳或本地绝对路径。清单本身属于契约，不得由运行时自由猜测。
+
+| `artifact_key` | `rule_fingerprint` 规则文件清单（按相对路径字典序；均为精确路径） |
+|---|---|
+| `requirement_quality_report` | `SKILL.md`、`references/decision-routing.md`、`references/design-depth.md`、`references/quality-gates.md`、`references/requirement-intake-and-testability.md`、`references/roles/requirement-testpoint-analyst.md`、`scripts/intake_contract.py` |
+| `requirement_review` | `SKILL.md`、`references/decision-routing.md`、`references/quality-gates.md`、`references/requirement-intake-and-testability.md`、`references/roles/requirement-testpoint-analyst.md`、`scripts/intake_contract.py` |
+| `review_record` | `SKILL.md`、`references/coverage-checks.md`、`references/design-depth.md`、`references/design-standard.md`、`references/field-spec.md`、`references/quality-gates.md`、`references/roles/dev-testcase-reviewer.md`、`references/roles/product-testcase-reviewer.md`、`references/roles/qa-testcase-reviewer.md`、`references/writing-rules.md`、`scripts/case_contract.py`、`scripts/coverage_contract.py`、`scripts/design_validation.py`、`scripts/intake_contract.py`、`scripts/revision_gate_contract.py`、`scripts/validation_contract.py`、`templates/review-record-template.md` |
+| `cases_new_design` | `SKILL.md`、`references/agent-execution-contract.md`、`references/coverage-checks.md`、`references/decision-routing.md`、`references/design-depth.md`、`references/design-standard.md`、`references/field-spec.md`、`references/output-formats.md`、`references/quality-gates.md`、`references/roles/testcase-author.md`、`references/roles/testcase-delivery-editor.md`、`references/writing-rules.md`、`scripts/case_contract.py`、`scripts/coverage_contract.py`、`scripts/design_validation.py`、`scripts/intake_contract.py`、`scripts/progress_contract.py`、`scripts/revision_gate_contract.py`、`scripts/validation_contract.py` |
+| `cases_revision` | `SKILL.md`、`references/agent-execution-contract.md`、`references/coverage-checks.md`、`references/decision-routing.md`、`references/design-depth.md`、`references/design-standard.md`、`references/field-spec.md`、`references/output-formats.md`、`references/quality-gates.md`、`references/roles/testcase-author.md`、`references/roles/testcase-delivery-editor.md`、`references/writing-rules.md`、`scripts/case_contract.py`、`scripts/coverage_contract.py`、`scripts/design_validation.py`、`scripts/intake_contract.py`、`scripts/migrate_legacy_json.py`、`scripts/progress_contract.py`、`scripts/revision_gate_contract.py`、`scripts/revision_impact.py`、`scripts/validation_contract.py` |
+| `cases_compression` | `SKILL.md`、`references/agent-execution-contract.md`、`references/coverage-checks.md`、`references/decision-routing.md`、`references/design-depth.md`、`references/design-standard.md`、`references/field-spec.md`、`references/output-formats.md`、`references/quality-gates.md`、`references/roles/testcase-author.md`、`references/roles/testcase-delivery-editor.md`、`references/writing-rules.md`、`scripts/case_contract.py`、`scripts/coverage_contract.py`、`scripts/design_validation.py`、`scripts/intake_contract.py`、`scripts/progress_contract.py`、`scripts/revision_gate_contract.py`、`scripts/validation_contract.py` |
+
+**模板规则独立指纹**：`cases_*` 的 `rule_fingerprint` 只覆盖用例语义、字段、覆盖、写作与校验规则；工作簿模板文件及客户 Profile 不混入该清单。实际渲染所用模板由独立 `template_snapshot` 记录 `template_schema_version`、profile 版本与 `content_fingerprint`；内置模板源文件或客户模板映射变化时生成新的 snapshot，旧基线继续引用旧 snapshot，不因新模板版本而被静默重渲染。
+
+**规则变更失效校验**：本节六类复合边稳定产物（`requirement_quality_report` / `requirement_review` / `review_record` / `cases_new_design` / `cases_revision` / `cases_compression`）均必须声明 `on_source_change`、`on_rule_change`、`on_fingerprint_mismatch`，并必须携带 `rule_fingerprint`；`consume_check` 固定包含 `verify_rule_fingerprint`。其他未来新增、确属来源无关的只读产物才可申请 `never`，须单独论证并新增契约测试。
+
+**引用与消费字段**：除六类信息外，每条边还必须包含 `artifact_key` 与 `consume_as`。`artifact_key` 只能取 §14.3.3 声明的稳定键（`requirement_quality_report` / `requirement_review` / `review_record` / `cases_new_design` / `cases_revision` / `cases_compression`）；`consume_as` 必须取目标阶段输入契约中声明的消费槽位；本版定义 `open_questions`（需求评审意见中的待确认问题）、`requirement_quality_context`（需求质量报告中的分档、可测试性结论、阻断范围和风险信号）、`review_findings`（用例评审意见）与 `case_baseline`（当前有效用例基线），不得使用未注册值。`resolve_ref_key` 解析 `artifact_key` 对应的 `progress.json.artifacts` 相对路径，不得拼接任意路径；必须拒绝绝对路径、`..` 路径穿越及解析后逃逸 workspace 根目录的符号链接；路径解析成功后才允许执行 schema、规则、内容与来源指纹校验。`verify_contract_version` 校验 routing 根节点的 `contract_version` 与消费者支持范围；`verify_artifact_version` 将 `artifact_version` 与产物 JSON 的 `schema_version` 比较；二者不得混用。`consume_check` 必须与表中六步顺序完全一致，不得省略、重排或增加未注册动作。
+
+**来源阶段与消费者唯一性（所有允许的复合边）**：
+
+| 来源 task | `from_stage` | 目标 task | `to_stage` | `artifact_key` | `consume_as` |
+|---|---|---|---|---|---|
+| `requirement_quality_analysis` | `coverage_check` | `new_design` / `revision` | `requirement_perception` | `requirement_quality_report` | `requirement_quality_context` |
+| `requirement_review` | `semantic_review` | `new_design` / `revision` | `requirement_perception` | `requirement_review` | `open_questions` |
+| `review` | `semantic_review` | `revision` | `req_tmp_analysis` | `review_record` | `review_findings` |
+| `review` | `semantic_review` | `compression` | `coverage_check` | `review_record` | `review_findings` |
+| `new_design` | `semantic_review` | `compression` | `coverage_check` | `cases_new_design` | `case_baseline` |
+| `revision` | `semantic_review` | `compression` | `coverage_check` | `cases_revision` | `case_baseline` |
+| `compression` | `semantic_review` | `export_only` | `structural_validation` | `cases_compression` | `case_baseline` |
+
+表中每个来源阶段必须属于来源任务的 `required_stages`，每个目标阶段必须属于目标任务的 `required_stages`。该表列出允许的边类型；仅当后序阶段实际直接消费该产物时才创建对应边。若中间阶段已消费并把结果封存在不可变 cases 快照中，后序只消费该快照时，不重复创建对更早产物的直接边；上游来源通过前序边的 `source_manifest` 保留。除表中列出的边外，不得自行创造新的 task-to-task 传递边；若未来新增消费者或阶段，须先扩展本表、稳定键和契约测试。`requirement_perception` 消费需求侧分析产物，不是其生产阶段；`semantic_review` 是需求评审/用例评审结构化意见以及设计/修订/压量后用例基线的封存阶段；`coverage_check` 是需求质量报告的最终汇总阶段。
+**示例说明**：下列 `sha256:*` 值均为结构占位符，不代表可复用的真实摘要；实际实现必须按本节 canonical 算法计算。
+
+**需求质量分析产物边样例**（与需求评审边共用同一 Schema，仅来源阶段、引用键和消费槽位不同）：
+
+```json
+{
+  "from_task": "requirement_quality_analysis",
+  "from_stage": "coverage_check",
+  "to_task": "new_design",
+  "to_stage": "requirement_perception",
+  "artifact_key": "requirement_quality_report",
+  "consume_as": "requirement_quality_context",
+  "artifact_version": 1,
+  "producer_task_id": "logical-task-id",
+  "producer_run_id": "550e8400-e29b-41d4-a716-446655440000",
+  "content_fingerprint": "sha256:ab12…",
+  "source_version": "REQ-BASE-v2",
+  "source_manifest": [
+    {
+      "source_key": "sources",
+      "source_version": "REQ-BASE-v2",
+      "source_fingerprint": "sha256:cd34…",
+      "source_kind": "external_source"
+    }
+  ],
+  "source_fingerprint": "sha256:ab34…",
+  "rule_fingerprint": "sha256:ef56…",
+  "invalidation": [
+    "on_source_change",
+    "on_rule_change",
+    "on_fingerprint_mismatch"
+  ],
+  "consume_check": [
+    "verify_contract_version",
+    "resolve_ref_key",
+    "verify_artifact_version",
+    "verify_rule_fingerprint",
+    "verify_fingerprint",
+    "verify_source_version"
+  ]
+}
+```
+
+`artifacts_passing[]` 条目完整结构（需求评审边样例，与 §14.1.5 样例一致）：
+
+```json
+{
+  "from_task": "requirement_review",
+  "from_stage": "semantic_review",
+  "to_task": "new_design",
+  "to_stage": "requirement_perception",
+  "artifact_key": "requirement_review",
+  "consume_as": "open_questions",
+  "artifact_version": 1,
+  "producer_task_id": "logical-task-id",
+  "producer_run_id": "550e8400-e29b-41d4-a716-446655440000",
+  "content_fingerprint": "sha256:ab12…",
+  "source_version": "REQ-BASE-v2",
+  "source_manifest": [
+    {
+      "source_key": "sources",
+      "source_version": "REQ-BASE-v2",
+      "source_fingerprint": "sha256:cd34…",
+      "source_kind": "external_source"
+    }
+  ],
+  "source_fingerprint": "sha256:ab34…",
+  "rule_fingerprint": "sha256:ef56…",
+  "invalidation": [
+    "on_source_change",
+    "on_rule_change",
+    "on_fingerprint_mismatch"
+  ],
+  "consume_check": [
+    "verify_contract_version",
+    "resolve_ref_key",
+    "verify_artifact_version",
+    "verify_rule_fingerprint",
+    "verify_fingerprint",
+    "verify_source_version"
+  ]
+}
+```
+
+**既有用例评审/用例基线传递样例**：
+
+```json
+[
+  {
+    "from_task": "review",
+    "from_stage": "semantic_review",
+    "to_task": "revision",
+    "to_stage": "req_tmp_analysis",
+    "artifact_key": "review_record",
+    "consume_as": "review_findings",
+    "artifact_version": 1,
+    "producer_task_id": "logical-task-id",
+    "producer_run_id": "550e8400-e29b-41d4-a716-446655440000",
+    "content_fingerprint": "sha256:ab12…",
+    "source_version": "REQ-BASE-v2",
+    "source_manifest": [
+      {
+        "source_key": "cases_input",
+        "source_version": "cases-v1",
+        "source_fingerprint": "sha256:cd34…",
+        "source_kind": "run_snapshot",
+        "producer_run_id": "550e8400-e29b-41d4-a716-446655440000"
+      },
+      {
+        "source_key": "sources",
+        "source_version": "REQ-BASE-v2",
+        "source_fingerprint": "sha256:ab34…",
+        "source_kind": "external_source"
+      }
+    ],
+    "source_fingerprint": "sha256:bc45…",
+    "rule_fingerprint": "sha256:ef56…",
+    "invalidation": [
+      "on_source_change",
+      "on_rule_change",
+      "on_fingerprint_mismatch"
+    ],
+    "consume_check": [
+      "verify_contract_version",
+      "resolve_ref_key",
+      "verify_artifact_version",
+      "verify_rule_fingerprint",
+      "verify_fingerprint",
+      "verify_source_version"
+    ]
+  },
+  {
+    "from_task": "revision",
+    "from_stage": "semantic_review",
+    "to_task": "compression",
+    "to_stage": "coverage_check",
+    "artifact_key": "cases_revision",
+    "consume_as": "case_baseline",
+    "artifact_version": 1,
+    "producer_task_id": "logical-task-id",
+    "producer_run_id": "550e8400-e29b-41d4-a716-446655440000",
+    "content_fingerprint": "sha256:ef34…",
+    "source_version": "REQ-BASE-v2",
+    "source_manifest": [
+      {
+        "source_key": "cases_input",
+        "source_version": "cases-v1",
+        "source_fingerprint": "sha256:cd34…",
+        "source_kind": "run_snapshot",
+        "producer_run_id": "550e8400-e29b-41d4-a716-446655440000"
+      },
+      {
+        "source_key": "review_record",
+        "source_version": "REQ-BASE-v2",
+        "source_fingerprint": "sha256:ab12…",
+        "source_kind": "produced_artifact",
+        "source_edge_ref": {
+          "artifact_key": "review_record",
+          "producer_run_id": "550e8400-e29b-41d4-a716-446655440000",
+          "from_task": "review",
+          "from_stage": "semantic_review",
+          "to_task": "revision",
+          "to_stage": "req_tmp_analysis"
+        }
+      },
+      {
+        "source_key": "sources",
+        "source_version": "REQ-BASE-v2",
+        "source_fingerprint": "sha256:ab34…",
+        "source_kind": "external_source"
+      }
+    ],
+    "source_fingerprint": "sha256:bc56…",
+    "rule_fingerprint": "sha256:ef56…",
+    "invalidation": [
+      "on_source_change",
+      "on_rule_change",
+      "on_fingerprint_mismatch"
+    ],
+    "consume_check": [
+      "verify_contract_version",
+      "resolve_ref_key",
+      "verify_artifact_version",
+      "verify_rule_fingerprint",
+      "verify_fingerprint",
+      "verify_source_version"
+    ]
+  }
+]
+```
+
+**压量到导出的不可变基线边样例**：
+
+```json
+{
+  "from_task": "compression",
+  "from_stage": "semantic_review",
+  "to_task": "export_only",
+  "to_stage": "structural_validation",
+  "artifact_key": "cases_compression",
+  "consume_as": "case_baseline",
+  "artifact_version": 1,
+  "producer_task_id": "logical-task-id",
+  "producer_run_id": "550e8400-e29b-41d4-a716-446655440000",
+  "content_fingerprint": "sha256:ef56…",
+  "source_version": "REQ-BASE-v2",
+  "source_manifest": [
+    {
+      "source_key": "cases_revision",
+      "source_version": "REQ-BASE-v2",
+      "source_fingerprint": "sha256:ef34…",
+      "source_kind": "produced_artifact",
+      "source_edge_ref": {
+        "artifact_key": "cases_revision",
+        "producer_run_id": "550e8400-e29b-41d4-a716-446655440000",
+        "from_task": "revision",
+        "from_stage": "semantic_review",
+        "to_task": "compression",
+        "to_stage": "coverage_check"
+      }
+    }
+  ],
+  "source_fingerprint": "sha256:bc67…",
+  "rule_fingerprint": "sha256:ef78…",
+  "invalidation": [
+    "on_source_change",
+    "on_rule_change",
+    "on_fingerprint_mismatch"
+  ],
+  "consume_check": [
+    "verify_contract_version",
+    "resolve_ref_key",
+    "verify_artifact_version",
+    "verify_rule_fingerprint",
+    "verify_fingerprint",
+    "verify_source_version"
+  ]
+}
+```
+
+#### 14.3.3 稳定引用键与 `progress.json` 登记（修复文档矛盾）
+
+- **复合任务稳定引用键**固定为：`requirement_quality_report → work/artifacts/<routing.run_id>/requirement_quality_report.json`、`requirement_review → work/artifacts/<routing.run_id>/requirement_review.json`、`review_record → work/artifacts/<routing.run_id>/review_record.json`、`cases_new_design → work/artifacts/<routing.run_id>/cases_after_new_design.json`、`cases_revision → work/artifacts/<routing.run_id>/cases_after_revision.json`、`cases_compression → work/artifacts/<routing.run_id>/cases_after_compression.json`；`cases_input → work/artifacts/<routing.run_id>/cases_input.json`。既有 `cases → work/cases.json` 仅用于单任务 `export_only` 的外部当前基线解析，不属于 `artifacts_passing[].artifact_key` 枚举；六个 `artifacts_passing[].artifact_key` 是复合任务内的**不可变阶段快照/报告引用**，`cases_input` 是供复合 `source_manifest` 引用及单任务 revision/compression 回滚的新鲜度快照。单任务需求侧分析（`requirement_quality_analysis` / `requirement_review`）不创建 `progress.json`，只写 `work/` 下的普通交付路径；既有单任务用例 `review` 按原进度契约运行，但不创建 `artifacts_passing[]` 边；复合任务按下方起始基线快照规则**按需**创建 `cases_input`，各生产阶段完成后再封存对应报告/用例快照。
+- 登记位置：`progress.json.artifacts` 新增键 `requirement_quality_report` / `requirement_review` / `review_record` / `cases_input` / `cases_new_design` / `cases_revision` / `cases_compression`，值为包含当前 `routing.run_id` 的相对路径；另新增元数据引用键 `template_snapshot`，指向本用例基线使用的不可变 profile 快照；既有 `cases` 键继续指向当前 `work/cases.json`。这些键与 `intake_report` / `sources` 共存。`template_snapshot` 不是 `artifacts_passing[].artifact_key`，不属于跨任务业务产物边。
+- **起始基线快照规则**：若复合任务的首个用例消费阶段是 `review` / `revision` / `compression`（即前面没有 `new_design` 作为本次运行内的用例生产者），在首阶段执行前将既有 `work/cases.json` 复制到 `work/artifacts/<routing.run_id>/cases_input.json` 并登记 `cases_input`；单任务 `revision` / `compression` 若会原位更新 `work/cases.json`，也须在写入前保存并登记本次运行的输入快照用于回滚与新鲜度核验，但该快照仅作本任务内部基线，不创建 `artifacts_passing[]` 边；之后所有生产/消费均引用该不可变副本或后续阶段快照，不得引用会被覆盖的 `cases` 路径。
+
+**不可变快照规则**：每个作为后序输入的 `requirement_quality_analysis` / `requirement_review` / `review` 报告、复合任务开始时的既有用例基线（`cases_input`），以及 `new_design` / `revision` / `compression` 阶段的用例基线，在对应生产阶段完成并通过校验后，必须封存到以本次复合任务 `routing.run_id` 为目录名的路径，登记引用键与指纹；后续阶段只能更新 `work/cases.json` 当前工作基线，不得覆盖此前快照。快照路径不可复用、不可原位修改；重新执行生产阶段必须使用新的 `routing.run_id` 目录；`progress.task_id` 可保持不变。只有当所有消费者完成且审计保留期结束，才可按独立清理策略回收快照；不得在活动任务中清理。这样同一复合任务中的 `revision→compression→export_only` 不会因当前 `cases` 路径被后续阶段覆盖而使前序边指纹失效。
+- 新建 `template_snapshot` 时路径固定为 `work/artifacts/<routing.run_id>/template_snapshot.json`，继承时 `progress.json.artifacts.template_snapshot` 保留原不可变路径；至少含 `template_schema_version`、`profile_id`、`profile_version`、`source`、`layout`、完整 `profile_payload`、`content_fingerprint`、`columns_map`、`validations`、`style_policy`。`profile_payload` 是经 Schema 校验后的完整 profile 副本，除 `content_fingerprint` 外不得裁剪参与渲染/校验的字段。`new_design` 创建；`revision` 默认沿用原路径，只有用户确认换模板时创建新快照并更新引用；`compression` / `export_only` 正常情况下只继承、不修改。唯一例外是 legacy baseline 缺少快照且已验证与 builtin default 完全一致时，可创建一次性 bootstrap 快照；快照不可原位覆盖。
+- 最小产物结构：`requirement_quality_report.json` 必须含 `schema_version`、`quality_grade`、`testability_dimensions`、`blocked_scopes`、`open_questions`、`risk_signals`、`feasibility`；`requirement_review.json` 必须含 `schema_version`、`findings[]`、`open_questions[]`；`review_record.json` 必须含 `schema_version`、`findings[]`，每条 finding 至少含 `finding_id`、`case_uid`、`location`、`issue`、`impact`、`recommendation`；`cases.json` 沿用既有 schema v1 四数组。`artifact_version` 必须与对应产物的 `schema_version` 一致。
+- **矛盾修复结论**（统一 §7.3 与 §13.11）：`progress.json` 的**状态机、门禁语义、`progress_contract.py` 校验规则零改动**；仅扩展既有 `artifacts` 对象，增加需求报告/用例评审引用、`cases_input` 与阶段快照引用、`template_snapshot` 元数据引用；既有 `cases` 当前基线键保持不变。引用边与指纹由 routing 根节点 `artifacts_passing[]` 和 `intake_contract.py` 校验。§7.3、§7.6、§13.11、§14.3.3 四处口径一致。
+
+**基线代码证据（main @ `48e8c21`）**：`scripts/progress_contract.py` blob SHA `792c5dfd60136b3a07ab52a87b938ee2b1ce10db`。当前实现遍历 `progress.artifacts.items()`，校验键名非空、值为相对路径、拒绝绝对路径/`..`/解析后逃逸 task root，并要求路径存在；没有固定 artifact key allowlist。因此可扩展 `artifacts` 键而不修改 `progress_contract.py`，但新键必须遵守相同路径约束。**写入顺序**：先将产物写入临时文件并原子替换到 run-scoped 目标路径，确认文件存在/可读后，再更新 `progress.json.artifacts`；禁止先登记后落盘，避免进度校验在中间态失败。
+- 单任务需求侧分析不写设计检查点、不创建 `progress.json`；只有在**复合任务**中作为前序阶段时才封存报告并登记相应 artifacts。
+
+#### 14.3.4 跨任务复用矩阵（哪些可直接消费 / 必须重验）
+
+| 前序产物内容 | 后序可否直接消费 | 依据 |
+|---|---|---|
+| 已确认的需求边界、范围排除、来源版本 | 可复用，但消费前仍校验 source_manifest | 语义稳定，§6 准入证据 |
+| 可测试性结论（KNOWN/NOT_APPLICABLE） | 可复用 | 有明确判定与理由 |
+| 需求质量报告中的分档、四维结论、blocked scopes、风险信号 | 可复用为 `requirement_quality_context` 输入；后序设计重新执行设计门禁 | 由 `coverage_check` 形成；风险范围不可直接套用 |
+| 需求评审意见中的 `open_questions` / 待确认清单 | 可复用为 `open_questions` 输入；不得视为已确认需求 | 由 `requirement_review.semantic_review` 形成 |
+| 用例评审意见中的缺陷/建议 | 可复用为 `review_findings` 输入；revision/compression 仍须核对受影响范围 | 由 `review.semantic_review` 形成 |
+| 已校验的用例基线 | 可复用为 `case_baseline` 输入 | 单任务导出使用既有 `cases`；复合任务使用 `cases_input` 或 `cases_new_design` / `cases_revision` / `cases_compression` 不可变快照 |
+| 风险信号识别（列表） | 必须重验后序设计路由 | 后序进入设计阶段后按 §3 重新定级，不可直接套 overlay |
+| 用例身份映射 `case_uid` | 必须核对 | `revision_gate_contract.py` 验证，不得假设稳定 |
+| 模板渲染契约 | revision/compression/export_only 必须继承并校验 `template_snapshot`；不得静默切换 | §6.6、§14.4.4 |
+
+
+#### 14.3.5 前序产物缺失/失效的降级与阻断策略（评审要求补）
+
+| 情形 | 检测 | 处置 |
+|---|---|---|
+| 产物文件缺失 | `resolve_ref_key` 失败 | **阻断**该 `artifacts_passing` 边并报错；不得静默当作空输入继续 |
+| 阶段快照被覆盖/原位修改 | 快照内容指纹与边记录不一致 | 阻断消费；从对应生产阶段重新生成新的不可变快照，不得覆盖历史快照 |
+| 来源清单缺失/引用键未登记 | `source_manifest` 校验或 `resolve_ref_key` 失败 | 阻断边；不得退化为只校验主需求版本 |
+| `source_edge_ref` 缺失/不唯一/循环引用 | 生产边解析或 DAG 校验失败 | 阻断边；不得只校验上游文件字节而跳过上游规则/来源指纹 |
+| 上游产物规则或来源失效 | 递归 `verify_source_version` 发现上游边失效 | 当前产物及所有依赖它的后续边一并失效，按最小回归重跑上游生产阶段 |
+| 内容指纹 / 需求版本 / 规则指纹变化 | `verify_fingerprint` / `verify_source_version` / `verify_rule_fingerprint` 失败 | 前序产物**失效**，按 §6 最小回归重跑对应生产阶段，重新封存后再传；不复用旧结论 |
+| 契约版本不兼容 | `verify_contract_version` 失败 | 阻断并提示升级/迁移；不猜测兼容 |
+| 产物 schema 版本不兼容 | `verify_artifact_version` 失败 | 阻断并提示升级/迁移；不得仅因 JSON 可解析就视为兼容 |
+| 上游为纯只读报告且无下游设计阶段 | 无 `artifacts_passing` 边 | 不要求登记 artifacts；单任务独立交付（§14.3.3） |
+
+#### 14.3.6 规格评分与实现后证据门禁（RU2）
+
+**分支前（RU2 规格评分）**：只检查本节是否已把 `artifacts_passing[]` 的字段结构、六要素、`source_manifest` 三类来源、`rule_fingerprint`、`artifact_key` / `consume_as`、生产者/消费者任务与正式阶段键、`producer_task_id` / `producer_run_id`、不可变快照、递归失效、DAG 无环、路径隔离、原子登记、旧任务兼容和缺失/失效策略定义到可直接实现的程度；并要求合法/非法序列生成算法、输入边正反例与预期校验结果齐全。该阶段不得要求 `selftest_intake.py` 生成器或 CI 执行结果已经存在。
+
+**实现后（RU2 执行证据门禁）**：波次 4 必须实现并运行以下证据：
+- 合法任务序列由正式生成器按唯一语法确定性展开，穷举全集；非法序列反例全部拒绝，测试输出包含生成数量、序列清单与校验摘要；
+- routing 根节点 `artifacts_passing[]` 六要素、`source_manifest`、`rule_fingerprint`、`artifact_key` / `consume_as`、`producer_task_id` / `producer_run_id` 正反例通过；
+- external_source / run_snapshot / produced_artifact 三类来源均有正反例；递归失效、DAG 无环、run_id 路径隔离、快照不可变、原子登记测试通过；
+- 旧任务无该字段仍通过；报告/评审/用例快照与 `template_snapshot` 元数据引用正确登记到 `progress.json.artifacts`；`progress_contract.py` 不被无必要修改，边校验由 `intake_contract.py` 执行。
+
+实践轨仅留证：记录复用前后对比（跳过/重算阶段、指纹状态），不评分。
+
+---
+
+
+### 14.4 阻断问题 4：Template Profile 补到可实现程度
+
+评审指出 §6.3 的 Profile Schema 缺少六类关键设计，且"默认零回归 ≠ 九列顺序一致"。本节逐项补齐到**可直接编写解析器 / 渲染器 / 校验器**的程度，权威依据为 `field-spec.md` §1/§8/§9 实读。
+
+#### 14.4.1 字段与 IR 的数据映射（补齐"无法确定如何取值"）
+
+Profile 的 `columns[]` 每列必须声明到 IR 的取值规则。评审指出单值 `path` 无法表达"F 列同列多来源"与"E 列按行类型输出不同值"，故 v1.7 将 `ir_binding` 升级为**多来源 + 按行作用域条件取值**模型：
+
+| 字段 | 含义 | 取值 / 约束 |
+|---|---|---|
+| `ir_binding.sources[]` | 该列的取值来源列表（**可多个**），按 `row_scope` 分派到不同行 | 每项 = `{row_scope, path, join, on_empty, empty_value?, alignment?, pair_group?}`；同一列可同时含 `precondition` 与 `step` 两个来源 |
+| `sources[].row_scope` | 该来源落在哪种行 | 枚举：`precondition`（前提条件行）/ `step`（步骤行）/ `case`（wide 单行）；固定值不属于 row_scope，使用 `value_by_row_scope` 或 `constant` 表达 |
+| `sources[].path` | IR 取值路径（IR = `cases.json` schema v1） | 如 `cases[].用例编号` / `cases[].前置条件` / `cases[].步骤[].动作` / `cases[].步骤[].预期`；在 `layout=step_rows` 且 `row_scope=step` 时，步骤数组路径必须用当前 `row_context.step_index` 取单个元素，不得把整组步骤数组传给 `join=none` |
+| `sources[].on_empty` | 来源无值时的处理 | `blank` / `literal` / `error`；默认 `error`，`literal` 时必须声明 `empty_value`。`null`、空字符串、空数组均视为无值；数组中夹杂空元素按数据错误处理，不静默过滤 |
+| `sources[].join` | 该来源多值序列化规则 | `none`（要求恰好一个值；零值按 `on_empty` 处理，多值报错）/ `nonewline`（按原顺序直接拼接，不插入分隔符）/ `numbered_newline`（一个值原样输出；两个及以上按 `1. 值`、`2. 值` 编号并以换行分隔） |
+| `sources[].alignment` / `sources[].pair_group` | 跨列数组按索引配对（仅 wide 布局） | `alignment=by_index` 时必须声明 `pair_group`；同一组内 `content` 的动作数组与 `expected` 的预期数组长度必须相等，第 k 项一一对应。配对只做索引一致性校验，各列随后独立按自身 `join` 序列化；不允许错位、截断或静默补空 |
+| `ir_binding.value_by_row_scope` | **条件值/无来源行回退**：按行类型输出不同值（可显式输出空字符串） | 可与 `sources[]` 并存，但同一 row_scope 不得同时声明 source 与 value；例如 A–D 列在 step 行回退为空，G 列在 precondition 行回退为空。缺少当前 row_scope 的 source 与 value 时视为 Schema 错误 |
+| `ir_binding.constant` | 所有行共用的固定值，仅适用于所有 row_scope 值相同的列 | 与 `sources[]`、`value_by_row_scope` 完全互斥；需要按行区分时必须使用 `value_by_row_scope`，不得再依赖 row_rules 覆盖常量 |
+
+**唯一求值顺序（解析器必须按序执行，不得自行调换）**：
+1. 校验 `template_schema_version`、语义 key 唯一性、`row_scope` 枚举及绑定结构；
+2. 按 `layout` 与 IR 数据结构确定目标行集合及每行 `row_context`；`row_rules` 不参与生成，只在末步执行断言；
+3. 对当前列/当前行，按互斥关系选择唯一来源：命中 `sources[].row_scope` 则解析 `path`；在 `step_rows + row_scope=step` 下，`cases[].步骤[].字段` 必须按 `row_context.case_index` 与 `row_context.step_index` 解析为当前步骤的单个字段值；在 `wide + row_scope=case` 下才解析完整步骤数组；否则取对应 `value_by_row_scope`；否则取 `constant`；三者均无适用值即 Schema 错误；
+4. 对来源结果执行空值判定与 `on_empty`；`value_by_row_scope` 中显式 `""` 是合法值，不触发 `on_empty`；
+5. 对声明 `alignment=by_index` 的 wide 来源按 `pair_group` 校验各数组长度及索引一一对应；
+6. 对来源值执行 `join` 序列化：`none` 只接收一个值；`nonewline` 直接串接；`numbered_newline` 单值不编号、多值按 1..N 编号换行；
+7. 执行 `row_rules` 的行数、字段落点、步骤/预期配对及格式断言。`row_rules` 只校验，不得覆盖 `ir_binding` 已求出的单元格值；`constant` 不允许被任何行规则覆写。
+
+**语义关系澄清（统一 step / content / precondition 三者，解决评审指出的词表冲突）**：
+- `content` 是**语义 key / 表头列**（标准表头"用例内容"），表示一个列概念。
+- `precondition` 与 `step` **不是独立语义 key**，而是 `content` 列在 `row_scope=precondition` / `row_scope=step` 两种行上的**取值来源**，通过 `sources[]` 表达。
+- 因此关键列词表只列 `content`（唯一语义 key），不列 `step`/`precondition`；§14.4.3、§14.4.5、§14.4.6 中的"关键列"统一为 `content` 与 `expected`，`step` 一词仅表示行作用域或来源路径，不再作为可映射的表头 key。
+
+**内置 default profile 的九列绑定（逐列，作为零回归基准）**：
+
+| 列 | 语义 key | ir_binding |
+|---|---|---|
+| A 用例编号 | `case_id` | `sources:[{row_scope:precondition,path:cases[].用例编号,join:none}]`; `value_by_row_scope:{step:""}` |
+| B 用例标题 | `title` | `sources:[{row_scope:precondition,path:cases[].用例标题,join:none}]`; `value_by_row_scope:{step:""}` |
+| C 优先级 | `priority` | `sources:[{row_scope:precondition,path:cases[].优先级,join:none}]`; `value_by_row_scope:{step:""}` |
+| D 用例类型 | `case_type` | `sources:[{row_scope:precondition,path:cases[].用例类型,join:none}]`; `value_by_row_scope:{step:""}` |
+| E 标识 | `row_marker` | `value_by_row_scope:{precondition:"前提条件",step:"步骤"}` |
+| F 用例内容 | `content` | `sources:[{row_scope:precondition,path:cases[].前置条件,join:numbered_newline,on_empty:literal,empty_value:"无"},{row_scope:step,path:cases[].步骤[].动作,join:none}]` |
+| G 预期结果 | `expected` | `sources:[{row_scope:step,path:cases[].步骤[].预期,join:none}]`; `value_by_row_scope:{precondition:""}` |
+| H 执行结果 | `execution_result` | `value_by_row_scope:{precondition:"",step:"NOT RUN"}`（按行直接取值；前提行明确为空，步骤行默认 NOT RUN） |
+| I 备注 | `remarks` | `value_by_row_scope:{precondition:"",step:""}`（显式留空；无来源） |
+
+> 该表即为解析器 / 渲染器的**唯一取值依据**：F 列两个来源分别落在前提行与步骤行，E 列按行类型取不同值，均无需开发者推断。
+
+#### 14.4.2 逐步骤行与前置条件行的行映射规则（补齐"重复行规则 / 行映射"）
+
+**内置默认布局（`layout=step_rows`，`field-spec.md` §1 逐条落地）**：
+
+| 规则 | 精确定义 |
+|---|---|
+| 行结构 | 每个用例 = 1 个前提条件行 + N 个步骤行（N = 该用例步骤数）；用例之间无空行 |
+| A–D | 只在前提条件行填写；步骤行留空 |
+| E 标识 | 前提条件行="前提条件"；步骤行="步骤" |
+| F 内容 | 前提条件行=前置条件（多条在同一格编号换行，一条不编号，无条件写"无"，整格 ≤100 字符）；步骤行=一个具体动作 |
+| G 预期 | 前提条件行留空；每个步骤行填该步一个可观察、可判定结果 |
+| H 执行结果 | 前提条件行留空；步骤行默认 `NOT RUN`，四状态下拉 |
+| I 备注 | 留空 |
+| 步骤配对 | 第 k 个步骤行的 F/G/H 必须来自同一 `步骤[k]`，不得错位（渲染断言） |
+| 边界 | 末步边框分界；行高/列宽按实际文本计算；只筛选 H 列、不排序 |
+| sheet | 仅「测试用例」一个 sheet，无隐藏辅助页签 |
+
+**客户 wide 布局（`layout=wide`，`field-spec.md` §9 落地）**：一行一用例；动作与预期分别从 `cases[].步骤[].动作`、`cases[].步骤[].预期` 取数组，二者声明同一 `pair_group=steps` 与 `alignment=by_index`，长度必须相等且第 k 项对应；各列再独立使用 `numbered_newline` 序列化为单元格文本。执行结果按相同步骤索引映射；不复制样式/合并/公式/原验证/辅助 sheet。
+
+**`row_rules` 机器可读 Schema（`template_schema_version=1`）**：`row_rules` 必须是对象，不接受自然语言字符串或任意键值；`row_rules.schema_version` 当前为 `1`，独立标识 row_rules 子结构版本；`template_schema_version` 仍负责整个 Profile Schema 版本。结构如下：
+
+```json
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "default.precondition.count",
+      "type": "row_count",
+      "scope": "per_case",
+      "when": {"row_scope": "precondition"},
+      "params": {"equals": 1},
+      "on_failure": "error"
+    },
+    {
+      "id": "default.step.count",
+      "type": "row_count",
+      "scope": "per_case",
+      "when": {"row_scope": "step"},
+      "params": {"equals_ir_path": "cases[].步骤.length"},
+      "on_failure": "error"
+    },
+    {
+      "id": "default.step.metadata.blank",
+      "type": "cells_blank",
+      "scope": "per_row",
+      "when": {"row_scope": "step"},
+      "params": {"column_keys": ["case_id", "title", "priority", "case_type"]},
+      "on_failure": "error"
+    },
+    {
+      "id": "default.precondition.expected.blank",
+      "type": "cells_blank",
+      "scope": "per_row",
+      "when": {"row_scope": "precondition"},
+      "params": {"column_keys": ["expected", "execution_result"]},
+      "on_failure": "error"
+    },
+    {
+      "id": "default.step.expected.pair",
+      "type": "paired_values",
+      "scope": "per_case",
+      "params": {
+        "left_column_key": "content",
+        "left_ir_path": "cases[].步骤[].动作",
+        "right_column_key": "expected",
+        "right_ir_path": "cases[].步骤[].预期",
+        "pair_group": "steps",
+        "alignment": "by_index",
+        "require_equal_length": true
+      },
+      "on_failure": "error"
+    },
+    {
+      "id": "default.workbook.sheet.count",
+      "type": "sheet_count",
+      "scope": "workbook",
+      "params": {"equals": 1},
+      "on_failure": "error"
+    },
+    {
+      "id": "default.sheet.name",
+      "type": "sheet_name",
+      "scope": "sheet",
+      "params": {"equals": "测试用例"},
+      "on_failure": "error"
+    },
+    {
+      "id": "default.sheet.no_blank_rows",
+      "type": "no_blank_rows",
+      "scope": "sheet",
+      "params": {"enabled": true},
+      "on_failure": "error"
+    }
+  ]
+}
+```
+
+**机器可执行 JSON Schema（Draft 2020-12）**：下列 Schema 是 `row_rules` 的结构校验权威；紧随其后的文字规则补充跨字段语义约束（如 `id` 唯一、`scope` 与 `when` 兼容）。
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qaflow:template-profile:row-rules:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "rules"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "rules": {
+      "type": "array",
+      "items": {"oneOf": [
+        {"$ref": "#/$defs/row_count"},
+        {"$ref": "#/$defs/cells_blank"},
+        {"$ref": "#/$defs/cell_equals"},
+        {"$ref": "#/$defs/paired_values"},
+        {"$ref": "#/$defs/sheet_count"},
+        {"$ref": "#/$defs/sheet_name"},
+        {"$ref": "#/$defs/no_blank_rows"}
+      ]}
+    }
+  },
+  "$defs": {
+    "base": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "scope", "params"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"},
+        "type": {"enum": ["row_count", "cells_blank", "cell_equals", "paired_values", "sheet_count", "sheet_name", "no_blank_rows"]},
+        "scope": {"enum": ["workbook", "sheet", "per_case", "per_row"]},
+        "when": {"$ref": "#/$defs/when"},
+        "params": {"type": "object"},
+        "on_failure": {"enum": ["error", "warning"], "default": "error"}
+      }
+    },
+    "when": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "layout": {"enum": ["step_rows", "wide"]},
+        "row_scope": {"enum": ["precondition", "step", "case"]}
+      },
+      "anyOf": [{"required": ["layout"]}, {"required": ["row_scope"]}]
+    },
+    "row_count": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"required": ["when"], "properties": {
+          "type": {"const": "row_count"},
+          "scope": {"const": "per_case"},
+          "when": {"type": "object", "required": ["row_scope"], "properties": {"row_scope": {"enum": ["precondition", "step"]}}},
+          "params": {"oneOf": [
+            {"type": "object", "additionalProperties": false, "required": ["equals"], "properties": {"equals": {"type": "integer", "minimum": 0}}},
+            {"type": "object", "additionalProperties": false, "required": ["equals_ir_path"], "properties": {"equals_ir_path": {"const": "cases[].步骤.length"}}}
+          ]}
+        }}
+      ]
+    },
+    "cells_blank": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"required": ["when"], "properties": {
+          "type": {"const": "cells_blank"},
+          "scope": {"const": "per_row"},
+          "when": {"type": "object", "required": ["row_scope"], "properties": {"row_scope": {"enum": ["precondition", "step", "case"]}}},
+          "params": {"type": "object", "additionalProperties": false, "required": ["column_keys"], "properties": {"column_keys": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["case_id", "title", "priority", "case_type", "row_marker", "content", "expected", "execution_result", "remarks"]}}}}
+        }}
+      ]
+    },
+    "cell_equals": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"required": ["when"], "properties": {
+          "type": {"const": "cell_equals"},
+          "scope": {"const": "per_row"},
+          "when": {"type": "object", "required": ["row_scope"], "properties": {"row_scope": {"enum": ["precondition", "step", "case"]}}},
+          "params": {"type": "object", "additionalProperties": false, "required": ["column_key", "equals"], "properties": {"column_key": {"enum": ["case_id", "title", "priority", "case_type", "row_marker", "content", "expected", "execution_result", "remarks"]}, "equals": {"type": ["string", "number", "boolean"]}}}
+        }}
+      ]
+    },
+    "paired_values": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"properties": {
+          "type": {"const": "paired_values"},
+          "scope": {"const": "per_case"},
+          "params": {"type": "object", "additionalProperties": false, "required": ["left_column_key", "left_ir_path", "right_column_key", "right_ir_path", "pair_group", "alignment", "require_equal_length"], "properties": {
+            "left_column_key": {"const": "content"},
+            "left_ir_path": {"const": "cases[].步骤[].动作"},
+            "right_column_key": {"const": "expected"},
+            "right_ir_path": {"const": "cases[].步骤[].预期"},
+            "pair_group": {"type": "string", "minLength": 1},
+            "alignment": {"const": "by_index"},
+            "require_equal_length": {"const": true}
+          }}
+        }}
+      ]
+    },
+    "sheet_count": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"properties": {"type": {"const": "sheet_count"}, "scope": {"const": "workbook"}, "params": {"type": "object", "additionalProperties": false, "required": ["equals"], "properties": {"equals": {"type": "integer", "minimum": 1}}}}}
+      ]
+    },
+    "sheet_name": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"properties": {"type": {"const": "sheet_name"}, "scope": {"const": "sheet"}, "params": {"type": "object", "additionalProperties": false, "required": ["equals"], "properties": {"equals": {"type": "string", "minLength": 1}}}}}
+      ]
+    },
+    "no_blank_rows": {
+      "allOf": [
+        {"$ref": "#/$defs/base"},
+        {"properties": {"type": {"const": "no_blank_rows"}, "scope": {"const": "sheet"}, "params": {"type": "object", "additionalProperties": false, "required": ["enabled"], "properties": {"enabled": {"type": "boolean"}}}}}
+      ]
+    }
+  }
+}
+```
+
+**Schema 约束（严格拒绝未知字段）**：
+- 根对象只允许 `schema_version`、`rules`；`schema_version` 当前必须为整数 `1`；`rules` 必须为数组，可为空但内置 default 不得为空。
+- 每条规则只允许 `id`、`type`、`scope`、`when`、`params`、`on_failure`；`id` 必填且在同一 profile 内唯一，匹配 `^[a-z0-9][a-z0-9._-]{0,63}$`；`type` 必填；`scope` 必填；`params` 必须为对象；`on_failure` 仅 `error` / `warning`，默认 `error`。
+- `scope` 枚举：`workbook`、`sheet`、`per_case`、`per_row`。`when` 对 `row_count`、`cells_blank`、`cell_equals` 必填且必须含 `row_scope`；对其他规则可省略。`when` 只允许 `layout`（`step_rows` / `wide`）和 `row_scope`（`precondition` / `step` / `case`），至少提供一个；条件必须与当前 profile 的 layout / row_scope 兼容。
+- `type` 枚举与参数结构：`row_count`（`scope=per_case`；`params` 必须且只能含 `equals` 或 `equals_ir_path` 之一，前者为非负整数，后者当前只允许 `cases[].步骤.length`，按当前用例读取，不允许表达式/脚本求值）；`cells_blank`（`scope=per_row`；`params.column_keys` 为非空且无重复的语义 key 数组）；`cell_equals`（`scope=per_row`；`params.column_key` 与 `params.equals` 必填，`equals` 仅允许 string / number / boolean）；`paired_values`（`scope=per_case`；左右列 key、左右 IR path、`pair_group`、`alignment=by_index`、`require_equal_length=true` 均必填；当前 IR path 仅允许 `cases[].步骤[].动作` 与 `cases[].步骤[].预期` 的配对）；`sheet_count`（`scope=workbook`；`params.equals` 为正整数）；`sheet_name`（`scope=sheet`；`params.equals` 为非空字符串）；`no_blank_rows`（`scope=sheet`；`params.enabled` 必须为布尔值）。
+- `row_rules` 只负责可机器判定的行/单元格/工作簿结构断言，不负责生成、覆盖或改写单元格值；样式、列宽、行高、边框、冻结窗格和筛选仍由 `style_policy` / profile 字段与零回归检查负责。IR path 是白名单字面路径，不支持通配求值、函数、索引表达式或任意代码执行。
+- 执行时先按 `id` 字典序稳定排序规则，再逐条求值；任何 `error` 失败阻断渲染/交付，`warning` 失败必须进入 `degraded_notes`，不得静默忽略。未知 `type`、未知参数、无效路径、重复 `id`、不匹配的 `scope` 或 `when` 均为 Schema 错误。
+- `step_rows` 内置 profile 必须至少包含上述五条等价断言；`wide` profile 必须包含 `paired_values` 等长断言，并且每条 `content` / `expected` 的数组来源使用同一 `pair_group`。客户 profile 可以增加规则，但不得删除 `content`/`expected` 配对与关键列存在性门禁。
+
+#### 14.4.3 列缺失/重复/别名冲突的处理优先级（补齐"映射结果不确定"）
+
+按以下**先结构校验、后语义映射**顺序执行；结构错误不得被后续精确匹配或别名匹配掩盖：
+
+1. **表头结构校验**：空列名、多层表头、合并表头或重复表头均先识别并记录；无法无损展开时阻断自动映射并报告差异（§9.4/§9.7）。重复字段不得静默选择第一列，须用户确认具体列映射后才能继续。
+2. **语义 key 精确匹配**：表头原文命中内置语义 key 的标准表头（§14.4.5）时优先绑定；同一语义 key 不得绑定多个目标列。
+3. **别名匹配**：表头命中 `columns[].aliases[]` 时按 profile 声明绑定；若同一表头同时命中多个不同语义 key，视为映射歧义，要求用户确认，不得按声明顺序静默猜测。若多个别名都指向同一语义 key，可合并为一次命中并记录来源。
+4. **关键列缺失**：`content` 或 `expected` 的语义 key 无任何表头命中 → **阻断交付**（关键列缺失，不静默漏步骤/预期），提示用户补充或确认。`step`/`precondition` 不是可映射 key，不参与此项判定（见 §14.4.1 语义关系澄清）。
+5. **非关键列缺失**：允许保留列或空映射，标记 WARNING 并在交付说明披露；不得影响关键列映射。
+
+#### 14.4.4 模板版本变更与兼容规则（补齐"历史修订布局漂移"）
+
+- Profile 带 `version`（`MAJOR.MINOR.PATCH` 语义化版本字符串），内置 default profile 的 version 锁定为基准值；客户 profile 的版本由提供方声明。
+- 每次交付在 `intake_report.json.template` 写入 `profile_id`、`profile_version`、`template_schema_version`、`source`、`layout`、`selection_mode`、`content_fingerprint`、`columns_map`、`unmapped_columns`、`degraded_notes`；继承或确认覆盖时另写 `inherited_from`（原 snapshot 引用与 profile 指纹），作为该用例基线的**渲染契约快照**。
+- `revision` / `compression` / `export_only` 必须沿用原用例基线 `template_snapshot` 中的 `profile_id` / `profile_version` / `content_fingerprint`；仅 `revision` 可按 BD-7 经用户明确确认后换 profile，并执行重新映射 + 引用核对；`compression` / `export_only` 不允许换 profile。`new_design` 才是默认 profile 选择入口。
+- 历史基线缺少 `template_snapshot` 时，仅当规范化结构/行为与 builtin default profile 全部匹配才可推断为 builtin，并在当前任务创建新的不可变 snapshot；否则必须要求用户确认目标映射或阻断，不得静默回退到九列。
+- profile 定义变更（列增删/语义 key 变更/布局变更）必须升 version，并对历史基线的渲染快照做兼容性检查：不兼容则阻断并提示迁移，不自动套用新版本。
+- 版本递增规则：仅文案/非行为元数据修正升 PATCH；新增可选列、别名或向后兼容映射升 MINOR；删除/重命名语义 key、改变列映射/布局/必填约束等不兼容变化升 MAJOR。Schema 结构自身变化则提升 `template_schema_version`，不得只提升 profile `version` 代替。
+- 内置 default profile 的变更等同"核心渲染契约变化"，触发全量评测（沿用阶段 2.5 触发条件）。
+
+**`template_snapshot.content_fingerprint` 唯一计算算法**（与 §14.3.2 的业务产物 `content_fingerprint` 命名相同但哈希对象不同；本节优先适用于 `template_snapshot`）：
+1. `template_snapshot` 必须保存完整、已解析且通过 Schema 校验的 `profile_payload`（即 profile 本体，明确不含 `content_fingerprint` 字段；`content_fingerprint` 作为 snapshot 外层同级字段单独保存；至少包含 `template_schema_version`、`id`、`version`、`source`、`sheet_name`、`layout`、`style_policy`、`columns`、`row_rules`、`conflict_priority`、`fallback`、`validations`、`frozen_header`、`autofilter` 等所有参与渲染/校验的字段）。只保存 `profile_id` / `profile_version` 而不保存完整 payload，不足以在未来重算指纹，属于不完整快照。
+2. 计算前验证所有字符串均为 Unicode NFC；非 NFC 字符串必须拒绝并要求规范化后重新导入，不得在哈希时静默改写业务文本。Profile payload 仅允许 JSON object / array / string / integer / boolean / null；整数必须位于有符号 64 位范围；禁止浮点数、NaN / Infinity、重复对象键、非 JSON 类型及未声明字段。需要小数语义的样式值必须以带单位的规范字符串表达（如 `"12.5pt"`），不得以浮点数进入指纹输入。
+3. `canonical_payload` = 在 Python 标准库中执行 `json.dumps(profile_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")` 的结果。对象键按 Unicode 码点升序；数组保持原顺序；不增加空白；不做额外字段删除；所有实现必须使用完全相同的参数，不得使用平台默认编码或缩进输出。
+4. `content_fingerprint` = `"sha256:" + lowercase_hex(SHA256(canonical_payload))`，必须为 `sha256:` 加 64 位小写十六进制字符。计算输入**包含** `template_schema_version`、`id`、`version`、全部 `columns[].ir_binding`、`row_rules`、冲突优先级、回退、校验及样式行为字段；`profile_payload` 只排除 profile 顶层 `content_fingerprint` 本身，不排除任何其他 profile 字段；snapshot 外层的 path / created_at 等元数据不属于 `profile_payload`，自然不参与哈希。Profile payload 内不得放入 `generated_at`、`updated_at` 等运行时字段；若出现未声明字段，Schema 校验失败，不得自行决定排除。
+5. 创建快照时计算并封存指纹；读取/继承/导出前必须对封存的 `profile_payload` 重新计算并逐字比较。缺失 payload、格式不合法或指纹不一致均视为快照损坏/过期，阻断继承和导出；snapshot 外层的 `profile_id` / `profile_version` / `template_schema_version` / `source` / `layout` 必须与 `profile_payload` 对应字段逐项一致，否则同样阻断；不得自动回退到当前 profile。
+6. 任一参与哈希的字段变化必然改变指纹。任何行为变化必须按前述 SemVer 规则提升 profile `version`；Schema 结构变化提升 `template_schema_version`。相同 `id` / `version` 却出现不同指纹，视为版本复用违规并阻断；旧 snapshot 保持不可变，新 profile 生成新 snapshot，不得原位覆盖。
+
+
+**指纹边界**：该指纹标识的是“完整模板渲染契约 profile”，不是 XLSX 文件字节哈希，也不是 `template_snapshot` 外层 JSON 的哈希。它使用与 §14.3.2 相同的确定性 JSON 序列化思想，但哈希输入范围不同：业务产物按 §14.3.2 的 metadata 排除规则；模板 profile 按本节完整 profile_payload 规则，不排除任何 profile 业务字段。工作簿实际输出的结构/样式/行为由 §14.4.7 的规范化零回归检查验证；三者不可互相替代。
+
+#### 14.4.5 语义 key 标准词表（落地 DF-5）
+
+唯一词表写入 `references/template-contract.md`，`template_profile.py` 据此校验：
+
+| 语义 key | 标准表头 | 常见别名 | 关键列 |
+|---|---|---|---|
+| `case_id` | 用例编号 | 编号 / ID / Case ID | 是 |
+| `title` | 用例标题 | 标题 / 用例名称 | 否 |
+| `priority` | 优先级 | 级别 / Priority | 否 |
+| `case_type` | 用例类型 | 类型 | 否 |
+| `row_marker` | 标识 | 行类型 | 否 |
+| `content` | 用例内容 | 操作步骤 / 内容 / 前置条件与步骤 / 步骤 / Step | 是 |
+| `expected` | 预期结果 | 预期 / Expected Result | 是 |
+| `execution_result` | 执行结果 | 执行状态 / Result | 否 |
+| `remarks` | 备注 | 说明 / Comment | 否 |
+
+> **唯一 key 纪律（v1.7）**：词表只定义 9 个语义 key，`content` 是"步骤/前置条件"的唯一列级 key；`step`、`precondition` 仅为 `ir_binding.sources[].row_scope` 或 IR 路径片段，**不得**作为独立表头 key 出现。§14.4.3 的"关键列"、§14.4.6 的"关键列缺失"均指 `content`/`expected`，与本节词表一致。别名"步骤/Step"命中后一律绑定 `content`，再按 `row_scope` 分派来源。
+
+别名只做值映射、表头原文不改（§9.5）；词表外字段按 §14.4.3 优先级 4/5 处理。
+
+#### 14.4.6 模板解析失败的回退机制（补齐"解析失败影响正常交付"）
+
+| 失败情形 | 回退动作 | 交付披露 |
+|---|---|---|
+| `new_design` 的模板文件不可读 / 格式不支持 | 不静默 fallback；先尝试内置默认 profile 生成可审阅本地产物，并明确提示模板未被采用 | `degraded_notes` 写明失败原因 |
+| `new_design` 的关键列缺失（content/expected） | 阻断该模板，按用户明确选择：改用内置默认 / 补充表头后重试 | 交付说明写缺口 |
+| `revision` / `compression` / `export_only` 的关键列缺失或模板结构与 snapshot 不匹配 | **阻断渲染/导出**；不得自动改用内置默认；仅 `revision` 可在用户确认后按 `confirmed_override` 重新映射 | 交付说明写明受影响列与原 profile |
+| 别名歧义 / 重复字段 | 保留原文 + 告警；若影响 `content` / `expected` 等关键列则阻断，非关键列可在披露后交付可靠映射部分并请求确认 | `unmapped_columns` 逐列列出 |
+| `new_design` 的在线模板无读取权限 | 完成本地交付（按内置默认或本地模板），仅说明在线读取/写入的实际条件；继承型任务按 profile 快照缺失规则处理 | §9.7 诚实披露 |
+| 解析脚本自身异常 | 不得静默产出空表；新设计任务可按明确回退流程生成内置默认 profile 的可审阅产物 | 记录异常，不称"已按模板生成" |
+| legacy baseline 缺少 `template_snapshot`，且规范化结构/行为与 builtin default 完全一致 | 创建一次性 builtin bootstrap snapshot，`selection_mode=inherited`，记录原基线指纹 | 披露为 legacy 推断，不声称原始 profile 已知 |
+| 继承 profile 快照损坏/版本不兼容，或 legacy baseline 与 builtin 不完全匹配 | **阻断自动渲染/导出**；不得静默回退 builtin。仅 `revision` 可在用户确认后按 `confirmed_override` 重新映射 | 披露缺失/不兼容的 profile_id/version 与受影响范围，保留原基线 |
+
+**硬纪律**：任何回退都不把"未采用客户模板"表述为"已按模板交付"；`template_support` 摘要字段必须反映实际采用的 profile。继承型任务的 profile 丢失不是普通解析失败，必须按上表阻断，不得自动 fallback。
+
+#### 14.4.7 默认模板零回归的完整行为清单（落地 DF-6）
+
+零回归**不只是九列顺序一致**，而是以下**全部交付行为**与现状逐项一致（依据 `field-spec.md` §1/§8）：
+
+| # | 行为 | 零回归判据 |
+|---|---|---|
+| 1 | 九列表头与顺序 | A–I 表头原文与顺序逐字一致 |
+| 2 | 逐步骤行布局 | 1 前提行 + N 步骤行；A–D 仅前提行；用例间无空行 |
+| 3 | 前置条件写法 | 多条编号换行、一条不编号、无条件写"无"、整格 ≤100 字符 |
+| 4 | 步骤–预期配对 | 第 k 步骤行 F/G/H 同源 `步骤[k]`，不错位 |
+| 5 | 执行结果 | 步骤行默认 `NOT RUN`，四状态下拉；前提行 H 空 |
+| 6 | 下拉校验 | `NOT RUN/PASS/FAIL/BLOCK` 四值，仅 H 列步骤行 |
+| 7 | 素色 | 统一素色，无条件着色 |
+| 8 | 备注 | 设计阶段 I 列留空 |
+| 9 | 文件结构 | 仅「测试用例」一个 sheet，无隐藏/辅助 sheet |
+| 10 | 筛选与排序 | 只筛选 H 列，不排序 |
+| 11 | 格式 | 行高/列宽按实际文本计算，末步边框分界 |
+| 12 | 校验行为 | `design_validation.py`/`validation_contract.py`/`proofread.py` 对默认 profile 输出的判定结论与现状一致 |
+
+**判定方法（客观可判定，分两层）**：内置 profile 在**同一份基准 `cases.json`** 上渲染。第一层为必需门禁：对工作簿解包并规范化后比较工作表、单元格值/类型、行列维度、样式、数据验证、冻结窗格、筛选范围、边框、行高/列宽及文件结构，覆盖 #1–#11；三个校验脚本的全量单测结论与现状一致（#12），旧样例回放全部通过。第二层为附加门禁：仅当生成器保证 ZIP 条目顺序、时间戳及文档元数据确定性时，才要求 XLSX 文件逐字节一致；若不具备确定性，不得因 ZIP 元数据差异判定业务回归，但规范化结构比较必须全部通过。任一必需结构/行为不符 → 默认零回归**不达标**，不得进入波次 5 集成验收。
+
+#### 14.4.8 Profile Schema 与 Snapshot 最终字段表（合并 §6.3 + 本节补丁）
+
+| 字段 | 来源 | 作用 |
+|---|---|---|
+| `template_schema_version` | §6.3（独立 Schema 版本） | Profile 文档结构版本；与 Profile 自身 `version` 分离，解析器按该版本选择 Schema 并拒绝未知主版本 |
+| `id`/`name`/`version`/`source` | §6.3 | 标识、业务版本、来源类型 |
+| `sheet_name`/`layout`/`style_policy` | §6.3 | 主表名、布局、样式策略 |
+| `columns[]`（含 `key`/`header`/`required`/`aliases`/`enum`） | §6.3 | 列定义 |
+| `columns[].ir_binding` | §14.4.1（v1.7 多来源模型；v1.8 明确求值顺序） | `sources[]`（多来源：row_scope+path+join+on_empty；wide 可加 alignment+pair_group）/ `value_by_row_scope`（按行条件值）/ `constant`（全行固定值，三者互斥）；语义 key 仅 9 个，`content` 为步骤与前置条件的唯一列级 key |
+| `execution_result_key`/`validations[]`/`frozen_header`/`autofilter` | §6.3 | 执行结果列、下拉、冻结、筛选 |
+| `row_rules` | §14.4.2 新增 | `schema_version` + `rules[]`；严格类型/作用域/参数 Schema；只做断言，不改写值 |
+| `conflict_priority` | §14.4.3 新增 | 列缺失/重复/别名冲突的处理优先级 |
+| `fallback` | §14.4.6 新增 | 解析失败回退动作与披露 |
+| `profile_payload` | §14.4.4 新增 | snapshot 内保存完整 profile 本体，供指纹重算；不可只保留 profile_id/version |
+| `content_fingerprint` | §14.4.4 新增 | 对完整 `profile_payload` 使用 canonical JSON v1 + SHA-256；创建/继承/导出前重算核验 |
+
+#### 14.4.9 模板改动清单（按波次分工，消除交付顺序冲突）
+
+**波次 1（设计轨）产出——唯一来源契约的设计规格（仅写入本 SDD，不写仓库）**：
+
+| 文件 | 改动 |
+|---|---|
+| `references/template-contract.md`（**波次 4 在既有评审修复分支上创建；内容在波次 1/2 已由本 SDD 定稿且通过波次 3**） | 完整 Schema（含 `template_schema_version`，§14.4.8）、语义 key 词表（§14.4.5）、内置 default profile 定义（§14.4.1/§14.4.2）、冲突优先级（§14.4.3）、版本兼容（§14.4.4）、回退（§14.4.6）。**此文件是实施后的模板契约唯一权威文件；其全部内容须先在本 SDD 的波次 1/2 设计与规则评审中达到满分，波次 4 仅按已批准规格落地，不得自行扩展设计** |
+
+**波次 4（实现层）产出——先落地 `template-contract.md`，再按该契约创建脚本**：
+
+| 文件 | 改动 |
+|---|---|
+| `scripts/template_profile.py`（新增） | profile解析/schema校验/词表校验/内置默认生成/版本指纹 |
+| `scripts/template_adapter.py`（新增） | 客户模板→profile：表头提取、别名映射、冲突优先级、差异报告、回退动作 |
+| `scripts/build_testcase_workbook.py`（改造） | 默认九列上移为内置 profile；IR + profile 驱动渲染；实现 §14.4.2 行映射断言 |
+| `scripts/design_validation.py`/`validation_contract.py`/`proofread.py`（改造） | 列位置→语义 key；按 profile 断言；默认 profile 判定与现状一致（零回归判据 #12） |
+| `scripts/intake_contract.py` | `template` 字段 + `template_profile` 快照校验（兼容旧报告） |
+| `evals/scenarios.json` | EVAL-35 增 §14.4.7 十二项零回归判据，并覆盖 template_snapshot 生成/继承/确认变更/缺失阻断与 revision/compression/export_only profile 连续性 |
+
+---
+
+### 14.5 其他 P1/P2 问题落实
+
+| 编号 | 评审要求 | 落实（可判定定义） | 载体 |
+|---|---|---|---|
+| DF-1 | confidence 可判定条件与正反例 | 取值 high/medium/low：**high**=四维均有来源证据且无 UNKNOWN/CONFLICT；**medium**=核心证据齐但含少量范围级待确认；**low**=关键维度缺失/冲突。正例：规则明确、来源完整→high；反例：关键规则冲突→low | decision-routing §2 + 判定表 |
+| DF-2 | risk=unknown 判定与处置 | 触发：风险信号存在但后果/可恢复性无法从来源确认。**设计类任务**不得判 none，按 `risk_enhanced` 对可识别范围保守强化并列待核实；**需求侧分析类任务**只记录 `risk=unknown`、风险信号和待确认事项，强制 `risk_overlay=none`、`risk_scopes=[]`，不执行设计强化。正例：设计任务中支付失败后果未写明→unknown+强化；需求质量分析中同一信号→unknown+报告、不启用 overlay | §3/§9.4 + §14.1.4 + risk_overlay 规则 |
+| DF-4 | 需求侧只读禁写集合 | **允许写**：单任务 `work/requirement_quality_report.json` / `work/requirement_review.json`、`work/intake_report.json`（routing/intent）、按需 Markdown 报告；复合时另允许将报告封存到 `work/artifacts/<routing.run_id>/` 并登记 `progress.json.artifacts`；**禁止写**：`work/cases.json`、`outputs/*.xlsx`、`progress.json` 状态字段、任何设计检查点、在线表格 | §5.6 + EVAL-32/33 关键失败断言 |
+| P2-版本 | 版本元数据统一 | 版本头统一为 v1.10；变更记录保留 v1.1～v1.9 历史条目并追加 v1.10，历史版本仅作为变更记录，不作为当前版本标记 | 文档头 |
+| P2-分支 | 分支隔离与准入顺序 | v1.11 明确：main CI 全绿后先建隔离评审修复分支；双轨 10/10 后才允许功能实现；最终通过 PR 合入，main 不直接提交 | 文档头 + §13.4 + §14.6 |
+| P2-EVAL | EVAL-32～35 场景契约落地 | 输入/预期/禁止行为/关键失败四项齐备，见 §14.5.1 | evals/scenarios.json |
+| P2-CAP-06 | 映射表与唯一来源责任 | 映射表由 `template-contract`/`decision-routing`/`intake_contract` 的权威定义**单向生成**，人工只维护唯一来源；`validate_skill.py` 校验一致性；责任见 §14.5.2 | CAP-06/G2 + validate_skill.py |
+
+#### 14.5.1 EVAL-32～35 场景契约（输入 / 预期 / 禁止行为 / 关键失败）
+
+| EVAL | 输入 | 预期路由与输出 | 禁止行为（关键失败） |
+|---|---|---|---|
+| 32 需求质量分析 | "评估这份需求能不能测/质量如何" + 需求文档 | `requirement_quality_analysis` 单任务；`0→7`；质量报告（分档+四维+阻断范围+open_questions+可行性） | 生成 `cases.json` / 导出 Excel / 进入设计阶段 → 关键失败 |
+| 33 需求文档评审 | "从测试角度评审这份需求文档" + 需求文档 | `requirement_review` 单任务；`0→3R→7`；编号评审意见清单 | 改写需求 / 生成用例 / 导出 Excel → 关键失败 |
+| 34 意图消歧 | 模糊/冲突指令（如"看看这需求，顺便出用例"但材料缺失） | 双信号判定；冲突先确认一次；不默认 new_design；确认后写 `intent.disambiguation` | 材料缺失仍默认 new_design / 未确认即设计 → 关键失败 |
+| 35 客户定制模板 | 新设计模板选择 + 别名/缺列/重复列变体；既有客户模板基线执行 revision/compression/export_only；legacy baseline 缺少 template_snapshot | 按 profile 解析渲染并披露差异；revision/compression/export_only 继承同一 profile；revision 仅经确认可换；缺失快照只在确认等同 builtin 时推断；内置默认在基准 cases 上零回归（§14.4.7 全 12 项） | 静默漏步骤/预期 / 关键列缺失仍交付 / revision/compression/export_only 静默换模板 / 不兼容快照静默 fallback / 默认零回归任一不符 → 关键失败 |
+
+#### 14.5.2 CAP-06 映射表生成与责任（分支前规格 / 实现后证据）
+
+- **唯一来源（规格）**：任务/路由规则→`decision-routing.md`（契约字段与校验实现分别引用，不重复定义）；模板规则→`template-contract.md`；字段/编号→`field-spec.md`；执行/门禁→`agent-execution-contract.md`+`quality-gates.md`。每条规则必须声明唯一 `authority_id` 与唯一权威文件/锚点，其余位置只能引用。
+- **映射表 Schema（规格）**：每条映射记录必须包含 `rule_id`、`authority_id`、`authority_ref`、`spec_refs[]`、`implementation_refs[]`、`test_refs[]`、`eval_refs[]`、`status`；各 `*_refs` 为仓库相对路径 + 稳定锚点，不允许仅用自由文本文件名。`rule_id` 在 manifest 内唯一；`authority_id` 在权威来源文档中作为标记唯一，但允许多个 rule_id 引用同一 authority_id；引用目标必须存在；`status` 仅 `specified` / `implemented` / `tested` / `evaluated`，不得因缺少下游证据而伪标更高状态。
+- **权威锚点标记语法（规格）**：Markdown 权威段落前一行必须出现 `<!-- authority_id: <UPPER_SNAKE_ID> -->`；具体规则定义前一行必须出现 `<!-- rule_id: <UPPER_SNAKE_ID> -->`。ID 正则分别为 `^[A-Z][A-Z0-9_]{2,63}$` 与 `^[A-Z][A-Z0-9_]{2,63}$`，全仓库唯一；一个规则只能有一个 authority_id。引用统一写为 `<repo-relative-path>#<ID>`，路径使用 `/`、不得含绝对路径或 `..`；解析器只按显式标记定位，不按自然语言相似度猜测。
+- **manifest 根结构（规格）**：输出 JSON 固定为 `{"schema_version":1,"rules":[...]}`；`rules[]` 每项严格含上表八个字段。`spec_refs[]` 至少 1 项；实现/测试/EVAL 引用数组允许为空；所有数组按 `<path>#<ID>` 字典序排序且无重复；`rules[]` 按 `rule_id` 字典序排序。`status` 由证据推导，不由作者手工输入：只有 spec_refs 时为 `specified`；具备有效 implementation_refs 时可升为 `implemented`；具备有效 test_refs 且实现引用有效时可升为 `tested`；具备有效 eval_refs 且测试引用有效时可升为 `evaluated`。任何缺失/失效下游引用均不得保留更高状态。
+**映射 Manifest 机器可读 JSON Schema（Draft 2020-12）**：
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:qaflow:capability-rule-map:1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "rules"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "rules": {"type": "array", "items": {"$ref": "#/$defs/rule"}}
+  },
+  "$defs": {
+    "ref": {"type": "string", "pattern": "^[A-Za-z0-9._/-]+#[A-Z][A-Z0-9_]{2,63}$"},
+    "ref_array": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/ref"}},
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "authority_id", "authority_ref", "spec_refs", "implementation_refs", "test_refs", "eval_refs", "status"],
+      "properties": {
+        "rule_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,63}$"},
+        "authority_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,63}$"},
+        "authority_ref": {"$ref": "#/$defs/ref"},
+        "spec_refs": {"$ref": "#/$defs/ref_array", "minItems": 1},
+        "implementation_refs": {"$ref": "#/$defs/ref_array"},
+        "test_refs": {"$ref": "#/$defs/ref_array"},
+        "eval_refs": {"$ref": "#/$defs/ref_array"},
+        "status": {"enum": ["specified", "implemented", "tested", "evaluated"]}
+      }
+    }
+  }
+}
+```
+
+**Manifest 语义校验补充（JSON Schema 之外的强制断言）**：`rules[].rule_id` 不重复；`authority_ref` 的 fragment 必须等于同条记录的 `authority_id`；所有 ref 的路径必须是仓库内相对路径，拒绝以 `/` 开头、包含 `..` 路径段或解析后逃逸仓库根目录；所有 ref fragment 必须命中唯一标记；`rules[]` 与 ref 数组按字典序输出。正例：一个 `specified` 规则具有有效 `authority_ref` 与至少一个有效 `spec_ref`，其余三类 refs 为空。负例：重复 `rule_id`、`authority_ref` 与 `authority_id` 不一致、`../` 越界路径、断链锚点、`status=tested` 但 `test_refs=[]`、`status=evaluated` 但 `eval_refs=[]` 均必须失败。
+
+- **确定性生成算法（规格）**：从唯一来源文档中读取显式 `authority_id` / `rule_id` 标记；按 `rule_id` 字典序生成映射记录；对每个锚点解析本地路径和标题 ID；缺少唯一权威来源、重复 ID、断链或缺少必需层级时输出错误，不猜测、不从自然语言相似度推断。状态判定：`specified`=权威来源与规格引用齐全；`implemented`=另有实现引用且目标存在；`tested`=另有回归测试引用且测试登记有效；`evaluated`=另有 EVAL 引用且场景登记有效。状态只能随证据单调升级，不允许手工声明高于已具备证据的状态。分支前只要求本算法、输入标记语法、输出 Schema、正反例及状态转换规则完整可评审，不要求生成脚本或生成文件已存在。
+- **实现后生成与校验（波次 4/5）**：映射表由脚本按上述算法从权威来源生成；`validate_skill.py` 或独立 validator 检查每条规则五层覆盖、唯一来源、引用存在、状态不越级，并接入 CI。生成文件不得手工维护；修改规则先改权威来源再重新生成。缺项、断链、重复 authority 或无测试/EVAL 的规则按定义的状态/门禁报错。
+- **RU3 分层判定**：分支前 RU3 只按唯一来源、manifest Schema、锚点语法、确定性生成算法与验收向量评分；实现后 RU3 执行证据要求生成物与 CI 全绿。不得把实现后产物反向作为分支前 10 分评分的必要条件，也不得把规格评分 2 分写成映射脚本已实现。
+
+---
+
+### 14.6 达标自查表（对照评审 5 项达标标准 + 双轨 10 分）
+
+| 评审达标标准 | 本版落实 | 自查 |
+|---|---|---|
+| ① 路由与复合任务契约完整，新旧组合均有规则 | §14.1.1 既有契约事实 + §14.1.3 唯一组合语法 + 程序生成合法序列全集 + 非法序列断言 + §14.1.4 精确集合 + §14.1.5 SC-21 样例 | 待独立复核 |
+| ② 单任务、复合任务及阶段执行契约自洽 | §14.2.2 二元结构（单任务禁 `stage_execution`、复合必填）+ §14.2.3/§14.2.4 样例与脚本清单 | 待独立复核 |
+| ③ 跨任务产物传递、消费、失效、恢复闭环 | §14.3.2 六要素/规则指纹/全部边目录 + §14.3.3 run_id 隔离的稳定键与不可变快照 + §14.3.4 复用矩阵 + §14.3.5 缺失/失效策略 + §14.3.6 验收 | 待独立复核 |
+| ④ Template Profile 足以指导开发 + 默认零回归验证 | §14.4.1 确定性 IR 映射求值 + §14.4.2 行映射 + §14.4.3 冲突优先级 + §14.4.4 版本兼容 + §14.4.6 回退 + §14.4.7 十二项零回归判据 + §14.4.8 最终 Schema | 待独立复核 |
+| ⑤ 规则边界与定义不明项有可执行判定与证据 | §14.5 confidence/risk=unknown 正反例（区分分析类与设计类） + DF-4 禁写集合 + §14.5.1 EVAL 契约 + §14.5.2 映射表责任；§13.10 BD/DF 系列承载 | 待独立复核 |
+
+**双轨评分状态（作者不得自评为满分）**：
+
+| 轨道 | 相关判据 | 本版状态 |
+|---|---|---|
+| 设计轨 | D1～D5 的定义与验收依据已列出；是否逐项达标须由独立评审确认 | **待评审，不预填分数** |
+| 规则轨 | RU1～RU5 的定义与验收依据已列出；脚本实现与文档一致性须由独立评审确认 | **待评审，不预填分数** |
+
+> **评审分支与功能实现门槛（v1.11）**：最新 `main` 基线 CI 全绿后，可先创建隔离评审修复分支，并在该分支修订设计/规则规格；分支创建不等于功能实现获准。设计轨与规则轨仍必须分别达到 10/10，才可按 §13.4 波次 4～6 开始实现与验收。若独立评审复核仍有不达标项，继续在该分支修订对应规格并重验；`main` 始终不修改、不合并。实践轨（CAP-01～04 等）不评分、仅留证。
+
+### 14.7 第二轮评审（8.5/10）五项修订对照
+
+第二轮独立评审针对 v1.6 指出五项修订。本节保留 v1.7 对应的历史记录：
+
+| # | 第二轮评审指出的问题 | v1.7 修订 | 位置 |
+|---|---|---|---|
+| 1 | `requirement_quality_analysis` 的 `semantic_review` 三处定义矛盾 | 统一为质量分析 `skipped`、需求评审 `standard`，并规定 execution_plan 必须与 required/skipped 集合一致 | §14.1.4、§14.2.3 |
+| 2 | `artifacts_passing` 字段路径冲突，SC-21 缺六要素 | 统一 routing 根节点为唯一字段路径，补齐产物版本、来源身份、指纹、需求版本、失效条件与消费前验证 | §14.1.5、§14.3.2 |
+| 3 | Template Profile 无法表达多来源与行条件值，step/content 词表冲突 | 引入 `sources[]` 与 `value_by_row_scope`，明确 `content` 是步骤/前置条件唯一列级 key | §14.4.1、§14.4.5 |
+| 4 | 合法组合未完整定义 | v1.7 以形式化语法和手工序列表定义组合，但第三轮评审发现二者仍不一致；该问题由 v1.8 继续修订 | §14.1.3 |
+| 5 | 评分表、波次安排及前文旧口径不一致 | 同步 §13.4/§13.5/§13.6 与 §5.7 等；波次 1 定稿模板契约、波次 4 实现 | §13.4～§13.6、§5.7、§14.4.9 |
+
+### 14.8 第三轮评审问题与版本修订对照
+
+第三轮评审结论为 8.5/10、暂未达标。本版针对其指出的问题作如下修订：
+
+| # | 第三轮评审指出的问题 | v1.8 修订 | 位置 |
+|---|---|---|---|
+| 1 | 合法序列语法与 27 条手工白名单不一致，且旧规则之间存在组合歧义 | 取消手工固定数量白名单；以唯一组合语法为权威，明确顺序映射、正向生成与负向反例；§14.1.1 区分当前基线事实与目标契约 | §14.1.1、§14.1.3 |
+| 2 | `semantic_review` 在分析类总表中仍写统一 `standard` | 按子类型展示 `requirement_quality_analysis=skipped`、`requirement_review=standard` | §14.1.2、§14.1.4 |
+| 3 | `artifacts_passing[]` 无法明确定位消费目标 | 新增 `to_task`、`to_stage`，并区分 task_type 与任务实例 ID；补充生产者/消费者阶段有效性校验 | §14.1.5、§14.3.2 |
+| 4 | Template Profile 条件常量、空值和 join 执行顺序不明确 | 定义映射求值顺序、row_scope 冲突规则、`on_empty`、join 语义；补齐默认九列各行作用域的空值映射 | §14.4.1、§14.4.2 |
+| 5 | 版本残留、Schema 版本缺失、risk=unknown 规则适用范围不清、零回归字节比较过严 | 当前版本升为 v1.8；区分 `template_schema_version` 与 Profile `version`；区分分析类风险报告与设计类风险强化；采用规范化结构比较为必需门禁，字节比较作为确定性生成器的附加门禁 | §6.3、§14.4.7、§14.4.8、§14.5 |
+
+**v1.8 状态说明**：v1.8 完成了文档层面的第三轮针对性修订，但组合生成器、Profile 解析/渲染实现、产物边校验及回归测试尚未在仓库中实施。
+
+**v1.9 第四轮问题修订对照**：
+
+| # | v1.8 评审问题 | v1.9 修订 | 位置 |
+|---|---|---|---|
+| 1 | 组合语法将 `new_design → compression → export_only`、`review → compression → export_only` 纳入合法集，超出当前基线契约 | 恢复当前基线精确事实与既有复合序列；目标语法拆分 `new_design` / `revision` 后继规则，禁止上述两种未经论证的行为扩张 | §14.1.1、§14.1.3 |
+| 2 | `artifacts_passing[]` 表格示例将 `requirement_review` 的 `from_stage` 写为 `requirement_perception`，与 JSON / SC-21 不一致 | 统一为 `semantic_review`，并说明该产物的生产阶段职责 | §14.3.2 |
+| 3 | §14.1.1 的真实基线契约事实被概括化，缺少可核验锚点 | 恢复 `ROUTING_TASKS`、`DESIGN_TASKS`、`order`、review 后继、new_design 精确组合、主任务优先级及既有合法序列 | §14.1.1 |
+
+**v1.9 状态说明**：v1.9 仅完成上述文档修订。目标语法生成器、Profile 解析/渲染实现、产物边校验及回归测试尚未在仓库中实施。本节不代表实现已通过，也不代表设计轨/规则轨已获得 10/10；须经下一轮独立评审后再决定是否进入实施。
+
+---
+
+### 14.9 第五轮修订（v1.10）对照与当前准入状态
+
+| # | 收敛项 | v1.10 修订内容 | 位置 / 验证方式 |
+|---|---|---|---|
+| 1 | 组合语法与主任务契约 | 显式产生式；`A` 展开；主任务映射断言；近似非法序列反向断言；`export_only` 基线前置校验 | §14.1.3；程序枚举自检 |
+| 2 | 实施门槛顺序（v1.10 历史口径） | 设计/规则定稿后先独立双轨 10/10，再创建分支；该口径由 v1.11 调整为先建隔离评审修复分支、双轨满分后才允许功能实现 | §13.4、§13.8、§14.6 |
+| 3 | 产物传递闭环 | 区分 `progress.task_id` / `routing.run_id`；补齐 `producer_run_id`、三类 `source_kind`、`source_edge_ref` 递归校验与 DAG 无环；扩展完整规则清单、路径安全和原子登记 | §14.3.2～§14.3.6；样例边、递归引用与规则清单核对 |
+| 4 | 导出与模板继承 | 明确 `export_only` 基线来源；新增不可变 `template_snapshot`；legacy default bootstrap；revision/compression/export_only 继承规则与缺失/不兼容阻断 | §14.1.3、§6.6、§14.4.4/6/8/9 |
+| 5 | 交叉章节一致性 | 修正 SC-21 复合任务归类、风险适用范围、需求侧只读范围、语义 key、Profile 行映射与冲突优先级 | §5.7、§6.2/6.6、§12.2/12.3、§14.1.4、§14.4/14.5 |
+| 6 | 基线事实复核（v1.10 历史记录） | `main` HEAD 为 `48e8c21dfa9abea246babb2e51fdc5eaf922731f`；当时 run #404 有 1 个 macOS/Python 3.13 job 被取消，后于 v1.11 复跑并全绿 | §2 文档头、§13.4 波次 0 |
+
+**v1.10 历史状态说明**：文档已完成第五轮收敛与内部一致性自检；但当时 RU2/RU3 的分支前判据引用了波次 4/5 才会产生的可执行证据，且 3R、`semantic_review`、`row_rules` 与 `content_fingerprint` 定义仍有缺口。以上问题由 v1.11 定向修订，不将 v1.10 的内部自检描述视为实现证据。
+
+**v1.11 当前状态说明**：评审修复分支 `review/v1.10-binary-gate-fixes` 已从 `main @ 48e8c21dfa9abea246babb2e51fdc5eaf922731f` 创建；该 main commit 的 run #404 已重跑并取得 7/7 jobs 成功。当前分支代码仍保持基线状态；本版 SDD 修订稿在本地形成，尚未提交到仓库。此次修订不代表设计/规则双轨 10/10，也未授权功能实现。RU2/RU3 的分支前评分只评价规格完整性；生成器、映射生成器与 CI 证据必须在波次 4/5 实现后完成。
+
+
+## 15. 附录：证据索引
+| ------------------------------------------------------------------ | -------------------------------------------- |
+|  |  |
+| --- | --- |
+| `README.md`                                                        | 宿主声明、能力边界、使用说明现状                             |
+| `SKILL.md`                                                         | frontmatter 元数据、宿主索引、执行规则、任务识别入口、交付底线（九列硬编码） |
+| `CAPABILITY-ASSESSMENT.md`                                         | 能力等级、CAP-01～11 问题与验收标准、基线、全量评测触发条件           |
+| `evals/README.md`                                                  | EVAL-01～31 协议、发布门槛、宿主冒烟清单                    |
+| `references/decision-routing.md`                                   | task_type 六类、识别顺序、四维评估、复合序列 §9、对话框摘要 §5.1    |
+| `references/codex-workflow.md`                                     | 阶段 0–7 定义、8 种请求路由表、评审/修订分支                   |
+| `references/requirement-intake-and-testability.md`                 | 来源/准入/可测试性，需求侧任务的唯一依据                        |
+| `references/field-spec.md`                                         | 默认九列布局 §1、字段/编号/粒度规则、用户模板支持范围 §9（模板耦合证据）     |
+| `templates/default-case-layout.md`、`default-testcase-template.csv` | 默认九列布局规范与样例（内置 profile 基准）                   |
+| `scripts/build_testcase_workbook.py`、`scripts/xlsx_writer.py`      | 默认布局生成脚本（耦合点）与通用 payload 写入底座（解耦基础）          |
+| `references/codex-runtime.md`、`references/claude-code-runtime.md`  | 宿主适配文档模板与差异对照                                |
+| `scripts/` 目录清单                                                    | 生成/校验/评测/迁移/自测脚本构成                           |
+
+> 维护原则：本 SDD 只维护当前有效方案，按「变更影响范围」更新对应章节；完成项标注证据后移出待办，不退化成流水账。
+
+
+### 14.10 v1.11 独立二元复核未通过项修订记录
+
+| # | v1.10 未通过项 | v1.11 修订 | 复核位置 |
+|---|---|---|---|
+| 1 | RU2 在分支前评分中要求波次 4 的 `selftest_intake.py` 生成器和穷举执行证据，形成循环依赖 | 拆分分支前规格完整性评分与波次 4 实现后执行证据；前置评分要求形式化语法、确定性生成算法、完整正反例向量，不要求脚本已实现 | §13.6 RU2、§14.3.6 |
+| 2 | RU3 在分支前评分中要求波次 5 的映射生成文件、脚本和 CI，形成循环依赖 | 拆分唯一来源/manifest/锚点/生成算法规格与波次 4/5 实现后生成/CI 证据 | §13.6 RU3、§14.5.2 |
+| 3 | 工作流 `3R` 与契约 `semantic_review` 没有正式映射，需求评审阶段无法无歧义落入阶段集合 | 明确 `3R` 是工作流展示宏阶段，唯一映射到契约阶段键 `semantic_review`；禁止将 `3R` 写入契约枚举/集合/产物边 | §5.5、§14.1.4 |
+| 4 | `row_rules` 仅有行为描述；`content_fingerprint` 缺少规范化算法、哈希输入范围和失效判据 | 新增严格机器可读 `row_rules` Schema、类型/作用域/参数/失败策略；指纹采用项目定义的 canonical JSON v1 + SHA-256，对完整 `profile_payload` 计算并定义不可变快照、重算与版本失效规则 | §14.4.2、§14.4.4、§14.4.8 |
+
+**复核纪律**：本节记录的是设计规格修订，不代表波次 4/5 的生成器、映射校验器或运行测试已经实现/通过。上述实现后证据必须在功能实现获准后生成，并单独报告结果。
+
+### 14.11 用户授权的实施门槛豁免记录（2026-12-11）
+
+**授权事实**：用户明确确认豁免 §13.4、§13.6、§14.6 所述“设计轨与规则轨均达到 10/10 后方可开始功能实现”的前置门槛，并授权直接在 `review/v1.10-binary-gate-fixes` 分支实施本 SDD。
+
+**适用范围**：仅适用于本次目标分支上的波次 4～6 实施工作；不改变双轨评分标准本身，不得将未完成的独立评分标记为 10/10，也不得将用户授权描述为独立评审通过。
+
+**执行约束**：
+1. 实施前仍须核对目标分支基线与工作区状态；本次分支起点为 `48e8c21dfa9abea246babb2e51fdc5eaf922731f`。
+2. 所有代码、规范、评测与实施证据只提交到 `review/v1.10-binary-gate-fixes`；`main` 保持只读，不直接提交、不合并。
+3. 波次 4/5 的实现后证据门禁仍然有效：契约自测、模板默认零回归、EVAL-32～35、规则映射生成/校验及 CI 必须如实报告；失败项不得标记通过。
+4. 若实现暴露 SDD 规格缺陷，暂停受影响实现，先修订 SDD 并记录变更，再继续；不得用门槛豁免免除正确性、安全性或回归测试。
+
+**门槛关系**：本节是针对本次实施授权的明确例外记录，仅覆盖功能实现启动前的双轨评分门槛；SDD 中其他设计约束、实现要求、验收条件与诚实性要求继续有效。
