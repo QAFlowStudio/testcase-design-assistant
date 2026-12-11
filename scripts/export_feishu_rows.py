@@ -186,7 +186,11 @@ def build(
         raise ValueError("template_profile_invalid: " + "；".join(profile_errors))
     warnings += template_header_hints(fields, template_path)
     warnings += template_mapping_hints(export_cases, fields, template_path)
-    template_report = template_intake_report(\n        profile, template_snapshot, selection_mode,\n        inherited_snapshot=inherited_from_snapshot,\n        degraded_notes=warnings,\n    )\n
+    template_report = template_intake_report(
+        profile, template_snapshot, selection_mode,
+        inherited_snapshot=inherited_from_snapshot,
+        degraded_notes=warnings,
+    )
     # 内部基线保留全部用例；在线行数据与本地 Excel 使用同一 Profile 渲染路径。
     sheets = [
         build_horizontal_sheet(export_cases, profile=profile)
