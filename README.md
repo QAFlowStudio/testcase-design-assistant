@@ -25,6 +25,7 @@
 <table>
   <tr>
     <td width="50%">🔎 <strong>需求准入与分析</strong><br><sub>核对来源、版本、范围，识别业务对象、规则与依赖</sub></td>
+    <td width="50%">📝 <strong>需求质量分析 / 需求评审</strong><br><sub>独立输出需求质量与可测试性报告，或逐条评审需求并列出风险和待确认项，不生成用例</sub></td>
     <td width="50%">☷ <strong>测试要点</strong><br><sub>先梳理 REQ / TMP，明确可判定的验证目标</sub></td>
   </tr>
   <tr>
