@@ -140,7 +140,7 @@ def default_profile() -> dict:
                 {"id":"default.step.expected.pair","type":"paired_values","scope":"per_case","params":{"left_column_key":"content","left_ir_path":"cases[].步骤[].动作","right_column_key":"expected","right_ir_path":"cases[].步骤[].预期","pair_group":"steps","alignment":"by_index","require_equal_length":True},"on_failure":"error"},
                 {"id":"default.workbook.sheet.count","type":"sheet_count","scope":"workbook","params":{"equals":1},"on_failure":"error"},
                 {"id":"default.sheet.name","type":"sheet_name","scope":"sheet","params":{"equals":"测试用例"},"on_failure":"error"},
-                {"id":"default.sheet.no_blank_rows","type":"no_blank_rows","scope":"sheet","params":{"enabled":true},"on_failure":"error"}
+                {"id":"default.sheet.no_blank_rows","type":"no_blank_rows","scope":"sheet","params":{"enabled":True},"on_failure":"error"}
             ]
         }
     }
