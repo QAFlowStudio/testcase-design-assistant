@@ -67,7 +67,7 @@ jobs:
       - name: Validate skill package
         run: python -X utf8 -B scripts/validate_skill.py
       - name: Export synthetic example
-        run: python -X utf8 -B scripts/build_testcase_workbook.py --input examples/minimal.json --output outputs/example.xlsx
+        run: python -X utf8 -B scripts/build_testcase_workbook.py --input examples/minimal.json --output outputs/example.xlsx --template-snapshot-output outputs/example-template-snapshot.json
 
   validate:
     name: validate
