@@ -63,7 +63,13 @@
       },
       "key": "priority",
       "required": false,
-      "aliases": []
+      "aliases": [],
+      "enum": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ]
     },
     {
       "semantic_key": "case_type",
@@ -83,7 +89,11 @@
       },
       "key": "case_type",
       "required": false,
-      "aliases": []
+      "aliases": [],
+      "enum": [
+        "功能用例",
+        "端到端用例"
+      ]
     },
     {
       "semantic_key": "row_marker",
@@ -273,6 +283,24 @@
   "source": "builtin",
   "execution_result_key": "execution_result",
   "validations": [
+    {
+      "key": "priority",
+      "values": [
+        "P0",
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "row_scope": "precondition"
+    },
+    {
+      "key": "case_type",
+      "values": [
+        "功能用例",
+        "端到端用例"
+      ],
+      "row_scope": "precondition"
+    },
     {
       "key": "execution_result",
       "values": [
