@@ -818,7 +818,7 @@ def main() -> int:
             "用户主表列顺序保留且执行状态按步骤对齐",
             info["fields"] == headers
             and values.get("A2") == "TC-001"
-            and values.get("E2") == "1. NOT RUN\\n2. NOT RUN"
+            and values.get("E2") == "1. NOT RUN\n2. NOT RUN"
             and not info["warnings"],
             str(values),
         )
