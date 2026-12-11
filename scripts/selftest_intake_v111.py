@@ -47,6 +47,10 @@ def main():
     q=base("requirement_quality_analysis",["requirement_quality_analysis"],True)
     assert not validate_routing(q),validate_routing(q)
     r=base("revision",["requirement_review","revision"])
+    run_id="550e8400-e29b-41d4-a716-446655440000"
+    fingerprint="sha256:"+"a"*64
+    r["run_id"]=run_id
+    r["artifacts_passing"]=[{"from_task":"requirement_review","from_stage":"semantic_review","to_task":"revision","to_stage":"requirement_perception","artifact_key":"requirement_review","consume_as":"open_questions","artifact_version":1,"producer_task_id":"task-1","producer_run_id":run_id,"content_fingerprint":fingerprint,"source_version":"REQ-v1","source_manifest":[{"source_key":"sources","source_kind":"external_source","source_version":"REQ-v1","source_fingerprint":fingerprint}],"rule_fingerprint":fingerprint,"invalidation":["on_source_change","on_rule_change","on_fingerprint_mismatch"],"consume_check":["verify_contract_version","resolve_ref_key","verify_artifact_version","verify_rule_fingerprint","verify_fingerprint","verify_source_version"]}]
     r["stage_execution"]=[
       {"task":"requirement_review","required_stages":["requirement_perception","business_testability","coverage_check","semantic_review"],"skipped_stages":["req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"]},
       {"task":"revision","required_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"],"skipped_stages":[]}
