@@ -418,13 +418,14 @@ def template_intake_report(profile: dict, snapshot: dict, selection_mode: str, *
     for column in columns:
         key = column.get("semantic_key")
         binding = column.get("ir_binding") or {}
+        binding_mode = "sources" if binding.get("sources") else ("constant" if "constant" in binding else ("custom_unmapped" if isinstance(key, str) and key.startswith("custom_") else ("value_by_row_scope" if binding.get("value_by_row_scope") else "unmapped")))
         columns_map.append({
             "header": column.get("header"),
             "key": key,
             "required": bool(column.get("required")),
-            "binding_mode": "sources" if binding.get("sources") else ("value_by_row_scope" if binding.get("value_by_row_scope") else ("constant" if "constant" in binding else "unmapped")),
+            "binding_mode": binding_mode,
         })
-        if isinstance(key, str) and key.startswith("custom_"):
+        if binding_mode == "custom_unmapped":
             unmapped.append({"header": column.get("header"), "key": key})
     inherited_from = None
     if isinstance(inherited_snapshot, dict):
