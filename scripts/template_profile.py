@@ -271,6 +271,10 @@ def validate_profile(profile: Any) -> list[str]:
             if kind in {"row_count","cells_blank","cell_equals"} and (not isinstance(when,dict) or when.get("row_scope") not in ROW_SCOPES):
                 errors.append(f"{prefix}.when.row_scope is required")
             if kind=="row_count":
+                if isinstance(when,dict) and when.get("row_scope")=="case" and (profile.get("layout")!="wide" or when.get("layout")!="wide"):
+                    errors.append(f"{prefix}.when.row_scope=case requires layout=wide")
+                if isinstance(when,dict) and when.get("row_scope")!="step" and set(params)=={"equals_ir_path"}:
+                    errors.append(f"{prefix}.params.equals_ir_path requires row_scope=step")
                 if set(params)=={"equals"}:
                     if isinstance(params["equals"],bool) or not isinstance(params["equals"],int) or params["equals"]<0: errors.append(f"{prefix}.params.equals must be a non-negative integer")
                 elif set(params)=={"equals_ir_path"}:
@@ -500,7 +504,7 @@ def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profil
         "template_schema_version":1,"profile_id":profile_id,"profile_version":"1.0.0",
         "layout":"wide","sheet_name":"测试用例","columns":columns,
         "row_rules":{"schema_version":1,"rules":[
-            {"id":"customer.case.count","type":"row_count","scope":"per_case","when":{"row_scope":"case"},"params":{"equals":1},"on_failure":"error"},
+            {"id":"customer.case.count","type":"row_count","scope":"per_case","when":{"layout":"wide","row_scope":"case"},"params":{"equals":1},"on_failure":"error"},
             {"id":"customer.steps.expected.pair","type":"paired_values","scope":"per_case","params":{"left_column_key":"content","left_ir_path":"cases[].步骤[].动作","right_column_key":"expected","right_ir_path":"cases[].步骤[].预期","pair_group":"steps","alignment":"by_index","require_equal_length":True},"on_failure":"error"},
             {"id":"customer.workbook.sheet.count","type":"sheet_count","scope":"workbook","params":{"equals":1},"on_failure":"error"},
             {"id":"customer.sheet.name","type":"sheet_name","scope":"sheet","params":{"equals":"测试用例"},"on_failure":"error"}

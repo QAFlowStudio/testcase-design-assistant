@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from template_profile import default_profile, validate_profile, content_fingerprint, canonical_json, render_step_rows, validate_row_rules, create_snapshot, validate_snapshot, profile_from_headers
-from build_testcase_workbook import build_horizontal_sheet
+from build_testcase_workbook import build_horizontal_sheet, build_wide_sheet
 
 def main():
     profile=default_profile()
@@ -88,6 +88,12 @@ def main():
     customer=profile_from_headers(["用例编号","用例标题","优先级","用例类型","前提条件","测试步骤","预期结果","执行结果","备注","客户自定义字段"])
     assert not validate_profile(customer),validate_profile(customer)
     assert customer["layout"]=="wide" and customer["source"]=="customer"
+    wide_sheet=build_wide_sheet(cases,[column["header"] for column in customer["columns"]],customer)
+    assert len(wide_sheet["rows"])==1 and wide_sheet["degraded_notes"]==[]
+    warning_customer=json.loads(json.dumps(customer))
+    warning_customer["row_rules"]["rules"].append({"id":"test.wide.content.warning","type":"cells_blank","scope":"per_row","when":{"row_scope":"case"},"params":{"column_keys":["content"]},"on_failure":"warning"})
+    warning_sheet=build_wide_sheet(cases,[column["header"] for column in warning_customer["columns"]],warning_customer)
+    assert any("content must be blank" in note for note in warning_sheet["degraded_notes"])
     customer_snapshot=create_snapshot(customer)
     assert validate_snapshot(customer_snapshot,customer)==[]
     duplicate=profile_from_headers(["用例编号","用例标题","优先级","用例类型","测试步骤","用例内容","预期结果"])

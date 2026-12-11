@@ -1590,25 +1590,16 @@ def build_wide_sheet(cases: list, fields: list, profile: dict | None = None) -> 
             idx = next((i for i, field in enumerate(fields, 1) if _norm(ALIASES.get(_norm(field), field)) == _norm(name)), None)
             if idx:
                 validations.append({"col": idx, "values": values})
+    rule_warnings = []
     if profile is not None:
-        for rule in profile.get("row_rules", {}).get("rules", []):
-            rule_type = rule.get("type")
-            params = rule.get("params", {})
-            if rule_type == "row_count" and rule.get("when", {}).get("row_scope") == "case":
-                expected_count = params.get("equals")
-                if expected_count is not None and expected_count != 1:
-                    raise ValueError(f"Profile row_count rule {rule.get('id')} conflicts with one-case-per-row layout")
-            elif rule_type == "paired_values":
-                if params.get("alignment") != "by_index" or params.get("require_equal_length") is not True:
-                    raise ValueError(f"Profile paired_values rule {rule.get('id')} must require by_index equal-length pairing")
-            elif rule_type == "sheet_count":
-                if params.get("equals") != 1:
-                    raise ValueError(f"Profile sheet_count rule {rule.get('id')} conflicts with single-sheet delivery")
-            elif rule_type == "sheet_name":
-                if params.get("equals") != profile.get("sheet_name"):
-                    raise ValueError(f"Profile sheet_name rule {rule.get('id')} conflicts with sheet_name")
-            else:
-                raise ValueError(f"unsupported Profile row_rule for wide renderer: {rule_type}")
+        from template_profile import validate_row_rules
+        row_contexts = [
+            {"case_index": index, "row_scope": "case", "row_index": index}
+            for index in range(len(cases))
+        ]
+        rule_errors = validate_row_rules(profile, cases, rows, row_contexts, degraded_notes=rule_warnings)
+        if rule_errors:
+            raise ValueError("Template Profile row_rules failed: " + "; ".join(rule_errors))
 
     return {
         "name": profile.get("sheet_name", "测试用例") if profile else "测试用例",
@@ -1617,6 +1608,7 @@ def build_wide_sheet(cases: list, fields: list, profile: dict | None = None) -> 
         "validations": validations,
         "freeze_header": bool(profile and profile.get("frozen_header", {}).get("enabled")),
         "autofilter": bool(profile and profile.get("autofilter", {}).get("enabled")),
+        "degraded_notes": rule_warnings,
     }
 
 
