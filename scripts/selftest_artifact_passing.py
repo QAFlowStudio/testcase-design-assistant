@@ -24,4 +24,4 @@ def main():
     print("artifact passing contract selftest: PASS")
 if __name__=="__main__": main()
 
-# rule_id: ARTIFACT_PASSING_INTEGRITY
+# rule_id: ARTIFACT_PASSING_TEST
