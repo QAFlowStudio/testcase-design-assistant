@@ -36,7 +36,7 @@
         "evals/scenarios.json#EVAL-34",
         "evals/scenarios.json#EVAL-35"
       ],
-      "status": "evaluated"
+      "status": "scenario_mapped"
     },
     {
       "rule_id": "PROGRESS_STATE_RECONCILIATION",
@@ -54,7 +54,7 @@
       "eval_refs": [
         "evals/scenarios.json#EVAL-07"
       ],
-      "status": "evaluated"
+      "status": "scenario_mapped"
     },
     {
       "rule_id": "REVISION_IMPACT_ISOLATION",
@@ -75,7 +75,7 @@
         "evals/scenarios.json#EVAL-06",
         "evals/scenarios.json#EVAL-07"
       ],
-      "status": "evaluated"
+      "status": "scenario_mapped"
     },
     {
       "rule_id": "ROUTING_TASK_CLASSIFICATION",
@@ -93,7 +93,7 @@
       "eval_refs": [
         "evals/scenarios.json#EVAL-34"
       ],
-      "status": "evaluated"
+      "status": "scenario_mapped"
     },
     {
       "rule_id": "TEMPLATE_PROFILE_SCHEMA",
@@ -113,7 +113,7 @@
       "eval_refs": [
         "evals/scenarios.json#EVAL-35"
       ],
-      "status": "evaluated"
+      "status": "scenario_mapped"
     },
     {
       "rule_id": "VALIDATION_FRESHNESS",
@@ -132,7 +132,7 @@
         "evals/scenarios.json#EVAL-06",
         "evals/scenarios.json#EVAL-07"
       ],
-      "status": "evaluated"
+      "status": "scenario_mapped"
     }
   ]
 }

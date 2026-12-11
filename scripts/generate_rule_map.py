@@ -97,7 +97,8 @@ def build(catalog):
         for ref in raw["spec_refs"]:
             if ref.split("#")[-1]!=rid: fail(f"{rid}: spec_refs must point to its rule_id marker",errors)
         impl=bool(raw["implementation_refs"]); tests=bool(raw["test_refs"]); evals=bool(raw["eval_refs"])
-        status="evaluated" if impl and tests and evals else "tested" if impl and tests else "implemented" if impl else "specified"
+        # eval_refs prove scenario mapping only; they do not prove a real Agent run occurred.
+        status="scenario_mapped" if impl and tests and evals else "tested" if impl and tests else "implemented" if impl else "specified"
         if tests and not impl: fail(f"{rid}: test evidence cannot exist without implementation evidence",errors)
         if evals and not tests: fail(f"{rid}: eval evidence cannot exist without test evidence",errors)
         rules.append({**raw,"status":status})

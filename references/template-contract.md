@@ -54,7 +54,7 @@ Profile 必须声明 `template_schema_version`、`id`、`name`、`version`、`so
 
 ## row_rules
 
-`row_rules` 必须为对象，结构为 `{ "schema_version": 1, "rules": [...] }`，根对象和每条规则均严格拒绝未声明字段。每条规则必须含唯一 ID（1–64 位小写字母、数字、点、下划线或连字符）、`type`、`scope`、`params`，可选 `when` 与 `on_failure`（`error` / `warning`）。支持七类规则：`row_count`、`cells_blank`、`cell_equals`、`paired_values`、`sheet_count`、`sheet_name`、`no_blank_rows`。其中 `row_count` 仅允许非负整数 `equals` 或白名单路径 `cases[].步骤.length`（后者仅用于 `step` 行；`case` 行计数只用于 `wide` 布局并显式声明 `layout=wide`）；`paired_values` 必须声明动作/预期 IR 路径及 `by_index` 配对；其他规则按 SDD §14.4.2 的类型、作用域与参数约束校验。规则按 ID 字典序执行，只做断言，不得覆盖已解析单元格值；`error` 失败阻断交付，`warning` 失败写入 `degraded_notes`。
+`row_rules` 必须为对象，结构为 `{ "schema_version": 1, "rules": [...] }`，根对象和每条规则均严格拒绝未声明字段。每条规则必须含唯一 ID（1–64 位小写字母、数字、点、下划线或连字符）、`type`、`scope`、`params`，可选 `when` 与 `on_failure`（`error` / `warning`）。支持七类规则：`row_count`、`cells_blank`、`cell_equals`、`paired_values`、`sheet_count`、`sheet_name`、`no_blank_rows`。其中 `row_count` 仅允许非负整数 `equals` 或白名单路径 `cases[].步骤.length`（后者仅用于 `step` 行；`case` 行计数只用于 `wide` 布局并显式声明 `layout=wide`）；行级规则的作用域必须匹配布局：`step_rows` 仅允许 `precondition` / `step`，`wide` 仅允许 `case`；`paired_values` 必须声明动作/预期 IR 路径及 `by_index` 配对；其他规则按 SDD §14.4.2 的类型、作用域与参数约束校验。规则按 ID 字典序执行，只做断言，不得覆盖已解析单元格值；`error` 失败阻断交付，`warning` 失败写入 `degraded_notes`。
 
 ## 快照与失效
 

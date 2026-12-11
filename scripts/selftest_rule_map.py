@@ -18,12 +18,12 @@ def main():
     statuses={item["rule_id"]:item["status"] for item in manifest["rules"]}
     assert statuses=={
         "ARTIFACT_PASSING_INTEGRITY":"tested",
-        "EVAL_RELEASE_GATE":"evaluated",
-        "PROGRESS_STATE_RECONCILIATION":"evaluated",
-        "REVISION_IMPACT_ISOLATION":"evaluated",
-        "ROUTING_TASK_CLASSIFICATION":"evaluated",
-        "TEMPLATE_PROFILE_SCHEMA":"evaluated",
-        "VALIDATION_FRESHNESS":"evaluated",
+        "EVAL_RELEASE_GATE":"scenario_mapped",
+        "PROGRESS_STATE_RECONCILIATION":"scenario_mapped",
+        "REVISION_IMPACT_ISOLATION":"scenario_mapped",
+        "ROUTING_TASK_CLASSIFICATION":"scenario_mapped",
+        "TEMPLATE_PROFILE_SCHEMA":"scenario_mapped",
+        "VALIDATION_FRESHNESS":"scenario_mapped",
     }, statuses
 
     broken=copy.deepcopy(catalog)
