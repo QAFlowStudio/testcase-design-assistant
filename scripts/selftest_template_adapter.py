@@ -199,6 +199,16 @@ def main():
         assert online_export_only["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
         assert online_export_only["template"]["selection_mode"] == "inherited"
 
+        # Revision without an explicit template change must also inherit the exact snapshot.
+        revision_inherit_data = json.loads(json.dumps(inherited_data))
+        revision_inherit_data["meta"]["task_type"] = "revision"
+        revision_inherit_local = build(revision_inherit_data, str(Path(tmp) / "revision-inherit.xlsx"), None, skip_proofread=True)
+        revision_inherit_online = build_online(revision_inherit_data, None, "")
+        assert revision_inherit_local["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+        assert revision_inherit_online["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+        assert revision_inherit_local["template"]["selection_mode"] == "inherited"
+        assert revision_inherit_online["template"]["selection_mode"] == "inherited"
+
         # A legacy baseline without a snapshot must block until explicit builtin-equivalence confirmation.
         legacy_data = json.loads(json.dumps(cases))
         legacy_data.setdefault("meta", {}).update({
