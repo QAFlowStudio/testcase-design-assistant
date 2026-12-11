@@ -279,3 +279,5 @@ def validate_snapshot(snapshot: Any, profile: dict | None=None) -> list[str]:
         errors.extend(validate_profile(profile))
         if not errors and canonical_json(payload)!=canonical_json(profile): errors.append("template_snapshot profile payload does not match active profile")
     return errors
+
+# rule_id: TEMPLATE_PROFILE_SCHEMA
