@@ -66,7 +66,6 @@ def main():
     assert not any(rule["type"]=="cell_equals" for rule in profile["row_rules"]["rules"])
     rule_profile=json.loads(json.dumps(profile))
     rule_profile["row_rules"]["rules"].append({"id":"test.step.marker.equals","type":"cell_equals","scope":"per_row","when":{"row_scope":"step"},"params":{"column_key":"row_marker","equals":"步骤"},"on_failure":"error"})
-    rule_profile["row_rules"]["rules"].append({"id":"test.sheet.no_blank","type":"no_blank_rows","scope":"sheet","params":{"enabled":True},"on_failure":"error"})
     assert not validate_profile(rule_profile),validate_profile(rule_profile)
     assert validate_row_rules(rule_profile,cases,rows,ctx)==[]
     bad_rule=json.loads(json.dumps(rule_profile))
@@ -81,7 +80,7 @@ def main():
     step_count_profile["row_rules"]["rules"][0]["params"]={"equals":1}
     assert any("row count" in error for error in validate_row_rules(step_count_profile,cases,rows,ctx))
     warning_profile=json.loads(json.dumps(rule_profile))
-    warning_profile["row_rules"]["rules"][-1]["on_failure"]="warning"
+    next(rule for rule in warning_profile["row_rules"]["rules"] if rule["type"]=="no_blank_rows")["on_failure"]="warning"
     warning_notes=[]
     blank_rows=rows+[[""]*len(rows[0])]
     assert validate_row_rules(warning_profile,cases,blank_rows,ctx,warning_notes)==[]
