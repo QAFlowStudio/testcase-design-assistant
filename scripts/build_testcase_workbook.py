@@ -2020,7 +2020,7 @@ def build(
     layout, fields, source = resolve_layout(data, template_path)
     from template_profile import (
         default_profile, profile_from_headers, create_snapshot, canonical_json,
-        validate_profile, validate_snapshot,
+        validate_profile, validate_snapshot, template_intake_report,
     )
     if layout == "horizontal":
         requested_profile = default_profile()
@@ -2055,6 +2055,8 @@ def build(
         (task_kind in {"revision", "compression", "export_only"} and meta.get("revision_mode") != "initial")
         or meta.get("revision_mode") == "incremental"
     )
+    inherited_from_snapshot = inherited_snapshot if isinstance(inherited_snapshot, dict) else None
+    selection_mode = None
     if inherited_snapshot is not None:
         snapshot_errors = validate_snapshot(inherited_snapshot)
         if snapshot_errors:
@@ -2077,12 +2079,15 @@ def build(
                     }])
                 profile = requested_profile
                 template_snapshot = create_snapshot(profile)
+                selection_mode = "confirmed_override"
             else:
                 profile = inherited_profile
                 template_snapshot = inherited_snapshot
+                selection_mode = "inherited"
         else:
             profile = inherited_profile
             template_snapshot = inherited_snapshot
+            selection_mode = "inherited"
             layout = "horizontal" if profile["layout"] == "step_rows" else "wide"
             fields = [column["header"] for column in profile["columns"]]
             source = "inherited template snapshot"
@@ -2098,9 +2103,11 @@ def build(
             }])
         profile = default_profile()
         template_snapshot = create_snapshot(profile)
+        selection_mode = "legacy_migration"
     else:
         profile = requested_profile
         template_snapshot = create_snapshot(profile)
+        selection_mode = "builtin_default" if profile.get("source") == "builtin" else "customer_upload"
 
     if template_snapshot_output:
         snapshot_path = Path(template_snapshot_output)
@@ -2112,10 +2119,15 @@ def build(
     warnings += template_header_hints(fields, template_path) + template_mapping_hints(
         export_cases, fields, template_path
     )
+    template_report = template_intake_report(
+        profile, template_snapshot, selection_mode,
+        inherited_snapshot=inherited_from_snapshot,
+        degraded_notes=warnings,
+    )
 
     # 内部基线保留全部用例并参与追溯校验；Excel 仅导出独立可交付范围。
     sheets = [
-        build_horizontal_sheet(export_cases)
+        build_horizontal_sheet(export_cases, profile=profile)
         if layout == "horizontal"
         else build_wide_sheet(export_cases, fields, profile=profile)
     ]
@@ -2167,6 +2179,7 @@ def build(
         "revision_impact": revision_report,
         "template_support": template_support(fields, template_path, layout),
         "template_snapshot": template_snapshot,
+        "template": template_report,
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
             "scope": "需求条目、TMP、用例、疑点、差集和实际评审/修订记录",
