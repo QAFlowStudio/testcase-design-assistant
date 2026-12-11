@@ -42,4 +42,4 @@
 
 ## 快照与失效
 
-快照至少记录 profile_id、profile_version、template_schema_version、content_fingerprint。模板映射、布局、列定义或行规则发生变化时必须生成新指纹；旧基线继续引用原 snapshot，不得静默套用新模板。缺失或不兼容快照不得回退为空模板；仅可按已确认的 legacy bootstrap 规则推断并明确记录推断依据。
+快照必须包含 snapshot_schema_version、profile_id、profile_version、template_schema_version、完整 profile_payload 与 content_fingerprint。指纹对 profile_payload 按 canonical JSON v1 计算；校验时重新计算并比较。生成器可用 `--template-snapshot-output` 写出快照，`progress.json.artifacts.template_snapshot` 以任务根目录内相对路径引用该文件。模板映射、布局、列定义或行规则发生变化时必须生成新指纹；旧基线继续引用原 snapshot，不得静默套用新模板。revision / compression / export_only 必须继承原快照；如请求模板与快照不同，只有显式 `template_change_confirmed=true` 才能切换。缺失或不兼容快照不得回退为空模板；历史基线仅可在用户明确确认等同内置模板、并在 `meta.template_snapshot_migration` 写入 `confirmed_builtin_equivalent=true` 与非空 reason 后，按 `builtin.default` bootstrap。
