@@ -112,6 +112,14 @@ def main() -> int:
             "scripts/validation_contract.py",
             "scripts/selftest_validation_contract.py",
             "scripts/selftest_revision_impact.py",
+            "SDD_v1.11.md",
+            "references/template-contract.md",
+            "scripts/artifact_passing_contract.py",
+            "scripts/selftest_artifact_passing.py",
+            "scripts/selftest_intake_v111.py",
+            "scripts/template_profile.py",
+            "scripts/selftest_template_profile.py",
+            "templates/default-template-profile.json",
         ):
             if required not in entries:
                 errors.append(f"release_manifest: missing required entry {required}")
