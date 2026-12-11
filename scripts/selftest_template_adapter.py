@@ -38,7 +38,16 @@ def main():
     assert values["测试步骤"] == "1. 填写订单信息\\n2. 查看订单详情"
     assert values["预期结果"] == "1. 订单创建成功\\n2. 订单状态为待支付"
     assert values["执行结果"] == "NOT RUN"
+    assert values["执行结果"] == "NOT RUN\\nNOT RUN"
     assert values["客户字段"] == ""
+    misaligned = json.loads(json.dumps(result["profile"]))
+    misaligned["columns"][4]["ir_binding"]["sources"][0]["path"] = "cases[].preconditions"
+    try:
+        build_wide_sheet([sample_case], valid, profile=misaligned)
+    except ValueError as exc:
+        assert "length mismatch" in str(exc)
+    else:
+        raise AssertionError("wide Profile pair_group mismatch must block rendering")
 
     alias = adapt_headers(["编号", "标题", "步骤", "结果"], {"编号": "用例编号", "标题": "用例标题", "步骤": "测试步骤", "结果": "预期结果"})
     assert alias["ok"], alias["errors"]
