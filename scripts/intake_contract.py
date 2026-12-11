@@ -316,8 +316,9 @@ def validate_intent(intent,routing=None):
             if not isinstance(required,bool): errors.append("intent.disambiguation.required must be boolean")
             if status not in {"not_required","pending","confirmed"}: errors.append("intent.disambiguation.status is invalid")
             if required is True:
+                if status=="not_required": errors.append("required disambiguation cannot have status=not_required")
                 if not isinstance(dis.get("reason"),str) or not dis["reason"].strip(): errors.append("required disambiguation needs a reason")
-                if status=="pending" and (not isinstance(dis.get("question"),str) or not dis["question"].strip()): errors.append("pending disambiguation needs one focused question")
+                if not isinstance(dis.get("question"),str) or not dis["question"].strip(): errors.append("required disambiguation needs one focused question")
                 if status=="confirmed" and (not isinstance(dis.get("user_confirmation"),str) or not dis["user_confirmation"].strip()): errors.append("confirmed disambiguation needs user_confirmation evidence")
             elif required is False and status!="not_required":
                 errors.append("disambiguation.status must be not_required when required is false")
