@@ -67,3 +67,8 @@ Profile 必须声明 `template_schema_version`、`id`、`name`、`version`、`so
 <!-- authority_id: TEMPLATE_SNAPSHOT_AUTHORITY -->
 <!-- rule_id: TEMPLATE_SNAPSHOT_INTEGRITY -->
 快照必须包含 snapshot_schema_version、profile_id、profile_version、template_schema_version、source、layout、完整 profile_payload 与 content_fingerprint；每次交付同时在 `template` 报告中记录 `profile_id`、`profile_version`、`template_schema_version`、`source`、`layout`、`selection_mode`、`content_fingerprint`、`columns_map`、`unmapped_columns`、`degraded_notes`，继承/覆盖时记录 `inherited_from`；外层身份、来源、布局必须与 payload 一致。指纹对 profile_payload 按 canonical JSON v1 计算；校验时重新计算并比较。生成器可用 `--template-snapshot-output` 写出快照，`progress.json.artifacts.template_snapshot` 以任务根目录内相对路径引用该文件。模板映射、布局、列定义或行规则发生变化时必须生成新指纹；旧基线继续引用原 snapshot，不得静默套用新模板。revision / compression / export_only 必须继承原快照；`compression` / `export_only` 禁止更换模板，即使带有确认标记也阻断；仅 `revision` 可在用户明确确认 `template_change_confirmed=true` 后切换。缺失或不兼容快照不得回退为空模板；历史基线仅可在用户明确确认等同内置模板、并在 `meta.template_snapshot_migration` 写入 `confirmed_builtin_equivalent=true` 与非空 reason 后，按 `builtin.default` bootstrap。
+
+
+### 默认模板筛选行为基线（兼容 main）
+
+内置默认 `step_rows` 模板启用整表自动筛选，覆盖九列（A–I），与 `main` 原有 `build_horizontal_sheet` 的默认行为保持一致。`autofilter.scope` 使用 `all_columns`；不得将默认模板缩窄为仅 `execution_result`（H 列）。执行结果列 H 的四值下拉校验仍仅作用于步骤行，两者是独立配置。若后续确需改变筛选范围，必须作为显式行为变更评审，不得混入默认模板零回归改造。

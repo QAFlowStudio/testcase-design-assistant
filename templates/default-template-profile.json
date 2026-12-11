@@ -329,7 +329,7 @@
   },
   "autofilter": {
     "enabled": true,
-    "scope": "execution_result"
+    "scope": "all_columns"
   },
   "style_policy": {
     "mode": "plain",

@@ -57,7 +57,7 @@ def main():
     assert [row[6] for row in sheet["rows"][1:]]==["提交成功","状态为已提交"] # 9 expected results aligned
     assert [row[7] for row in sheet["rows"][1:]]==["NOT RUN","NOT RUN"]   # 10 execution default
     assert sheet["validations"][-1]["values"]==["NOT RUN","PASS","FAIL","BLOCK"] # 11 execution enum
-    assert sheet["boundary_rows"]==[4] and sheet["autofilter"]=="H1:H4"   # 12 case boundary and filter
+    assert sheet["boundary_rows"]==[4] and sheet["autofilter"] is True   # main baseline: filter all nine columns
     bad=json.loads(json.dumps(profile)); bad["columns"][5]["semantic_key"]="step"
     assert any("semantic_key" in e for e in validate_profile(bad))
     bad=json.loads(json.dumps(profile)); bad["columns"][5]["ir_binding"]["sources"][0]["path"]="cases[].untrusted_expression"

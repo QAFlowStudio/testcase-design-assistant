@@ -88,7 +88,7 @@ def _with_schema_fields(profile: dict) -> dict:
         {"key": "execution_result", "values": ["NOT RUN", "PASS", "FAIL", "BLOCK"], "row_scope": "step"},
     ] if profile["execution_result_key"] else [])
     profile.setdefault("frozen_header", {"enabled": True, "row": 1})
-    profile.setdefault("autofilter", {"enabled": True, "scope": "execution_result"} if profile["layout"] == "step_rows" else {"enabled": True, "scope": "all_columns"})
+    profile.setdefault("autofilter", {"enabled": True, "scope": "all_columns"})
     profile.setdefault("style_policy", {"mode": "plain", "conditional_coloring": False})
     profile.setdefault("conflict_priority", ["header_structure", "exact_match", "alias_match", "required_key_check", "custom_column_disclosure"])
     profile.setdefault("fallback", {
