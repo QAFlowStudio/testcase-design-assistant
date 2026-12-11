@@ -39,6 +39,8 @@ def validate_progress(data,root,require_routing=False):
  elif isinstance(status,str) and status in STAGE_INDEX and isinstance(checkpoint,str) and checkpoint in STAGE_INDEX and STAGE_INDEX[status]-STAGE_INDEX[checkpoint] not in (0,1): errors.append("status may be at most one stage ahead of last_valid_checkpoint")
  artifacts=data.get("artifacts")
  if not isinstance(artifacts,dict): errors.append("artifacts must be an object of named relative paths"); artifacts={}
+ template_profile_contract=data.get("template_profile_contract")
+ if template_profile_contract not in (None,1): errors.append("template_profile_contract must be integer 1 when supplied")
  for name,value in artifacts.items():
   if not isinstance(name,str) or not name.strip(): errors.append("artifact names must be non-empty strings"); continue
   if not isinstance(value,str) or not value.strip(): errors.append(f"artifact {name} must have a non-empty relative path"); continue
@@ -48,6 +50,11 @@ def validate_progress(data,root,require_routing=False):
   try: resolved.relative_to(base)
   except ValueError: errors.append(f"artifact {name} resolves outside task root"); continue
   if not resolved.exists(): errors.append(f"artifact {name} does not exist: {value}")
+ if template_profile_contract==1:
+  snapshot=_json_artifact(base,artifacts,"template_snapshot",errors)
+  if snapshot is not None:
+   from template_profile import validate_snapshot
+   errors.extend("template_snapshot: "+e for e in validate_snapshot(snapshot))
  gates=data.get("completed_gates")
  if not isinstance(gates,list) or any(not isinstance(g,str) or not g.strip() for g in gates): errors.append("completed_gates must be an array of non-empty strings"); gates=[]
  elif len(gates)!=len(set(gates)): errors.append("completed_gates must not contain duplicates")
