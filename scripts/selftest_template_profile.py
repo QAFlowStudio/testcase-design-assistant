@@ -14,8 +14,8 @@ def main():
     assert not errors, errors
     assert content_fingerprint(profile).startswith("sha256:")
     snapshot=create_snapshot(profile)
-    assert validate_snapshot(snapshot,profile)==[]
-    changed=json.loads(json.dumps(profile)); changed["profile_version"]="1.0.1"
+    assert validate_snapshot(snapshot,profile)==[]\n    assert snapshot["source"] == "builtin" and snapshot["layout"] == "step_rows"\n    assert profile["id"] == "builtin.default" and profile["version"] == "1.0.0"\n    assert all(column["key"] == column["semantic_key"] for column in profile["columns"])
+    changed=json.loads(json.dumps(profile)); changed["profile_version"]="1.0.1"; changed["version"]="1.0.1"
     assert any("does not match active profile" in e for e in validate_snapshot(snapshot,changed))
     cases=[{"id":"TC-001","title":"正常提交","priority":"P1","case_type":"功能","preconditions":["用户已登录","具备提交权限"],"steps":[{"step":"填写并提交","expected":"提交成功","result":"NOT RUN"},{"step":"查看记录","expected":"状态为已提交","result":"NOT RUN"}]}]
     rows,ctx=render_step_rows(cases,lambda values:"\n".join(f"{i}. {v}" for i,v in enumerate(values,1)) if values else "无")
@@ -44,7 +44,7 @@ def main():
     assert any("row_rules" in e for e in validate_profile(bad))
     customer=profile_from_headers(["用例编号","用例标题","优先级","用例类型","前提条件","测试步骤","预期结果","执行结果","备注","客户自定义字段"])
     assert not validate_profile(customer),validate_profile(customer)
-    assert customer["layout"]=="wide"
+    assert customer["layout"]=="wide" and customer["source"]=="customer"
     customer_snapshot=create_snapshot(customer)
     assert validate_snapshot(customer_snapshot,customer)==[]
     duplicate=profile_from_headers(["用例编号","用例标题","优先级","用例类型","测试步骤","用例内容","预期结果"])
