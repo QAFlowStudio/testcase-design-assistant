@@ -52,6 +52,7 @@ def main():
     assert reordered_values["测试步骤"] == "1. 填写订单信息\n2. 查看订单详情"
     assert reordered_values["预期结果"] == "1. 订单创建成功\n2. 订单状态为待支付"
     assert reordered_values["客户字段"] == ""
+    assert reordered_profile["profile"]["columns"][0]["semantic_key"] == "custom_003"
 
     misaligned = json.loads(json.dumps(result["profile"]))
     misaligned["columns"][4]["ir_binding"]["sources"][0]["path"] = "cases[].preconditions"
