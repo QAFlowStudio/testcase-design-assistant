@@ -1,3 +1,5 @@
+<!-- authority_id: TEMPLATE_AUTHORITY -->
+<!-- rule_id: TEMPLATE_PROFILE_SCHEMA -->
 # Template Profile 契约
 
 本文件定义模板与测试设计流程解耦后的唯一机器可读模板契约。脚本和文档不得各自维护九列映射；内置默认配置见 [default-template-profile.json](../templates/default-template-profile.json)，校验与行解析实现见 [template_profile.py](../scripts/template_profile.py)。
