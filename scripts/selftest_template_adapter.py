@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from template_adapter import adapt_headers, read_headers
-from build_testcase_workbook import build
+from build_testcase_workbook import build, build_wide_sheet
 
 
 def main():
@@ -19,6 +19,24 @@ def main():
     assert result["profile"]["layout"] == "wide"
     assert result["unmapped_columns"][0]["header"] == "客户字段"
     assert result["fallback"] == "custom_columns_preserved"
+
+    # Profile bindings, not header-name heuristics, drive actual wide-row values.
+    sample_case = {
+        "id": "TC-900", "title": "订单提交", "priority": "P1",
+        "case_type": "功能", "module": "订单", "preconditions": ["用户已登录"],
+        "steps": [
+            {"step": "填写订单信息", "expected": "订单创建成功"},
+            {"step": "查看订单详情", "expected": "订单状态为待支付"},
+        ],
+    }
+    rendered = build_wide_sheet([sample_case], valid, profile=result["profile"])
+    values = dict(zip(rendered["columns"], rendered["rows"][0]))
+    assert values["用例编号"] == "TC-900"
+    assert values["用例标题"] == "订单提交"
+    assert values["测试步骤"] == "1. 填写订单信息\\n2. 查看订单详情"
+    assert values["预期结果"] == "1. 订单创建成功\\n2. 订单状态为待支付"
+    assert values["执行结果"] == "NOT RUN"
+    assert values["客户字段"] == ""
 
     alias = adapt_headers(["编号", "标题", "步骤", "结果"], {"编号": "用例编号", "标题": "用例标题", "步骤": "测试步骤", "结果": "预期结果"})
     assert alias["ok"], alias["errors"]
