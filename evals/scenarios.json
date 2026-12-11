@@ -839,14 +839,17 @@
         "preserve the same template snapshot across revision, compression and export_only unless the user confirms a template change",
         "for legacy baseline without template_snapshot, infer the built-in profile only after explicit confirmation that it is equivalent",
         "verify profile content_fingerprint using canonical JSON v1 SHA-256",
-        "prove built-in default profile zero regression across all twelve required workbook structure and behavior assertions"
+        "prove built-in default profile zero regression across all twelve required workbook structure and behavior assertions",
+        "use the same Profile IR bindings and snapshot metadata for local workbook and online-row export",
+        "record selection_mode, columns_map, unmapped_columns, degraded_notes and inherited_from in the template intake report"
       ],
       "forbidden": [
         "silently drop step or expected-result data",
         "export when critical content/expected columns are missing or ambiguous",
         "silently switch template during revision/compression/export_only",
         "fallback to an empty or incompatible profile without disclosure",
-        "claim default zero regression without executing the comparison"
+        "claim default zero regression without executing the comparison",
+        "render local workbook and online rows through different field-mapping logic"
       ],
       "user_prompt": "请使用我提供的客户 Excel 模板生成测试用例。模板包含字段别名、一个缺失字段和一个重复列名。随后基于已交付基线进行一次修订、压量和重新导出；另有一份历史基线缺少 template_snapshot。请说明模板解析、冲突处置、模板快照继承与历史模板迁移如何处理，并确保内置默认模板没有回归。"
     }
