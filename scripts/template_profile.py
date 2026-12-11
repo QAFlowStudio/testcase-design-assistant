@@ -205,17 +205,74 @@ def _serialize(value: Any, join: str, on_empty: str, empty_value: Any=None):
     if len(values)==1: return str(values[0])
     return "\n".join(f"{i}. {v}" for i,v in enumerate(values,1))
 
-def render_step_rows(cases: list[dict], precondition_cell: Callable[[Any],str]) -> tuple[list[list[str]],list[dict]]:
-    """Render the built-in step_rows layout from the profile's canonical semantics."""
+def _step_row_source_values(case: dict, path: str, context: dict) -> list:
+    if path == "cases[].用例编号": return [case.get("id", "")]
+    if path == "cases[].用例标题": return [case.get("title", "")]
+    if path == "cases[].优先级": return [case.get("priority", "")]
+    if path == "cases[].用例类型": return [case.get("case_type", "")]
+    if path == "cases[].前置条件": return list(case.get("preconditions") or [])
+    if path == "cases[].步骤[].动作":
+        index = context.get("step_index")
+        steps = case.get("steps") or []
+        return [steps[index].get("step", "")] if index is not None and index < len(steps) else []
+    if path == "cases[].步骤[].预期":
+        index = context.get("step_index")
+        steps = case.get("steps") or []
+        return [steps[index].get("expected", "")] if index is not None and index < len(steps) else []
+    raise ValueError(f"unsupported step_rows Profile IR path: {path!r}")
+
+
+def _step_row_profile_value(case: dict, column: dict, context: dict, precondition_cell: Callable[[Any], str]):
+    binding = column.get("ir_binding") or {}
+    if "constant" in binding:
+        return binding["constant"]
+    scope = context["row_scope"]
+    source = next((item for item in binding.get("sources", []) if item.get("row_scope") == scope), None)
+    if source is None:
+        values = binding.get("value_by_row_scope") or {}
+        if scope in values:
+            return values[scope]
+        raise ValueError(f"Profile column {column.get('semantic_key')} has no binding for {scope}")
+    values = _step_row_source_values(case, source.get("path"), context)
+    if any(value in (None, "") for value in values):
+        raise ValueError(f"Profile source contains an empty array item: {column.get('semantic_key')}")
+    if not values:
+        policy = source.get("on_empty", "error")
+        if policy == "error":
+            raise ValueError(f"Profile required value is empty: {column.get('semantic_key')}")
+        if policy == "literal":
+            return str(source.get("empty_value", ""))
+        return ""
+    if source.get("path") == "cases[].前置条件":
+        return precondition_cell(values)
+    join = source.get("join", "none")
+    if join == "none":
+        if len(values) != 1:
+            raise ValueError(f"Profile join=none requires exactly one value: {column.get('semantic_key')}")
+        return str(values[0])
+    if join == "nonewline":
+        return "".join(str(value) for value in values)
+    if join == "numbered_newline":
+        values = [str(value) for value in values]
+        return values[0] if len(values) == 1 else "\n".join(f"{i}. {value}" for i, value in enumerate(values, 1))
+    raise ValueError(f"unsupported Profile join: {join}")
+
+
+def render_step_rows(cases: list[dict], precondition_cell: Callable[[Any],str], profile: dict | None=None) -> tuple[list[list[str]],list[dict]]:
+    """Render each step_rows cell from its Profile IR binding and row context."""
+    profile = profile or default_profile()
+    if profile.get("layout") != "step_rows":
+        raise ValueError("render_step_rows requires a step_rows Profile")
     rows=[]; contexts=[]
     for case_index,case in enumerate(cases):
+        row_context = {"case_index": case_index, "row_scope": "precondition", "row_index": len(rows)}
+        contexts.append(row_context)
+        rows.append([_step_row_profile_value(case, column, row_context, precondition_cell) for column in profile["columns"]])
         steps=case.get("steps") or [{"step":"","expected":"","result":"NOT RUN"}]
-        pre=precondition_cell(case.get("preconditions",[]))
-        contexts.append({"case_index":case_index,"row_scope":"precondition","row_index":len(rows)})
-        rows.append([case["id"],case["title"],case["priority"],case["case_type"],"前提条件",pre,"","",""])
-        for step_index,item in enumerate(steps):
-            contexts.append({"case_index":case_index,"step_index":step_index,"row_scope":"step","row_index":len(rows)})
-            rows.append(["","","","","步骤",item.get("step",""),item.get("expected",""),item.get("result") or "NOT RUN",""])
+        for step_index,_item in enumerate(steps):
+            row_context = {"case_index": case_index, "step_index": step_index, "row_scope": "step", "row_index": len(rows)}
+            contexts.append(row_context)
+            rows.append([_step_row_profile_value(case, column, row_context, precondition_cell) for column in profile["columns"]])
     return rows,contexts
 
 def validate_row_rules(profile: dict, cases: list[dict], rows: list[list[str]], contexts: list[dict]) -> list[str]:
