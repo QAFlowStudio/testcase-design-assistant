@@ -50,7 +50,7 @@ def resolve_ref(value, errors):
 def marker_counts():
     authorities={}
     rule_ids={}
-    pattern=re.compile(r"<!--\\s*(authority_id|rule_id):\\s*([A-Z][A-Z0-9_]{2,63})\\s*-->|(?m)^#\\s*rule_id:\\s*([A-Z][A-Z0-9_]{2,63})\\s*$")
+    pattern=re.compile(r"<!--\s*(authority_id|rule_id):\s*([A-Z][A-Z0-9_]{2,63})\s*-->|^#\s*rule_id:\s*([A-Z][A-Z0-9_]{2,63})\s*$",re.MULTILINE)
     for path in ROOT.rglob("*"):
         if not path.is_file() or path.suffix.lower() not in {".md",".py"} or ".git" in path.parts:
             continue
