@@ -1,7 +1,7 @@
 {
   "template_schema_version": 1,
   "profile_id": "builtin.default",
-  "profile_version": "1.0.0",
+  "profile_version": "1.0.1",
   "layout": "step_rows",
   "sheet_name": "测试用例",
   "columns": [
@@ -290,7 +290,7 @@
   },
   "id": "builtin.default",
   "name": "默认测试用例模板",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "source": "builtin",
   "execution_result_key": "execution_result",
   "validations": [

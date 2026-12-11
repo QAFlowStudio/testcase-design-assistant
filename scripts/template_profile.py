@@ -116,7 +116,7 @@ def default_profile() -> dict:
     profile = {
         "template_schema_version": 1,
         "profile_id": "builtin.default",
-        "profile_version": "1.0.0",
+        "profile_version": "1.0.1",
         "layout": "step_rows",
         "sheet_name": "测试用例",
         "columns": [

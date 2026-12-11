@@ -33,7 +33,7 @@ def main():
     snapshot=create_snapshot(profile)
     assert validate_snapshot(snapshot,profile)==[]
     assert snapshot["source"] == "builtin" and snapshot["layout"] == "step_rows"
-    assert profile["id"] == "builtin.default" and profile["version"] == "1.0.0"
+    assert profile["id"] == "builtin.default" and profile["version"] == "1.0.1"
     assert all(column["key"] == column["semantic_key"] for column in profile["columns"])
     changed=json.loads(json.dumps(profile)); changed["profile_version"]="1.0.1"; changed["version"]="1.0.1"
     assert any("does not match active profile" in e for e in validate_snapshot(snapshot,changed))

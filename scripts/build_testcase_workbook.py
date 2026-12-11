@@ -2113,11 +2113,6 @@ def build(
     warnings += template_header_hints(fields, template_path) + template_mapping_hints(
         export_cases, fields, template_path
     )
-    template_report = template_intake_report(
-        profile, template_snapshot, selection_mode,
-        inherited_snapshot=inherited_from_snapshot,
-        degraded_notes=warnings,
-    )
 
     # 内部基线保留全部用例并参与追溯校验；Excel 仅导出独立可交付范围。
     sheets = [
@@ -2125,6 +2120,12 @@ def build(
         if layout == "horizontal"
         else build_wide_sheet(export_cases, fields, profile=profile)
     ]
+    warnings.extend(sheets[0].get("degraded_notes", []))
+    template_report = template_intake_report(
+        profile, template_snapshot, selection_mode,
+        inherited_snapshot=inherited_from_snapshot,
+        degraded_notes=warnings,
+    )
     validate_export_sheet(sheets[0], layout, ALIASES, _norm)
 
     reqs = collect_requirements(data, tmps, cases)
