@@ -7,9 +7,15 @@
 ## 版本与身份
 
 - `template_schema_version` 当前为整数 `1`，表示 Profile 总 Schema 版本。
-- `profile_id` 是稳定身份，`profile_version` 是业务版本。
+- `id` / `name` / `version` / `source` 是规范身份字段（source=`builtin` / `user` / `customer`）；`profile_id` / `profile_version` 仅作为兼容旧进度与内部调用的别名，必须与 `id` / `version` 一致。
 - `content_fingerprint` 使用 UTF-8 canonical JSON（对象键排序、数组顺序保留、无空白、拒绝 NaN）计算 SHA-256；指纹字段本身不参与哈希。
 - `row_rules.schema_version` 独立为整数 `1`，不得与 Profile Schema 版本混用。
+
+## Profile Schema 与冲突优先级
+
+Profile 必须声明 `template_schema_version`、`id`、`name`、`version`、`source`、`sheet_name`、`layout`、`columns`、`execution_result_key`、`validations`、`frozen_header`、`autofilter`、`style_policy`、`row_rules`、`conflict_priority` 与 `fallback`。列必须声明 `key`（与兼容字段 `semantic_key` 一致）、`header`、`required`、`aliases`、可选 `enum` 与 `ir_binding`。默认样式策略为素色且不条件着色；默认执行结果为 `NOT RUN/PASS/FAIL/BLOCK`。
+
+冲突优先级固定为：表头结构校验 → 语义 key 精确匹配 → 别名匹配 → 关键列缺失校验 → 非关键列披露。重复表头不得静默选第一列；关键列缺失阻断交付；非关键列缺失可告警并披露。
 
 ## 布局与语义键
 
@@ -52,4 +58,4 @@
 
 ## 快照与失效
 
-快照必须包含 snapshot_schema_version、profile_id、profile_version、template_schema_version、完整 profile_payload 与 content_fingerprint。指纹对 profile_payload 按 canonical JSON v1 计算；校验时重新计算并比较。生成器可用 `--template-snapshot-output` 写出快照，`progress.json.artifacts.template_snapshot` 以任务根目录内相对路径引用该文件。模板映射、布局、列定义或行规则发生变化时必须生成新指纹；旧基线继续引用原 snapshot，不得静默套用新模板。revision / compression / export_only 必须继承原快照；如请求模板与快照不同，只有显式 `template_change_confirmed=true` 才能切换。缺失或不兼容快照不得回退为空模板；历史基线仅可在用户明确确认等同内置模板、并在 `meta.template_snapshot_migration` 写入 `confirmed_builtin_equivalent=true` 与非空 reason 后，按 `builtin.default` bootstrap。
+快照必须包含 snapshot_schema_version、profile_id、profile_version、template_schema_version、source、layout、完整 profile_payload 与 content_fingerprint；外层身份、来源、布局必须与 payload 一致。指纹对 profile_payload 按 canonical JSON v1 计算；校验时重新计算并比较。生成器可用 `--template-snapshot-output` 写出快照，`progress.json.artifacts.template_snapshot` 以任务根目录内相对路径引用该文件。模板映射、布局、列定义或行规则发生变化时必须生成新指纹；旧基线继续引用原 snapshot，不得静默套用新模板。revision / compression / export_only 必须继承原快照；如请求模板与快照不同，只有显式 `template_change_confirmed=true` 才能切换。缺失或不兼容快照不得回退为空模板；历史基线仅可在用户明确确认等同内置模板、并在 `meta.template_snapshot_migration` 写入 `confirmed_builtin_equivalent=true` 与非空 reason 后，按 `builtin.default` bootstrap。
