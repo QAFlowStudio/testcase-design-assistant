@@ -106,3 +106,5 @@ def validate_artifacts_passing(routing: dict) -> list[str]:
             if upstream is None: errors.append(f"{loc} does not resolve to a declared upstream edge")
             elif item.get("source_version")!=upstream.get("source_version"): errors.append(f"{loc} source_version does not match upstream edge")
     return errors
+
+# rule_id: ARTIFACT_PASSING_INTEGRITY
