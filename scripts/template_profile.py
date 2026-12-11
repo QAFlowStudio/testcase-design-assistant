@@ -26,6 +26,8 @@ def _fingerprint_value_errors(value: Any, path: str="$") -> list[str]:
     if isinstance(value, str):
         if unicodedata.normalize("NFC", value) != value:
             errors.append(f"{path} must be Unicode NFC")
+        if any(0xD800 <= ord(char) <= 0xDFFF for char in value):
+            errors.append(f"{path} must not contain unpaired surrogate code points")
     elif value is None or isinstance(value, bool):
         return errors
     elif isinstance(value, int):
@@ -84,8 +86,24 @@ def _with_schema_fields(profile: dict) -> dict:
     return profile
 
 
+def _canonical_json_text(value: Any) -> str:
+    if isinstance(value, dict):
+        keys = sorted(value, key=lambda key: key.encode("utf-16-be"))
+        return "{" + ",".join(
+            json.dumps(key, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            + ":" + _canonical_json_text(value[key])
+            for key in keys
+        ) + "}"
+    if isinstance(value, list):
+        return "[" + ",".join(_canonical_json_text(item) for item in value) + "]"
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
 def canonical_json(value: Any) -> bytes:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    errors = _fingerprint_value_errors(value)
+    if errors:
+        raise ValueError("canonical JSON input is invalid: " + "; ".join(errors))
+    return _canonical_json_text(value).encode("utf-8")
 
 def content_fingerprint(profile: dict) -> str:
     payload = dict(profile)
