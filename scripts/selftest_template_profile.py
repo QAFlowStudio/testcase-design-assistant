@@ -3,7 +3,7 @@
 from __future__ import annotations
 import json
 from pathlib import Path
-from template_profile import default_profile, validate_profile, content_fingerprint, render_step_rows, create_snapshot, validate_snapshot, profile_from_headers
+from template_profile import default_profile, validate_profile, content_fingerprint, canonical_json, render_step_rows, create_snapshot, validate_snapshot, profile_from_headers
 from build_testcase_workbook import build_horizontal_sheet
 
 def main():
@@ -13,6 +13,16 @@ def main():
     errors=validate_profile(profile)
     assert not errors, errors
     assert content_fingerprint(profile).startswith("sha256:")
+    jcs_order=canonical_json({chr(0xE000):1,chr(0x10000):2}).decode("utf-8")
+    assert jcs_order == '{"' + chr(0x10000) + '":2,"' + chr(0xE000) + '":1}'
+    bad_surrogate=json.loads(json.dumps(profile)); bad_surrogate["name"]=chr(0xD800)
+    assert any("surrogate" in error for error in validate_profile(bad_surrogate))
+    try:
+        canonical_json({"bad": 0.5})
+    except ValueError as exc:
+        assert "floating-point" in str(exc)
+    else:
+        raise AssertionError("canonical JSON must reject floating-point values")
     non_nfc=json.loads(json.dumps(profile)); non_nfc["name"]="e\u0301"
     assert any("Unicode NFC" in error for error in validate_profile(non_nfc))
     floating=json.loads(json.dumps(profile)); floating["extensions"]={"precision":0.5}
