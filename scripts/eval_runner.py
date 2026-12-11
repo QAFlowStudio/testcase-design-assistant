@@ -66,3 +66,5 @@ def main():
     if a.output: Path(a.output).write_text(rendered+"\n",encoding="utf-8")
     print(rendered); return 0 if report.get("release_gate")=="PASS" else 1
 if __name__=="__main__": raise SystemExit(main())
+
+# rule_id: EVAL_RELEASE_IMPLEMENTATION

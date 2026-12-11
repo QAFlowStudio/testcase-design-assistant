@@ -18,6 +18,66 @@
       "status": "tested"
     },
     {
+      "rule_id": "EVAL_RELEASE_GATE",
+      "authority_id": "EVAL_AUTHORITY",
+      "authority_ref": "references/agent-execution-contract.md#EVAL_AUTHORITY",
+      "spec_refs": [
+        "references/agent-execution-contract.md#EVAL_RELEASE_GATE"
+      ],
+      "implementation_refs": [
+        "scripts/eval_runner.py#EVAL_RELEASE_IMPLEMENTATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_eval.py#EVAL_RELEASE_TEST"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-32",
+        "evals/scenarios.json#EVAL-33",
+        "evals/scenarios.json#EVAL-34",
+        "evals/scenarios.json#EVAL-35"
+      ],
+      "status": "evaluated"
+    },
+    {
+      "rule_id": "PROGRESS_STATE_RECONCILIATION",
+      "authority_id": "PROGRESS_AUTHORITY",
+      "authority_ref": "references/agent-execution-contract.md#PROGRESS_AUTHORITY",
+      "spec_refs": [
+        "references/agent-execution-contract.md#PROGRESS_STATE_RECONCILIATION"
+      ],
+      "implementation_refs": [
+        "scripts/progress_contract.py#PROGRESS_IMPLEMENTATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_progress.py#PROGRESS_TEST"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-07"
+      ],
+      "status": "evaluated"
+    },
+    {
+      "rule_id": "REVISION_IMPACT_ISOLATION",
+      "authority_id": "REVISION_AUTHORITY",
+      "authority_ref": "references/agent-execution-contract.md#REVISION_AUTHORITY",
+      "spec_refs": [
+        "references/agent-execution-contract.md#REVISION_IMPACT_ISOLATION"
+      ],
+      "implementation_refs": [
+        "scripts/revision_impact.py#REVISION_IMPACT_IMPLEMENTATION",
+        "scripts/revision_gate_contract.py#REVISION_GATE_IMPLEMENTATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_revision_impact.py#REVISION_IMPACT_TEST",
+        "scripts/selftest_revision_gate.py#REVISION_GATE_TEST"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-06",
+        "evals/scenarios.json#EVAL-07"
+      ],
+      "status": "evaluated"
+    },
+    {
       "rule_id": "ROUTING_TASK_CLASSIFICATION",
       "authority_id": "ROUTING_AUTHORITY",
       "authority_ref": "references/decision-routing.md#ROUTING_AUTHORITY",
@@ -52,6 +112,25 @@
       ],
       "eval_refs": [
         "evals/scenarios.json#EVAL-35"
+      ],
+      "status": "evaluated"
+    },
+    {
+      "rule_id": "VALIDATION_FRESHNESS",
+      "authority_id": "VALIDATION_AUTHORITY",
+      "authority_ref": "references/agent-execution-contract.md#VALIDATION_AUTHORITY",
+      "spec_refs": [
+        "references/agent-execution-contract.md#VALIDATION_FRESHNESS"
+      ],
+      "implementation_refs": [
+        "scripts/validation_contract.py#VALIDATION_IMPLEMENTATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_validation_contract.py#VALIDATION_TEST"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-06",
+        "evals/scenarios.json#EVAL-07"
       ],
       "status": "evaluated"
     }

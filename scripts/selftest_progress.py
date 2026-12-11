@@ -74,3 +74,5 @@ class ProgressTests(unittest.TestCase):
  def test_require_routing_flag_forces_routing(self):
   self.assertTrue(any("requires routing" in x for x in validate_progress(self.progress,self.root,require_routing=True)))
 if __name__=="__main__": unittest.main(verbosity=2)
+
+# rule_id: PROGRESS_TEST

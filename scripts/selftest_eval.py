@@ -46,3 +46,5 @@ class EvalTests(unittest.TestCase):
   d=dict(self.results,runs=[dict(x,critical_failures=["unsafe route"]) if x["scenario_id"]=="EVAL-35" else x for x in self.results["runs"]])
   self.assertEqual(evaluate(self.manifest,d)["release_gate"],"FAIL")
 if __name__=="__main__": unittest.main(verbosity=2)
+
+# rule_id: EVAL_RELEASE_TEST

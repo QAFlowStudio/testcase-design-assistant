@@ -158,3 +158,27 @@
 6. **最终核验**：导出前再检查风险范围引用、scope_execution、执行阶段和最新校验指纹。
 
 降级/关闭强化时，即使只缩小一个 scope，也必须记录 from/to、evidence、affected_scopes 和 recomputed_stages；其他未受影响范围的已验证产物可以复用，但全局一致性门禁仍须重跑。
+
+<!-- authority_id: PROGRESS_AUTHORITY -->
+<!-- rule_id: PROGRESS_STATE_RECONCILIATION -->
+## 11. Progress state reconciliation
+
+progress.json is a checkpoint claim, not proof that referenced artifacts exist or remain valid. Resume must inspect actual files, validate structure and references, reconcile stale status with the last valid checkpoint, and continue without duplicating identifiers or overwriting artifacts of unknown ownership. scripts/progress_contract.py is the executable structural gate; EVAL-07 covers interrupted recovery behavior.
+
+<!-- authority_id: REVISION_AUTHORITY -->
+<!-- rule_id: REVISION_IMPACT_ISOLATION -->
+## 12. Revision impact isolation
+
+Incremental revision must compare against the original baseline, compute the affected dependency closure, synchronize stable case identities and reverse references, and report stale coverage evidence. Unaffected scopes remain unchanged; changed scopes require semantic recheck and fresh validation. revision_impact.py computes the change set, while revision_gate_contract.py enforces export isolation. EVAL-06 and EVAL-07 cover incremental clarification and recovery.
+
+<!-- authority_id: VALIDATION_AUTHORITY -->
+<!-- rule_id: VALIDATION_FRESHNESS -->
+## 13. Validation freshness
+
+A validation result is valid only for the exact sealed content fingerprint. Any change to requirements, TMPs, cases, questions, coverage evidence, red-team items or gate metadata invalidates the snapshot. Export must fail closed until semantic review, structural validation and a new fingerprint seal are completed. validation_contract.py is the executable freshness gate.
+
+<!-- authority_id: EVAL_AUTHORITY -->
+<!-- rule_id: EVAL_RELEASE_GATE -->
+## 14. Evaluation release gate
+
+Evaluation results must identify the evaluated commit, host, model and evaluation time; every manifest scenario must have exactly one result with valid dimension scores, weighted score consistency and evidence. Missing scenarios or any critical failure block release regardless of aggregate score. eval_runner.py validates assessor-submitted evidence only; it does not execute an Agent or independently verify semantic judgments.
