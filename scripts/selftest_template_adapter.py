@@ -6,10 +6,12 @@ import json
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 from template_adapter import adapt_headers, read_headers
 from build_testcase_workbook import build, build_wide_sheet
+from xlsx_writer import write_xlsx
 
 
 def main():
@@ -78,6 +80,21 @@ def main():
         assert result["layout"] == "wide"
         assert result["template_snapshot"]["profile_payload"]["layout"] == "wide"
         assert result["template_snapshot"]["profile_id"] == "customer.upload"
+        with zipfile.ZipFile(workbook) as archive:
+            worksheet_xml = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+        assert '<pane ySplit="1"' in worksheet_xml
+        assert "<autoFilter " in worksheet_xml
+
+        # Writer must honor explicit Profile presentation policy, including disabled features.
+        plain_workbook = Path(tmp) / "plain-output.xlsx"
+        write_xlsx(str(plain_workbook), [{
+            "name": "测试用例", "columns": ["编号"], "rows": [["TC-1"]],
+            "freeze_header": False, "autofilter": False,
+        }])
+        with zipfile.ZipFile(plain_workbook) as archive:
+            plain_xml = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+        assert "<pane " not in plain_xml
+        assert "<autoFilter " not in plain_xml
     print("template adapter selftest: PASS")
 
 
