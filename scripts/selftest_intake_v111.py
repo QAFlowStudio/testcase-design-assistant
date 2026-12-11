@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v1.11 routing contract regression tests."""
 from __future__ import annotations
-from intake_contract import _sequence_errors, validate_routing
+from intake_contract import _sequence_errors, validate_routing, validate_intent
 
 def plan(**overrides):
     value={"requirement_perception":"required","business_testability":"required","req_tmp_analysis":"required","functional_cases":"required","e2e_cases":"conditional","risk_analysis":"skipped","coverage_check":"required","semantic_review":"standard"}
@@ -52,6 +52,11 @@ def main():
       {"task":"revision","required_stages":["requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"],"skipped_stages":[]}
     ]
     assert not validate_routing(r),validate_routing(r)
+    pending={"instruction_signals":["看看需求","顺便出用例"],"material_type":"unknown","disambiguation":{"required":True,"status":"pending","reason":"指令同时包含评审与设计且需求材料缺失","question":"请确认本次只评审需求，还是在补充需求材料后设计用例？"}}
+    assert validate_intent(pending,None)==[]
+    assert any("prohibited" in e for e in validate_intent(pending,{"task_type":"new_design"}))
+    confirmed={"instruction_signals":["设计用例"],"material_type":"requirement_document","disambiguation":{"required":True,"status":"confirmed","reason":"用户已确认目标","question":"请确认是否设计用例？","user_confirmation":"用户确认：按需求设计用例"}}
+    assert validate_intent(confirmed,{"task_type":"new_design"})==[]
     print("intake v1.11 routing selftest: PASS")
 
 if __name__=="__main__": main()
