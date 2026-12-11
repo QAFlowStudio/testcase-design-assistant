@@ -40,6 +40,8 @@
 
 ## 客户模板 Profile 解析
 
+客户模板解析由 `scripts/template_adapter.py` 提供，并已接入 `build_testcase_workbook.py` 的实际导出入口。CSV、TSV、XLSX 首行表头先经别名归一与 Profile 校验；重复原始表头、重复语义 key 或缺少 `content` / `expected` 均阻断客户模板导出。未知列保留为 `custom_NNN`，不自动编造值；最终列顺序仍按客户原始表头输出。Markdown 等历史读取格式不代表已纳入该适配器的端到端保证。
+
 外部模板读取单行表头后，先按别名归一到语义 key，再构建 `layout=wide` Profile；用户原始表头与列顺序仍用于实际导出。已识别字段绑定到 IR；未知自定义字段保留为 `custom_NNN` 且不擅自填造数据。重复语义字段、空表头或缺少步骤/预期结果关键列时，Profile 校验失败并阻断该模板导出，不得静默漏掉内容。客户 Profile 的 `profile_id`、版本、字段映射和行规则均进入快照指纹。
 
 `build_testcase_workbook.py --template-snapshot-output <path>` 可将完整快照写入 JSON；Agent 应将该文件登记为 `progress.json.artifacts.template_snapshot`。启用 `template_profile_contract=1` 的进度必须引用可读、指纹有效的快照文件。
