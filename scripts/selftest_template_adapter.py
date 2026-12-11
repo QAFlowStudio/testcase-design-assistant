@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Regression tests for customer template header adaptation."""
+from __future__ import annotations
+import csv
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from template_adapter import adapt_headers, read_headers
+
+
+def main():
+    valid = ["用例编号", "用例标题", "优先级", "用例类型", "测试步骤", "预期结果", "执行结果", "备注", "客户字段"]
+    result = adapt_headers(valid)
+    assert result["ok"], result["errors"]
+    assert result["profile"]["layout"] == "wide"
+    assert result["unmapped_columns"][0]["header"] == "客户字段"
+    assert result["fallback"] == "custom_columns_preserved"
+
+    alias = adapt_headers(["编号", "标题", "步骤", "结果"], {"编号": "用例编号", "标题": "用例标题", "步骤": "测试步骤", "结果": "预期结果"})
+    assert alias["ok"], alias["errors"]
+
+    duplicate = adapt_headers(["用例编号", "用例标题", "测试步骤", "用例内容", "预期结果"])
+    assert not duplicate["ok"]
+    assert any("duplicate semantic_key" in item for item in duplicate["errors"])
+
+    missing = adapt_headers(["用例编号", "用例标题", "优先级"])
+    assert not missing["ok"]
+    assert set(missing["missing_required_keys"]) == {"content", "expected"}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / "template.csv"
+        output = Path(tmp) / "profile.json"
+        with source.open("w", encoding="utf-8-sig", newline="") as stream:
+            csv.writer(stream).writerow(valid)
+        assert read_headers(source) == valid
+        proc = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("template_adapter.py")),
+             "--input", str(source), "--output", str(output)],
+            capture_output=True, text=True, check=False,
+        )
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        payload = json.loads(output.read_text(encoding="utf-8"))
+        assert payload["ok"] and payload["profile"]["profile_id"] == "customer.upload"
+    print("template adapter selftest: PASS")
+
+
+if __name__ == "__main__":
+    main()
