@@ -107,4 +107,4 @@ def validate_artifacts_passing(routing: dict) -> list[str]:
             elif item.get("source_version")!=upstream.get("source_version"): errors.append(f"{loc} source_version does not match upstream edge")
     return errors
 
-# rule_id: ARTIFACT_PASSING_INTEGRITY
+# rule_id: ARTIFACT_PASSING_IMPLEMENTATION
