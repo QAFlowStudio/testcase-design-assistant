@@ -299,14 +299,41 @@ def _blocked_matches_requirement(requirement_id, blocked_scopes):
         dependencies=item.get("dependencies", [])
         if isinstance(dependencies,list) and requirement_id in dependencies: return True
     return False
+def validate_intent(intent,routing=None):
+    """Validate optional dual-signal intent evidence while preserving legacy reports."""
+    errors=[]
+    if not isinstance(intent,dict): return ["intent must be an object"]
+    signals=intent.get("instruction_signals")
+    if not _valid_nonempty_strings(signals): errors.append("intent.instruction_signals must be a non-empty array of strings")
+    material=intent.get("material_type")
+    if not isinstance(material,str) or not material.strip(): errors.append("intent.material_type must be a non-empty string")
+    dis=intent.get("disambiguation")
+    if dis is not None:
+        if not isinstance(dis,dict): errors.append("intent.disambiguation must be an object")
+        else:
+            required=dis.get("required")
+            status=dis.get("status")
+            if not isinstance(required,bool): errors.append("intent.disambiguation.required must be boolean")
+            if status not in {"not_required","pending","confirmed"}: errors.append("intent.disambiguation.status is invalid")
+            if required is True:
+                if not isinstance(dis.get("reason"),str) or not dis["reason"].strip(): errors.append("required disambiguation needs a reason")
+                if status=="pending" and (not isinstance(dis.get("question"),str) or not dis["question"].strip()): errors.append("pending disambiguation needs one focused question")
+                if status=="confirmed" and (not isinstance(dis.get("user_confirmation"),str) or not dis["user_confirmation"].strip()): errors.append("confirmed disambiguation needs user_confirmation evidence")
+            elif required is False and status!="not_required":
+                errors.append("disambiguation.status must be not_required when required is false")
+            if required is True and status in {"pending","not_required"} and isinstance(routing,dict):
+                errors.append("routing is prohibited until required intent disambiguation is confirmed")
+    return errors
+
 def validate_intake(report,cases=None,require_routing=False):
     errors=[]
     if not isinstance(report,dict): return ["intake report must be a JSON object"]
     decision=report.get("decision")
+    routing=report.get("routing")
+    if "intent" in report: errors.extend(validate_intent(report.get("intent"),routing))
     # A task-level BLOCKED report has no design route to describe; it may omit routing.
     if require_routing and "routing" not in report and decision!="BLOCKED": errors.append("new design intake requires routing")
     if report.get("contract_version")!=1 or isinstance(report.get("contract_version"),bool): errors.append("contract_version must be integer 1")
-    routing=report.get("routing")
     if "routing" in report: errors.extend(validate_routing(routing,cases))
     if not isinstance(decision,str) or decision not in DECISIONS: errors.append("decision must be PASS, PARTIAL_PASS or BLOCKED")
     sources=_items(report.get("sources"),"sources",errors)
