@@ -1905,28 +1905,81 @@ def build(
             "message": "当前用例全部属于阻断范围，不能生成空的部分交付工作簿",
         }])
     layout, fields, source = resolve_layout(data, template_path)
-    from template_profile import default_profile, profile_from_headers, create_snapshot, validate_profile
-    if layout == "horizontal":
-        profile = default_profile()
-    else:
-        canonical_fields = [ALIASES.get(_norm(field), field) for field in fields]
-        profile = profile_from_headers(canonical_fields)
-        profile_errors = validate_profile(profile)
-        semantic_keys = {column.get("semantic_key") for column in profile.get("columns", [])}
-        if "content" not in semantic_keys or "expected" not in semantic_keys:
-            profile_errors.append("customer template must map both step content and expected-result columns")
-        if profile_errors:
+    from template_profile import (
+        default_profile, profile_from_headers, create_snapshot,
+        validate_profile, validate_snapshot,
+    )
+    requested_profile = default_profile() if layout == "horizontal" else profile_from_headers(
+        [ALIASES.get(_norm(field), field) for field in fields]
+    )
+    profile_errors = validate_profile(requested_profile)
+    semantic_keys = {column.get("semantic_key") for column in requested_profile.get("columns", [])}
+    if layout == "wide" and ("content" not in semantic_keys or "expected" not in semantic_keys):
+        profile_errors.append("customer template must map both step content and expected-result columns")
+    if profile_errors:
+        raise DesignValidationError([{
+            "severity": "error",
+            "code": "template_profile_invalid",
+            "location": "template",
+            "message": "；".join(profile_errors),
+        }])
+
+    snapshot_contract = meta.get("template_profile_contract") == 1
+    inherited_snapshot = meta.get("template_snapshot")
+    task_kind = meta.get("task_type")
+    needs_inherited_snapshot = snapshot_contract and (
+        (task_kind in {"revision", "compression", "export_only"} and meta.get("revision_mode") != "initial")
+        or meta.get("revision_mode") == "incremental"
+    )
+    if inherited_snapshot is not None:
+        snapshot_errors = validate_snapshot(inherited_snapshot)
+        if snapshot_errors:
             raise DesignValidationError([{
-                "severity": "error",
-                "code": "template_profile_invalid",
-                "location": "template",
-                "message": "；".join(profile_errors),
+                "severity": "error", "code": "template_snapshot_invalid",
+                "location": "meta.template_snapshot", "message": "；".join(snapshot_errors),
             }])
-    template_snapshot = create_snapshot(profile)
+        inherited_profile = inherited_snapshot["profile_payload"]
+        if template_path:
+            if canonical_json(inherited_profile) != canonical_json(requested_profile):
+                if meta.get("template_change_confirmed") is not True:
+                    raise DesignValidationError([{
+                        "severity": "error", "code": "template_change_confirmation_required",
+                        "location": "template", "message": "修订/压量/导出不得静默更换模板；需先取得用户明确确认并记录 template_change_confirmed=true",
+                    }])
+                profile = requested_profile
+                template_snapshot = create_snapshot(profile)
+            else:
+                profile = inherited_profile
+                template_snapshot = inherited_snapshot
+        else:
+            profile = inherited_profile
+            template_snapshot = inherited_snapshot
+            layout = profile["layout"]
+            fields = [column["header"] for column in profile["columns"]]
+            source = "inherited template snapshot"
+    elif needs_inherited_snapshot:
+        migration = meta.get("template_snapshot_migration")
+        confirmed = isinstance(migration, dict) and migration.get("confirmed_builtin_equivalent") is True
+        reason = migration.get("reason") if isinstance(migration, dict) else None
+        if not confirmed or not isinstance(reason, str) or not reason.strip():
+            raise DesignValidationError([{
+                "severity": "error", "code": "template_snapshot_migration_confirmation_required",
+                "location": "meta.template_snapshot_migration",
+                "message": "历史基线缺少 template_snapshot；仅在用户明确确认等同内置模板并记录原因后，才允许按 builtin.default 迁移",
+            }])
+        profile = default_profile()
+        template_snapshot = create_snapshot(profile)
+    else:
+        profile = requested_profile
+        template_snapshot = create_snapshot(profile)
+
     if template_snapshot_output:
         snapshot_path = Path(template_snapshot_output)
         snapshot_path.parent.mkdir(parents=True, exist_ok=True)
-        snapshot_path.write_text(json.dumps(template_snapshot, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        snapshot_path.write_text(
+            json.dumps(template_snapshot, ensure_ascii=False, indent=2) + chr(10),
+            encoding="utf-8",
+        )
     warnings += template_header_hints(fields, template_path) + template_mapping_hints(
         export_cases, fields, template_path
     )
