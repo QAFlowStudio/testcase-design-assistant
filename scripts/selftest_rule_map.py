@@ -34,10 +34,10 @@ def main():
 
     broken=copy.deepcopy(catalog)
     broken["rules"][0]["test_refs"]=[]
-    _,errors=build(broken)
-    assert not errors
-    item=next(x for x in manifest["rules"] if x["rule_id"]=="ARTIFACT_PASSING_INTEGRITY")
-    assert item["status"]=="tested"
+    reduced,errors=build(broken)
+    assert not errors, errors
+    item=next(x for x in reduced["rules"] if x["rule_id"]=="ARTIFACT_PASSING_INTEGRITY")
+    assert item["status"]=="implemented", item
     print("CAP-06 rule map selftest: PASS")
 
 
