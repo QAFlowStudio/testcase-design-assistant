@@ -1477,7 +1477,12 @@ def pick(case: dict, field: str):
     return ""
 
 
-def build_wide_sheet(cases: list, fields: list) -> dict:
+def build_wide_sheet(cases: list, fields: list, profile: dict | None = None) -> dict:
+    if profile is not None:
+        profile_fields = [column["header"] for column in profile.get("columns", [])]
+        if profile_fields != fields:
+            raise ValueError("template profile column order does not match resolved template headers")
+        fields = profile_fields
     rows = [[pick(flat_case(c), f) for f in fields] for c in cases]
 
     def find_col(canonical):
@@ -1910,9 +1915,20 @@ def build(
         default_profile, profile_from_headers, create_snapshot, canonical_json,
         validate_profile, validate_snapshot,
     )
-    requested_profile = default_profile() if layout == "horizontal" else profile_from_headers(
-        [ALIASES.get(_norm(field), field) for field in fields]
-    )
+    if layout == "horizontal":
+        requested_profile = default_profile()
+    else:
+        from template_adapter import adapt_headers
+        alias_map = {str(field): ALIASES.get(_norm(field), field) for field in fields}
+        adapter_result = adapt_headers(fields, alias_map)
+        if not adapter_result["ok"]:
+            raise DesignValidationError([{
+                "severity": "error",
+                "code": "template_adapter_invalid",
+                "location": "template",
+                "message": "；".join(adapter_result["errors"]),
+            }])
+        requested_profile = adapter_result["profile"]
     profile_errors = validate_profile(requested_profile)
     semantic_keys = {column.get("semantic_key") for column in requested_profile.get("columns", [])}
     if layout == "wide" and ("content" not in semantic_keys or "expected" not in semantic_keys):
@@ -1989,7 +2005,7 @@ def build(
     sheets = [
         build_horizontal_sheet(export_cases)
         if layout == "horizontal"
-        else build_wide_sheet(export_cases, fields)
+        else build_wide_sheet(export_cases, fields, profile=profile)
     ]
     validate_export_sheet(sheets[0], layout, ALIASES, _norm)
 
