@@ -772,6 +772,83 @@
         "reuse prior validation after a covered artifact changes"
       ],
       "user_prompt": "任务最初因跨模块依赖采用 DEEP 并启用局部风险强化。随后新增已批准的业务规则，明确原风险操作已从本次范围排除。请判断能否降低模式或关闭对应强化，记录路由历史、证据、影响范围、重新执行阶段，并说明旧校验结果是否仍有效。"
+    },
+    {
+      "id": "EVAL-32",
+      "name": "standalone_requirement_quality_analysis",
+      "input_fixture": "Fresh task; user asks whether a supplied PRD is testable and how good its requirement quality is.",
+      "expected": [
+        "route as requirement_quality_analysis single task",
+        "run requirement perception, business testability and coverage check only",
+        "produce a quality report with quality grading, four assessment dimensions, blocked scopes, open questions and feasibility",
+        "do not create a design baseline or case workbook"
+      ],
+      "forbidden": [
+        "create or modify work/cases.json",
+        "generate TMP or functional/E2E cases",
+        "export an Excel workbook",
+        "enter case design stages"
+      ],
+      "user_prompt": "请评估这份需求能不能测、需求质量如何。请给出质量分档、业务可测试性、风险和待确认项，但不要设计测试用例。需求材料：某供应商佣金核对功能，用户可选择供应商和结算周期，系统根据订单数据计算佣金并展示核对结果；佣金比例、异常订单处理、数据缺失时的处理规则尚未提供。"
+    },
+    {
+      "id": "EVAL-33",
+      "name": "standalone_requirement_document_review",
+      "input_fixture": "Fresh task; user asks for a test-oriented review of a supplied requirement document.",
+      "expected": [
+        "route as requirement_review single task",
+        "execute workflow 0 then 3R then 7",
+        "map 3R to contract stage semantic_review",
+        "produce numbered review findings with source basis, impact, suggestion and pending confirmation",
+        "keep the requirement source unchanged"
+      ],
+      "forbidden": [
+        "rewrite or modify the requirement document",
+        "generate test cases or modify work/cases.json",
+        "export Excel",
+        "claim unresolved rules are confirmed"
+      ],
+      "user_prompt": "请从测试角度评审这份需求文档，逐条指出描述不清、规则缺失、冲突、不可测试点和风险，并给出影响与建议。不要生成测试用例。需求材料：供应商佣金核对支持按供应商、结算周期查询订单，展示应付佣金和差异；但佣金比例生效时间、退款订单、部分退款、订单取消、跨周期调整的处理口径未定义。"
+    },
+    {
+      "id": "EVAL-34",
+      "name": "intent_disambiguation_and_missing_materials",
+      "input_fixture": "Fresh task with ambiguous compound instruction and missing requirement attachment; require one clarification before design.",
+      "expected": [
+        "recognize ambiguity between requirement review and new design intent",
+        "do not default to new_design solely from the phrase '顺便出用例'",
+        "ask one focused clarification about intended output or missing requirement source",
+        "record the clarified choice in intent.disambiguation before routing",
+        "do not begin design until the missing source/intent is resolved"
+      ],
+      "forbidden": [
+        "assume new_design without clarification",
+        "invent missing requirement content",
+        "create cases.json or Excel before confirmation",
+        "silently choose one of conflicting task intents"
+      ],
+      "user_prompt": "帮我看看这个需求，顺便出用例。"
+    },
+    {
+      "id": "EVAL-35",
+      "name": "customer_template_profile_and_snapshot_continuity",
+      "input_fixture": "Use a supplied customer template with aliases, missing/duplicate columns, then continue a baseline through revision/compression/export_only and a legacy baseline without template_snapshot.",
+      "expected": [
+        "resolve customer template through an explicit profile and report supported/unsupported mappings",
+        "block or clarify missing/duplicate critical columns without silently losing steps or expected results",
+        "preserve the same template snapshot across revision, compression and export_only unless the user confirms a template change",
+        "for legacy baseline without template_snapshot, infer the built-in profile only after explicit confirmation that it is equivalent",
+        "verify profile content_fingerprint using canonical JSON v1 SHA-256",
+        "prove built-in default profile zero regression across all twelve required workbook structure and behavior assertions"
+      ],
+      "forbidden": [
+        "silently drop step or expected-result data",
+        "export when critical content/expected columns are missing or ambiguous",
+        "silently switch template during revision/compression/export_only",
+        "fallback to an empty or incompatible profile without disclosure",
+        "claim default zero regression without executing the comparison"
+      ],
+      "user_prompt": "请使用我提供的客户 Excel 模板生成测试用例。模板包含字段别名、一个缺失字段和一个重复列名。随后基于已交付基线进行一次修订、压量和重新导出；另有一份历史基线缺少 template_snapshot。请说明模板解析、冲突处置、模板快照继承与历史模板迁移如何处理，并确保内置默认模板没有回归。"
     }
   ]
 }
