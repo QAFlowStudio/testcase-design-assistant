@@ -129,6 +129,33 @@ def main():
         else:
             raise AssertionError("online compression must not replace inherited Template Profile")
 
+        # export_only is a continuation task and must preserve the exact Profile snapshot.
+        export_only_data = json.loads(json.dumps(inherited_data))
+        export_only_data["meta"]["task_type"] = "export_only"
+        export_only = build(export_only_data, str(Path(tmp) / "export-only.xlsx"), None, skip_proofread=True)
+        assert export_only["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+        assert export_only["template"]["selection_mode"] == "inherited"
+
+        # A legacy baseline without a snapshot must block until explicit builtin-equivalence confirmation.
+        legacy_data = json.loads(json.dumps(cases))
+        legacy_data.setdefault("meta", {}).update({
+            "template_profile_contract": 1,
+            "task_type": "compression",
+        })
+        try:
+            build(legacy_data, str(Path(tmp) / "legacy-blocked.xlsx"), None, skip_proofread=True)
+        except Exception as exc:
+            assert "template_snapshot_migration_confirmation_required" in str(exc)
+        else:
+            raise AssertionError("legacy baseline without template_snapshot must block")
+        legacy_data["meta"]["template_snapshot_migration"] = {
+            "confirmed_builtin_equivalent": True,
+            "reason": "用户已确认历史基线使用内置默认模板",
+        }
+        migrated = build(legacy_data, str(Path(tmp) / "legacy-migrated.xlsx"), None, skip_proofread=True)
+        assert migrated["template_snapshot"]["profile_id"] == "builtin.default"
+        assert migrated["template"]["selection_mode"] == "legacy_migration"
+
         # Revision may change the Profile only after explicit confirmation.
         revision_data = json.loads(json.dumps(inherited_data))
         revision_data["meta"]["task_type"] = "revision"
