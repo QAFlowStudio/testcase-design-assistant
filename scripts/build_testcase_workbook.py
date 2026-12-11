@@ -1379,49 +1379,23 @@ def build_horizontal_sheet(cases: list) -> dict:
     - A–D 的用例级字段落在该用例第一行，往下的步骤行留空
     - 执行结果默认 NOT RUN、带四值下拉，但**不按值着色**，状态只由文字表达
     """
-    rows = []
+    from template_profile import render_step_rows
+
+    rows, row_contexts = render_step_rows(cases, precondition_cell)
     heights = {}
     priority_cells, type_cells, result_cells = [], [], []
     boundary_rows = []
-
-    for case in cases:
-        steps = case["steps"] or [
-            {"step": "", "expected": "", "result": DEFAULT_RESULT}
-        ]
-        # 前提条件行：一条用例只有这一行，多条在格内换行编号
-        first_row = len(rows) + 2  # 表头占第 1 行
-        rows.append(
-            [
-                case["id"],
-                case["title"],
-                case["priority"],
-                case["case_type"],
-                "前提条件",
-                precondition_cell(case["preconditions"]),
-                "",
-                "",
-                "",
-            ]
-        )
-        priority_cells.append(f"C{first_row}")
-        type_cells.append(f"D{first_row}")
-        # 步骤行：一步一行，动作 / 预期 / 执行结果 / 备注各自一格
-        for item in steps:
-            rows.append(
-                [
-                    "",
-                    "",
-                    "",
-                    "",
-                    "步骤",
-                    item["step"],
-                    item["expected"],
-                    item.get("result") or DEFAULT_RESULT,
-                    "",
-                ]
-            )
-            result_cells.append(f"H{len(rows) + 1}")
-        boundary_rows.append(len(rows) + 1)  # 本用例最后一行（末步）的 Excel 行号
+    last_row_by_case = {}
+    for context in row_contexts:
+        excel_row = context["row_index"] + 2
+        case_index = context["case_index"]
+        last_row_by_case[case_index] = excel_row
+        if context["row_scope"] == "precondition":
+            priority_cells.append(f"C{excel_row}")
+            type_cells.append(f"D{excel_row}")
+        else:
+            result_cells.append(f"H{excel_row}")
+    boundary_rows.extend(last_row_by_case[index] for index in sorted(last_row_by_case))
 
     # 行高按「换行后的实际行数」估：长文本不会被压成一条缝
     widths = compute_widths(HORIZONTAL_HEADER, rows)
