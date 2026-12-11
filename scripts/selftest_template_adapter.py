@@ -91,6 +91,53 @@ def main():
         assert result["template_snapshot"]["profile_id"] == "customer.upload"
         assert result["template"]["selection_mode"] == "customer_upload"
         assert result["template"]["unmapped_columns"][0]["header"] == "客户字段"
+        for report_key in ("selection_mode", "columns_map", "unmapped_columns", "degraded_notes", "inherited_from"):
+            assert report_key in result["template"], report_key
+        online_customer = build_online(cases, str(source), "")
+        assert online_customer["fields"] == result["fields"]
+        assert online_customer["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+        assert online_customer["template"]["columns_map"] == result["template"]["columns_map"]
+        assert online_customer["template"]["unmapped_columns"] == result["template"]["unmapped_columns"]
+
+        # Missing or duplicate critical columns must block both export paths.
+        invalid_templates = {
+            "missing-critical.csv": ["用例编号", "用例标题", "优先级"],
+            "duplicate-critical.csv": ["用例编号", "用例标题", "测试步骤", "用例内容", "预期结果"],
+        }
+        for filename, headers in invalid_templates.items():
+            invalid_path = Path(tmp) / filename
+            with invalid_path.open("w", encoding="utf-8-sig", newline="") as stream:
+                csv.writer(stream).writerow(headers)
+            for exporter, output_path in (
+                (lambda: build(cases, str(Path(tmp) / (filename + ".xlsx")), str(invalid_path), skip_proofread=True), None),
+                (lambda: build_online(cases, str(invalid_path), ""), None),
+            ):
+                try:
+                    exporter()
+                except Exception:
+                    pass
+                else:
+                    raise AssertionError(f"{filename} must block local and online export")
+
+        # A tampered canonical fingerprint must never be inherited.
+        corrupt_data = json.loads(json.dumps(cases))
+        corrupt_snapshot = json.loads(json.dumps(result["template_snapshot"]))
+        corrupt_snapshot["content_fingerprint"] = "sha256:" + ("0" * 64)
+        corrupt_data.setdefault("meta", {}).update({
+            "template_profile_contract": 1,
+            "template_snapshot": corrupt_snapshot,
+            "task_type": "export_only",
+        })
+        for exporter in (
+            lambda: build(corrupt_data, str(Path(tmp) / "corrupt-snapshot.xlsx"), None, skip_proofread=True),
+            lambda: build_online(corrupt_data, None, ""),
+        ):
+            try:
+                exporter()
+            except Exception as exc:
+                assert "template_snapshot_invalid" in str(exc)
+            else:
+                raise AssertionError("tampered template snapshot fingerprint must block export")
 
         # Follow-up task without a new template must inherit the exact snapshot.
         inherited_data = json.loads(json.dumps(cases))
