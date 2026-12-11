@@ -288,3 +288,10 @@ H 列每步一个执行结果。通过率=PASS步骤数/四状态步骤总数，
 3. **差集条目引用必须存在**：`关联需求` / `关联TMP` 指向不存在的编号会报出。
 4. **仅用户明确要求时生成 Markdown 附录**（`--red-team-md`）；默认不附加过程文件，最终回复简要说明实际设计边界。
 5. **不写「无」凑数**：没有缺口时不创建占位差集记录。
+
+
+## v1.11 Template Profile 权威来源
+
+模板列、语义 key、IR 绑定、行布局、`row_rules` Schema、默认模板与快照指纹的唯一权威定义迁移至 [Template Profile 契约](template-contract.md)。本文件保留字段业务语义、数据模型与追溯说明；不再独立维护模板列到 IR 的重复映射。模板解析、渲染与校验必须引用该契约及 `templates/default-template-profile.json`，不得从本文件、生成器或 README 推断第二套布局规则。
+
+`content` 是内容列唯一语义 key；`precondition` / `step` 是行作用域，不是独立列 key。模板快照的 `content_fingerprint` 必须对完整 Profile payload 按 canonical JSON v1 计算 SHA-256，数组顺序保留，拒绝 NaN，不得用文件修改时间替代内容指纹。
