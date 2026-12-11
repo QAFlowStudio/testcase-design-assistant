@@ -1,0 +1,237 @@
+{
+  "template_schema_version": 1,
+  "profile_id": "builtin.default",
+  "profile_version": "1.0.0",
+  "layout": "step_rows",
+  "sheet_name": "测试用例",
+  "columns": [
+    {
+      "semantic_key": "case_id",
+      "header": "用例编号",
+      "ir_binding": {
+        "sources": [
+          {
+            "row_scope": "precondition",
+            "path": "cases[].用例编号",
+            "join": "none",
+            "on_empty": "error"
+          }
+        ],
+        "value_by_row_scope": {
+          "step": ""
+        }
+      }
+    },
+    {
+      "semantic_key": "title",
+      "header": "用例标题",
+      "ir_binding": {
+        "sources": [
+          {
+            "row_scope": "precondition",
+            "path": "cases[].用例标题",
+            "join": "none",
+            "on_empty": "error"
+          }
+        ],
+        "value_by_row_scope": {
+          "step": ""
+        }
+      }
+    },
+    {
+      "semantic_key": "priority",
+      "header": "优先级",
+      "ir_binding": {
+        "sources": [
+          {
+            "row_scope": "precondition",
+            "path": "cases[].优先级",
+            "join": "none",
+            "on_empty": "error"
+          }
+        ],
+        "value_by_row_scope": {
+          "step": ""
+        }
+      }
+    },
+    {
+      "semantic_key": "case_type",
+      "header": "用例类型",
+      "ir_binding": {
+        "sources": [
+          {
+            "row_scope": "precondition",
+            "path": "cases[].用例类型",
+            "join": "none",
+            "on_empty": "error"
+          }
+        ],
+        "value_by_row_scope": {
+          "step": ""
+        }
+      }
+    },
+    {
+      "semantic_key": "row_marker",
+      "header": "标识",
+      "ir_binding": {
+        "value_by_row_scope": {
+          "precondition": "前提条件",
+          "step": "步骤"
+        }
+      }
+    },
+    {
+      "semantic_key": "content",
+      "header": "用例内容",
+      "ir_binding": {
+        "sources": [
+          {
+            "row_scope": "precondition",
+            "path": "cases[].前置条件",
+            "join": "numbered_newline",
+            "on_empty": "literal",
+            "empty_value": "无"
+          },
+          {
+            "row_scope": "step",
+            "path": "cases[].步骤[].动作",
+            "join": "none",
+            "on_empty": "error"
+          }
+        ]
+      }
+    },
+    {
+      "semantic_key": "expected",
+      "header": "预期结果",
+      "ir_binding": {
+        "sources": [
+          {
+            "row_scope": "step",
+            "path": "cases[].步骤[].预期",
+            "join": "none",
+            "on_empty": "error"
+          }
+        ],
+        "value_by_row_scope": {
+          "precondition": ""
+        }
+      }
+    },
+    {
+      "semantic_key": "execution_result",
+      "header": "执行结果",
+      "ir_binding": {
+        "value_by_row_scope": {
+          "precondition": "",
+          "step": "NOT RUN"
+        }
+      }
+    },
+    {
+      "semantic_key": "remarks",
+      "header": "备注",
+      "ir_binding": {
+        "value_by_row_scope": {
+          "precondition": "",
+          "step": ""
+        }
+      }
+    }
+  ],
+  "row_rules": {
+    "schema_version": 1,
+    "rules": [
+      {
+        "id": "default.precondition.count",
+        "type": "row_count",
+        "scope": "per_case",
+        "when": {
+          "row_scope": "precondition"
+        },
+        "params": {
+          "equals": 1
+        },
+        "on_failure": "error"
+      },
+      {
+        "id": "default.step.count",
+        "type": "row_count",
+        "scope": "per_case",
+        "when": {
+          "row_scope": "step"
+        },
+        "params": {
+          "min": 1
+        },
+        "on_failure": "error"
+      },
+      {
+        "id": "default.step.metadata.blank",
+        "type": "cells_blank",
+        "scope": "per_row",
+        "when": {
+          "row_scope": "step"
+        },
+        "params": {
+          "column_keys": [
+            "case_id",
+            "title",
+            "priority",
+            "case_type"
+          ]
+        },
+        "on_failure": "error"
+      },
+      {
+        "id": "default.precondition.expected.blank",
+        "type": "cells_blank",
+        "scope": "per_row",
+        "when": {
+          "row_scope": "precondition"
+        },
+        "params": {
+          "column_keys": [
+            "expected",
+            "execution_result"
+          ]
+        },
+        "on_failure": "error"
+      },
+      {
+        "id": "default.step.expected.pair",
+        "type": "paired_values",
+        "scope": "per_case",
+        "params": {
+          "left_column_key": "content",
+          "right_column_key": "expected",
+          "pair_group": "steps",
+          "alignment": "by_index",
+          "require_equal_length": true
+        },
+        "on_failure": "error"
+      },
+      {
+        "id": "default.workbook.sheet.count",
+        "type": "sheet_count",
+        "scope": "workbook",
+        "params": {
+          "equals": 1
+        },
+        "on_failure": "error"
+      },
+      {
+        "id": "default.sheet.name",
+        "type": "sheet_name",
+        "scope": "sheet",
+        "params": {
+          "equals": "测试用例"
+        },
+        "on_failure": "error"
+      }
+    ]
+  }
+}
