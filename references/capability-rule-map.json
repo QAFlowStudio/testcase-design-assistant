@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "rule_id": "ARTIFACT_PASSING_INTEGRITY",
+      "authority_id": "ARTIFACT_AUTHORITY",
+      "authority_ref": "references/agent-execution-contract.md#ARTIFACT_AUTHORITY",
+      "spec_refs": [
+        "references/agent-execution-contract.md#ARTIFACT_PASSING_INTEGRITY"
+      ],
+      "implementation_refs": [
+        "scripts/artifact_passing_contract.py#ARTIFACT_PASSING_INTEGRITY"
+      ],
+      "test_refs": [
+        "scripts/selftest_artifact_passing.py#ARTIFACT_PASSING_INTEGRITY"
+      ],
+      "eval_refs": [],
+      "status": "tested"
+    },
+    {
+      "rule_id": "ROUTING_TASK_CLASSIFICATION",
+      "authority_id": "ROUTING_AUTHORITY",
+      "authority_ref": "references/decision-routing.md#ROUTING_AUTHORITY",
+      "spec_refs": [
+        "references/decision-routing.md#ROUTING_TASK_CLASSIFICATION"
+      ],
+      "implementation_refs": [
+        "scripts/intake_contract.py#ROUTING_TASK_CLASSIFICATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_intake_v111.py#ROUTING_TASK_CLASSIFICATION"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-34"
+      ],
+      "status": "evaluated"
+    },
+    {
+      "rule_id": "TEMPLATE_PROFILE_SCHEMA",
+      "authority_id": "TEMPLATE_AUTHORITY",
+      "authority_ref": "references/template-contract.md#TEMPLATE_AUTHORITY",
+      "spec_refs": [
+        "references/template-contract.md#TEMPLATE_PROFILE_SCHEMA"
+      ],
+      "implementation_refs": [
+        "scripts/template_adapter.py#TEMPLATE_PROFILE_SCHEMA",
+        "scripts/template_profile.py#TEMPLATE_PROFILE_SCHEMA"
+      ],
+      "test_refs": [
+        "scripts/selftest_template_adapter.py#TEMPLATE_PROFILE_SCHEMA",
+        "scripts/selftest_template_profile.py#TEMPLATE_PROFILE_SCHEMA"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-35"
+      ],
+      "status": "evaluated"
+    }
+  ]
+}
