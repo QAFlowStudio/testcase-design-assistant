@@ -61,12 +61,12 @@
         "references/agent-execution-contract.md#REVISION_IMPACT_ISOLATION"
       ],
       "implementation_refs": [
-        "scripts/revision_impact.py#REVISION_IMPACT_IMPLEMENTATION",
-        "scripts/revision_gate_contract.py#REVISION_GATE_IMPLEMENTATION"
+        "scripts/revision_gate_contract.py#REVISION_GATE_IMPLEMENTATION",
+        "scripts/revision_impact.py#REVISION_IMPACT_IMPLEMENTATION"
       ],
       "test_refs": [
-        "scripts/selftest_revision_impact.py#REVISION_IMPACT_TEST",
-        "scripts/selftest_revision_gate.py#REVISION_GATE_TEST"
+        "scripts/selftest_revision_gate.py#REVISION_GATE_TEST",
+        "scripts/selftest_revision_impact.py#REVISION_IMPACT_TEST"
       ],
       "eval_refs": [
         "evals/scenarios.json#EVAL-06",
