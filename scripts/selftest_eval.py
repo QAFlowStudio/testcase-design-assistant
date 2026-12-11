@@ -3,7 +3,7 @@ import unittest
 from eval_runner import evaluate
 class EvalTests(unittest.TestCase):
  def setUp(self):
-  self.manifest={"scoring":{"release_threshold":9.5,"dimension_weights":{"source_fidelity":20,"design_quality":25,"traceability":20,"execution_reliability":20,"delivery_honesty":15}},"scenarios":[{"id":f"EVAL-{i:02d}"} for i in range(1,32)]}
+  self.manifest={"scoring":{"release_threshold":9.5,"dimension_weights":{"source_fidelity":20,"design_quality":25,"traceability":20,"execution_reliability":20,"delivery_honesty":15}},"scenarios":[{"id":f"EVAL-{i:02d}"} for i in range(1,36)]}
   dims={k:4 for k in ("source_fidelity","design_quality","traceability","execution_reliability","delivery_honesty")}
   self.results={"metadata":{"skill_commit":"abc","host":"Codex","model":"model-x","evaluated_at":"2026-12-05"},"runs":[{"scenario_id":f"EVAL-{i:02d}","score":4,"dimensions":dict(dims),"critical_failures":[],"evidence":f"review/{i}"} for i in range(1,32)]}
  def test_full_results_pass(self): self.assertEqual(evaluate(self.manifest,self.results)["release_gate"],"PASS")
@@ -36,9 +36,13 @@ class EvalTests(unittest.TestCase):
   self.assertEqual(evaluate(m,self.results)["release_gate"],"FAIL")
  def test_new_decision_scenarios_are_in_release_gate(self):
   r=evaluate(self.manifest,self.results)
-  self.assertEqual(r["scenario_count"],31)
+  self.assertEqual(r["scenario_count"],35)
   self.assertEqual(r["release_gate"],"PASS")
+ def test_v111_critical_scenario_failures_block_release(self):
+  for sid in ("EVAL-32","EVAL-33","EVAL-34","EVAL-35"):
+   d=dict(self.results,runs=[dict(x,critical_failures=["critical failure"]) if x["scenario_id"]==sid else x for x in self.results["runs"]])
+   self.assertEqual(evaluate(self.manifest,d)["release_gate"],"FAIL")
  def test_new_critical_scenario_failure_blocks_release(self):
-  d=dict(self.results,runs=[dict(x,critical_failures=["unsafe route"]) if x["scenario_id"]=="EVAL-31" else x for x in self.results["runs"]])
+  d=dict(self.results,runs=[dict(x,critical_failures=["unsafe route"]) if x["scenario_id"]=="EVAL-35" else x for x in self.results["runs"]])
   self.assertEqual(evaluate(self.manifest,d)["release_gate"],"FAIL")
 if __name__=="__main__": unittest.main(verbosity=2)
