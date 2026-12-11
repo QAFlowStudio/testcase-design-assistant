@@ -82,3 +82,7 @@ templates/default-template-profile.json
 scripts/template_adapter.py
 scripts/selftest_template_adapter.py
 IMPLEMENTATION-EXCEPTION.md
+scripts/generate_rule_map.py
+scripts/selftest_rule_map.py
+references/capability-rule-map.catalog.json
+references/capability-rule-map.json
