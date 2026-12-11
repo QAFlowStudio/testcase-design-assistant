@@ -1379,9 +1379,13 @@ def build_horizontal_sheet(cases: list) -> dict:
     - A–D 的用例级字段落在该用例第一行，往下的步骤行留空
     - 执行结果默认 NOT RUN、带四值下拉，但**不按值着色**，状态只由文字表达
     """
-    from template_profile import render_step_rows
+    from template_profile import default_profile, render_step_rows, validate_row_rules
 
+    profile = default_profile()
     rows, row_contexts = render_step_rows(cases, precondition_cell)
+    rule_errors = validate_row_rules(profile, cases, rows, row_contexts)
+    if rule_errors:
+        raise ValueError("Template Profile row_rules failed: " + "; ".join(rule_errors))
     heights = {}
     priority_cells, type_cells, result_cells = [], [], []
     boundary_rows = []
