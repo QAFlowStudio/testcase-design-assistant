@@ -1520,10 +1520,14 @@ def _profile_column_value(case: dict, column: dict):
         return ""
     join = source.get("join", "none")
     if join == "numbered_newline":
-        return "\\n".join(f"{index}. {value}" for index, value in enumerate(values, 1))
+        return values[0] if len(values) == 1 else "\n".join(f"{index}. {value}" for index, value in enumerate(values, 1))
     if join == "nonewline":
         return "".join(values)
-    return "\\n".join(values) if len(values) > 1 else values[0]
+    if join == "none":
+        if len(values) != 1:
+            raise ValueError(f"Profile join=none requires exactly one value: {column.get('semantic_key')}")
+        return values[0]
+    raise ValueError(f"unsupported Profile join: {join}")
 
 
 def build_wide_sheet(cases: list, fields: list, profile: dict | None = None) -> dict:
