@@ -2261,3 +2261,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# rule_id: TEMPLATE_ROW_RULES_RENDERER
+# rule_id: LOCAL_EXPORT_PARITY_IMPLEMENTATION

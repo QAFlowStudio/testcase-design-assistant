@@ -145,3 +145,5 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 # rule_id: TEMPLATE_ADAPTER_IMPLEMENTATION
+
+# rule_id: CUSTOMER_TEMPLATE_ADAPTER_IMPLEMENTATION

@@ -108,3 +108,6 @@ def main():
 if __name__=="__main__": main()
 
 # rule_id: TEMPLATE_PROFILE_TEST
+
+# rule_id: TEMPLATE_ROW_RULES_TEST
+# rule_id: TEMPLATE_SNAPSHOT_TEST

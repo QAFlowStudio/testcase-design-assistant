@@ -600,3 +600,6 @@ def template_intake_report(profile: dict, snapshot: dict, selection_mode: str, *
 
 
 # rule_id: TEMPLATE_PROFILE_IMPLEMENTATION
+
+# rule_id: TEMPLATE_ROW_RULES_IMPLEMENTATION
+# rule_id: TEMPLATE_SNAPSHOT_IMPLEMENTATION

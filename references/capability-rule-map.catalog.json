@@ -126,6 +126,76 @@
         "evals/scenarios.json#EVAL-06",
         "evals/scenarios.json#EVAL-07"
       ]
+    },
+    {
+      "rule_id": "CUSTOMER_TEMPLATE_ADAPTER",
+      "authority_id": "CUSTOMER_TEMPLATE_AUTHORITY",
+      "authority_ref": "references/template-contract.md#CUSTOMER_TEMPLATE_AUTHORITY",
+      "spec_refs": [
+        "references/template-contract.md#CUSTOMER_TEMPLATE_ADAPTER"
+      ],
+      "implementation_refs": [
+        "scripts/template_adapter.py#CUSTOMER_TEMPLATE_ADAPTER_IMPLEMENTATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_template_adapter.py#CUSTOMER_TEMPLATE_ADAPTER_TEST"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-35"
+      ]
+    },
+    {
+      "rule_id": "LOCAL_ONLINE_EXPORT_PARITY",
+      "authority_id": "EXPORT_PARITY_AUTHORITY",
+      "authority_ref": "references/template-contract.md#EXPORT_PARITY_AUTHORITY",
+      "spec_refs": [
+        "references/template-contract.md#LOCAL_ONLINE_EXPORT_PARITY"
+      ],
+      "implementation_refs": [
+        "scripts/build_testcase_workbook.py#LOCAL_EXPORT_PARITY_IMPLEMENTATION",
+        "scripts/export_feishu_rows.py#ONLINE_EXPORT_PARITY_IMPLEMENTATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_template_adapter.py#LOCAL_EXPORT_PARITY_TEST"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-35"
+      ]
+    },
+    {
+      "rule_id": "TEMPLATE_ROW_RULES_EXECUTION",
+      "authority_id": "TEMPLATE_ROW_RULES_AUTHORITY",
+      "authority_ref": "references/template-contract.md#TEMPLATE_ROW_RULES_AUTHORITY",
+      "spec_refs": [
+        "references/template-contract.md#TEMPLATE_ROW_RULES_EXECUTION"
+      ],
+      "implementation_refs": [
+        "scripts/build_testcase_workbook.py#TEMPLATE_ROW_RULES_RENDERER",
+        "scripts/template_profile.py#TEMPLATE_ROW_RULES_IMPLEMENTATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_template_profile.py#TEMPLATE_ROW_RULES_TEST"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-35"
+      ]
+    },
+    {
+      "rule_id": "TEMPLATE_SNAPSHOT_INTEGRITY",
+      "authority_id": "TEMPLATE_SNAPSHOT_AUTHORITY",
+      "authority_ref": "references/template-contract.md#TEMPLATE_SNAPSHOT_AUTHORITY",
+      "spec_refs": [
+        "references/template-contract.md#TEMPLATE_SNAPSHOT_INTEGRITY"
+      ],
+      "implementation_refs": [
+        "scripts/template_profile.py#TEMPLATE_SNAPSHOT_IMPLEMENTATION"
+      ],
+      "test_refs": [
+        "scripts/selftest_template_profile.py#TEMPLATE_SNAPSHOT_TEST"
+      ],
+      "eval_refs": [
+        "evals/scenarios.json#EVAL-35"
+      ]
     }
   ]
 }

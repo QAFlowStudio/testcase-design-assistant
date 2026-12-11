@@ -272,3 +272,6 @@ if __name__ == "__main__":
     main()
 
 # rule_id: TEMPLATE_ADAPTER_TEST
+
+# rule_id: CUSTOMER_TEMPLATE_ADAPTER_TEST
+# rule_id: LOCAL_EXPORT_PARITY_TEST

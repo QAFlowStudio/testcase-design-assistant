@@ -14,7 +14,7 @@ def main():
     catalog=json.loads(CATALOG.read_text(encoding="utf-8"))
     manifest,errors=build(catalog)
     assert not errors, errors
-    assert manifest and len(manifest["rules"])==7
+    assert manifest and len(manifest["rules"])==11
     statuses={item["rule_id"]:item["status"] for item in manifest["rules"]}
     assert statuses=={
         "ARTIFACT_PASSING_INTEGRITY":"tested",
@@ -24,6 +24,10 @@ def main():
         "ROUTING_TASK_CLASSIFICATION":"scenario_mapped",
         "TEMPLATE_PROFILE_SCHEMA":"scenario_mapped",
         "VALIDATION_FRESHNESS":"scenario_mapped",
+        "CUSTOMER_TEMPLATE_ADAPTER":"scenario_mapped",
+        "LOCAL_ONLINE_EXPORT_PARITY":"scenario_mapped",
+        "TEMPLATE_ROW_RULES_EXECUTION":"scenario_mapped",
+        "TEMPLATE_SNAPSHOT_INTEGRITY":"scenario_mapped",
     }, statuses
 
     broken=copy.deepcopy(catalog)
