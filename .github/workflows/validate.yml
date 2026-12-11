@@ -11,6 +11,7 @@ on:
       - 'improve/**'
       - 'feature/**'
       - 'feat/**'
+      - 'review/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -45,6 +46,10 @@ jobs:
         run: python -X utf8 -B scripts/selftest_progress.py
       - name: Intake contract regression checks
         run: python -X utf8 -B scripts/selftest_intake.py
+      - name: v1.11 analysis routing regression checks
+        run: python -X utf8 -B scripts/selftest_intake_v111.py
+      - name: Template Profile regression checks
+        run: python -X utf8 -B scripts/selftest_template_profile.py
       - name: Adaptive decision regression checks
         run: python -X utf8 -B scripts/selftest_decision.py
       - name: Agent evaluation gate regression checks
