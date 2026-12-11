@@ -40,6 +40,19 @@ def main():
     assert values["预期结果"] == "1. 订单创建成功\n2. 订单状态为待支付"
     assert values["执行结果"] == "1. NOT RUN\n2. NOT RUN", repr(values)
     assert values["客户字段"] == ""
+
+    # Reordered columns and omitted optional columns must be reflected exactly by Profile.
+    reordered_headers = ["客户字段", "预期结果", "测试步骤", "用例编号", "用例标题"]
+    reordered_profile = adapt_headers(reordered_headers)
+    assert reordered_profile["ok"], reordered_profile["errors"]
+    reordered_sheet = build_wide_sheet([sample_case], reordered_headers, profile=reordered_profile["profile"])
+    assert reordered_sheet["columns"] == reordered_headers
+    reordered_values = dict(zip(reordered_sheet["columns"], reordered_sheet["rows"][0]))
+    assert reordered_values["用例编号"] == "TC-900"
+    assert reordered_values["测试步骤"] == "1. 填写订单信息\\n2. 查看订单详情"
+    assert reordered_values["预期结果"] == "1. 订单创建成功\\n2. 订单状态为待支付"
+    assert reordered_values["客户字段"] == ""
+
     misaligned = json.loads(json.dumps(result["profile"]))
     misaligned["columns"][4]["ir_binding"]["sources"][0]["path"] = "cases[].preconditions"
     try:
