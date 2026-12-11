@@ -21,11 +21,9 @@ def main():
     changed=json.loads(json.dumps(profile)); changed["profile_version"]="1.0.1"; changed["version"]="1.0.1"
     assert any("does not match active profile" in e for e in validate_snapshot(snapshot,changed))
     cases=[{"id":"TC-001","title":"正常提交","priority":"P1","case_type":"功能","preconditions":["用户已登录","具备提交权限"],"steps":[{"step":"填写并提交","expected":"提交成功","result":"NOT RUN"},{"step":"查看记录","expected":"状态为已提交","result":"NOT RUN"}]}]
-    rows,ctx=render_step_rows(cases,lambda values:"
-".join(f"{i}. {v}" for i,v in enumerate(values,1)) if values else "无")
+    rows,ctx=render_step_rows(cases,lambda values:"\n".join(f"{i}. {v}" for i,v in enumerate(values,1)) if values else "无")
     assert rows==[
-      ["TC-001","正常提交","P1","功能","前提条件","1. 用户已登录
-2. 具备提交权限","","",""],
+      ["TC-001","正常提交","P1","功能","前提条件","1. 用户已登录\n2. 具备提交权限","","",""],
       ["","","","","步骤","填写并提交","提交成功","NOT RUN",""],
       ["","","","","步骤","查看记录","状态为已提交","NOT RUN",""]
     ], rows
