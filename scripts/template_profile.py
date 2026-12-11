@@ -163,3 +163,28 @@ def render_step_rows(cases: list[dict], precondition_cell: Callable[[Any],str]) 
 
 def validate_default_profile() -> list[str]:
     return validate_profile(default_profile())
+
+def create_snapshot(profile: dict) -> dict:
+    errors=validate_profile(profile)
+    if errors: raise ValueError("; ".join(errors))
+    return {
+        "template_schema_version": profile["template_schema_version"],
+        "profile_id": profile["profile_id"],
+        "profile_version": profile["profile_version"],
+        "content_fingerprint": content_fingerprint(profile),
+    }
+
+def validate_snapshot(snapshot: Any, profile: dict | None=None) -> list[str]:
+    errors=[]
+    if not isinstance(snapshot,dict): return ["template_snapshot must be an object"]
+    if snapshot.get("template_schema_version")!=TEMPLATE_SCHEMA_VERSION: errors.append("template_snapshot.template_schema_version is incompatible")
+    for key in ("profile_id","profile_version"):
+        if not isinstance(snapshot.get(key),str) or not snapshot[key].strip(): errors.append(f"template_snapshot.{key} is required")
+    fp=snapshot.get("content_fingerprint")
+    if not isinstance(fp,str) or not fp.startswith("sha256:") or len(fp)!=71: errors.append("template_snapshot.content_fingerprint must be sha256 hex")
+    if profile is not None:
+        errors.extend(validate_profile(profile))
+        if not errors and snapshot.get("profile_id")!=profile.get("profile_id"): errors.append("template_snapshot.profile_id does not match profile")
+        if not errors and snapshot.get("profile_version")!=profile.get("profile_version"): errors.append("template_snapshot.profile_version does not match profile")
+        if not errors and snapshot.get("content_fingerprint")!=content_fingerprint(profile): errors.append("template_snapshot.content_fingerprint is stale")
+    return errors
