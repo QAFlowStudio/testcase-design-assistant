@@ -11,6 +11,7 @@ ROW_SCOPES = {"precondition", "step", "case"}
 JOIN_MODES = {"none", "nonewline", "numbered_newline"}
 EMPTY_POLICIES = {"blank", "literal", "error"}
 SEMANTIC_KEYS = {"case_id", "title", "priority", "case_type", "row_marker", "content", "expected", "execution_result", "remarks"}
+CUSTOM_KEY = re.compile(r"^custom_[0-9]{3,4}$")
 
 def canonical_json(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
@@ -75,7 +76,7 @@ def validate_profile(profile: Any) -> list[str]:
         if not isinstance(col,dict):
             errors.append(f"columns[{i}] must be an object"); continue
         key=col.get("semantic_key")
-        if key not in SEMANTIC_KEYS: errors.append(f"columns[{i}].semantic_key is invalid")
+        if key not in SEMANTIC_KEYS and not (isinstance(key,str) and CUSTOM_KEY.fullmatch(key)): errors.append(f"columns[{i}].semantic_key is invalid")
         if key in seen: errors.append(f"duplicate semantic_key: {key}")
         seen.add(key)
         if not isinstance(col.get("header"),str) or not col["header"].strip(): errors.append(f"columns[{i}].header is required")
@@ -191,6 +192,55 @@ def validate_row_rules(profile: dict, cases: list[dict], rows: list[list[str]], 
         elif kind=="sheet_name" and params.get("equals")!=profile.get("sheet_name"):
             errors.append(f"{rule['id']}: sheet name assertion conflicts with profile")
     return errors
+
+def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profile_id: str="customer.upload") -> dict:
+    """Create a deterministic wide Profile from a supported one-row customer header."""
+    aliases=aliases or {}
+    normalized={
+        "用例编号":"case_id","用例标题":"title","优先级":"priority","用例类型":"case_type",
+        "测试步骤":"content","用例内容":"content","操作步骤":"content","步骤":"content",
+        "预期结果":"expected","期望结果":"expected","执行结果":"execution_result","备注":"remarks",
+        "前提条件":"custom_001","所属模块":"custom_002",
+    }
+    columns=[]; seen={}
+    path_by_key={
+        "case_id":"cases[].id","title":"cases[].title","priority":"cases[].priority",
+        "case_type":"cases[].case_type","content":"cases[].steps[].step",
+        "expected":"cases[].steps[].expected","execution_result":"cases[].execution_result",
+        "remarks":"cases[].remarks","custom_001":"cases[].preconditions","custom_002":"cases[].module",
+    }
+    for index,raw in enumerate(fields,1):
+        header=str(raw).strip().lstrip("\ufeff")
+        canonical=aliases.get(header,header)
+        key=normalized.get(canonical)
+        if key is None: key=f"custom_{index:03d}"
+        if key in seen: 
+            # Preserve the duplicate in the profile so validation can reject ambiguity.
+            pass
+        seen[key]=index
+        if key in {"execution_result","remarks"}:
+            binding={"value_by_row_scope":{"case":"NOT RUN" if key=="execution_result" else ""}}
+        elif key.startswith("custom_") and key not in path_by_key:
+            binding={"value_by_row_scope":{"case":""}}
+        else:
+            path=path_by_key.get(key)
+            join="numbered_newline" if key in {"content","expected","custom_001"} else "none"
+            policy="literal" if key=="custom_001" else ("blank" if key in {"remarks","execution_result"} else "error")
+            src={"row_scope":"case","path":path,"join":join,"on_empty":policy}
+            if key=="custom_001": src["empty_value"]="无"
+            binding={"sources":[src]}
+        columns.append({"semantic_key":key,"header":header,"ir_binding":binding})
+    profile={
+        "template_schema_version":1,"profile_id":profile_id,"profile_version":"1.0.0",
+        "layout":"wide","sheet_name":"测试用例","columns":columns,
+        "row_rules":{"schema_version":1,"rules":[
+            {"id":"customer.case.count","type":"row_count","scope":"per_case","when":{"row_scope":"case"},"params":{"equals":1},"on_failure":"error"},
+            {"id":"customer.steps.expected.pair","type":"paired_values","scope":"per_case","params":{"left_column_key":"content","right_column_key":"expected","pair_group":"steps","alignment":"by_index","require_equal_length":True},"on_failure":"error"},
+            {"id":"customer.workbook.sheet.count","type":"sheet_count","scope":"workbook","params":{"equals":1},"on_failure":"error"},
+            {"id":"customer.sheet.name","type":"sheet_name","scope":"sheet","params":{"equals":"测试用例"},"on_failure":"error"}
+        ]}
+    }
+    return profile
 
 def validate_default_profile() -> list[str]:
     return validate_profile(default_profile())
