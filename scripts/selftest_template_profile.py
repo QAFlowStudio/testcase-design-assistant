@@ -55,4 +55,4 @@ def main():
 
 if __name__=="__main__": main()
 
-# rule_id: TEMPLATE_PROFILE_SCHEMA
+# rule_id: TEMPLATE_PROFILE_TEST
