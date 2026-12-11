@@ -2032,10 +2032,15 @@ def build(
         inherited_profile = inherited_snapshot["profile_payload"]
         if template_path:
             if canonical_json(inherited_profile) != canonical_json(requested_profile):
+                if task_kind != "revision":
+                    raise DesignValidationError([{
+                        "severity": "error", "code": "template_change_not_allowed",
+                        "location": "template", "message": "compression/export_only 必须沿用基线 Template Profile；即使提供新模板或确认标记，也不得更换。",
+                    }])
                 if meta.get("template_change_confirmed") is not True:
                     raise DesignValidationError([{
                         "severity": "error", "code": "template_change_confirmation_required",
-                        "location": "template", "message": "修订/压量/导出不得静默更换模板；需先取得用户明确确认并记录 template_change_confirmed=true",
+                        "location": "template", "message": "revision 更换模板必须先取得用户明确确认并记录 template_change_confirmed=true",
                     }])
                 profile = requested_profile
                 template_snapshot = create_snapshot(profile)
