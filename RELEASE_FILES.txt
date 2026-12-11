@@ -81,3 +81,4 @@ scripts/selftest_template_profile.py
 templates/default-template-profile.json
 scripts/template_adapter.py
 scripts/selftest_template_adapter.py
+IMPLEMENTATION-EXCEPTION.md
