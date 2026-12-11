@@ -145,7 +145,6 @@
 | 增量修订、恢复与执行可靠性 | [执行可靠性契约](references/agent-execution-contract.md) · [自动交付规则](references/autonomous-delivery.md) |
 | 质量门禁与阻断级别 | [统一质量门禁](references/quality-gates.md) |
 | Excel、JSON 与模板 | [输出格式](references/output-formats.md) · [模板契约](references/template-contract.md) |
-| Codex / Claude Code 配置 | [Codex](references/codex-runtime.md) · [Claude Code](references/claude-code-runtime.md) |
 | 能力评估与 Agent 行为评测 | [能力自测](CAPABILITY-ASSESSMENT.md) · [评测协议](evals/README.md) |
 | 版本变更与贡献 | [CHANGELOG](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) |
 
