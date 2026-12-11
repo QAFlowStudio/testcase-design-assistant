@@ -56,6 +56,8 @@ def _sequence_errors(sequence,task):
     if "compression" in sequence and sequence[-1] not in {"compression","export_only"}: errors.append("compression must be followed only by optional export_only")
     if "export_only" in sequence and sequence[-1]!="export_only": errors.append("export_only must be the last stage")
     if sequence and sequence[0]=="export_only" and len(sequence)>1: errors.append("export_only cannot be a leading stage")
+    order={"review":0,"requirement_quality_analysis":0,"requirement_review":0,"new_design":1,"revision":1,"tmp_only":1,"compression":2,"export_only":3}
+    if sequence!=sorted(sequence,key=lambda x:order[x]): errors.append("task_sequence stages are out of order")
     primary=next((x for x in ("revision","new_design","tmp_only","compression","review","export_only","requirement_review","requirement_quality_analysis") if x in sequence),None)
     if primary!=task: errors.append("routing.task_type does not match the primary task for task_sequence")
     return errors
