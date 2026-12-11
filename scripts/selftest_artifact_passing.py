@@ -23,3 +23,5 @@ def main():
     assert any("requires routing.artifacts_passing" in e for e in validate_artifacts_passing({"task_sequence":["requirement_review","revision"]}))
     print("artifact passing contract selftest: PASS")
 if __name__=="__main__": main()
+
+# rule_id: ARTIFACT_PASSING_INTEGRITY
