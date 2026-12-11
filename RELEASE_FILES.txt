@@ -79,3 +79,5 @@ scripts/selftest_intake_v111.py
 scripts/template_profile.py
 scripts/selftest_template_profile.py
 templates/default-template-profile.json
+scripts/template_adapter.py
+scripts/selftest_template_adapter.py
