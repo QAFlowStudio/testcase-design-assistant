@@ -1833,6 +1833,7 @@ def build(
     skip_proofread: bool = False,
     red_team_md: str | None = None,
     before_data: dict | None = None,
+    template_snapshot_output: str | None = None,
 ) -> dict:
     revision_report = None
     meta = data.get("meta") or {}
@@ -1904,6 +1905,28 @@ def build(
             "message": "当前用例全部属于阻断范围，不能生成空的部分交付工作簿",
         }])
     layout, fields, source = resolve_layout(data, template_path)
+    from template_profile import default_profile, profile_from_headers, create_snapshot, validate_profile
+    if layout == "horizontal":
+        profile = default_profile()
+    else:
+        canonical_fields = [ALIASES.get(_norm(field), field) for field in fields]
+        profile = profile_from_headers(canonical_fields)
+        profile_errors = validate_profile(profile)
+        semantic_keys = {column.get("semantic_key") for column in profile.get("columns", [])}
+        if "content" not in semantic_keys or "expected" not in semantic_keys:
+            profile_errors.append("customer template must map both step content and expected-result columns")
+        if profile_errors:
+            raise DesignValidationError([{
+                "severity": "error",
+                "code": "template_profile_invalid",
+                "location": "template",
+                "message": "；".join(profile_errors),
+            }])
+    template_snapshot = create_snapshot(profile)
+    if template_snapshot_output:
+        snapshot_path = Path(template_snapshot_output)
+        snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+        snapshot_path.write_text(json.dumps(template_snapshot, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     warnings += template_header_hints(fields, template_path) + template_mapping_hints(
         export_cases, fields, template_path
     )
@@ -1961,6 +1984,7 @@ def build(
         "advisories": quantity_advisories(export_cases, data, tmps),
         "revision_impact": revision_report,
         "template_support": template_support(fields, template_path, layout),
+        "template_snapshot": template_snapshot,
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
             "scope": "需求条目、TMP、用例、疑点、差集和实际评审/修订记录",
@@ -1998,6 +2022,7 @@ def main() -> int:
         "--red-team", help="红队差集 JSON（可选，也可写在 cases.json 的 red_team 里）"
     )
     ap.add_argument("--red-team-md", help="红队差集 Markdown 附录输出路径（可选）")
+    ap.add_argument("--template-snapshot-output", help="写出不可变 Template Profile 快照 JSON（供 progress.json.artifacts.template_snapshot 引用）")
     ap.add_argument(
         "--skip-proofread",
         action="store_true",
@@ -2027,6 +2052,7 @@ def main() -> int:
                     skip_proofread=args.skip_proofread,
                     red_team_md=args.red_team_md,
                     before_data=before_data,
+                    template_snapshot_output=args.template_snapshot_output,
                 ),
                 ensure_ascii=False,
             )
