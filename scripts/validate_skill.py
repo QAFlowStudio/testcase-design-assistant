@@ -121,6 +121,10 @@ def main() -> int:
             "scripts/selftest_template_profile.py",
             "scripts/template_adapter.py",
             "scripts/selftest_template_adapter.py",
+            "scripts/generate_rule_map.py",
+            "scripts/selftest_rule_map.py",
+            "references/capability-rule-map.catalog.json",
+            "references/capability-rule-map.json",
             "templates/default-template-profile.json",
         ):
             if required not in entries:
