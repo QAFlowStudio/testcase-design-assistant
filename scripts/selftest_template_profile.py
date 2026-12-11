@@ -13,6 +13,13 @@ def main():
     errors=validate_profile(profile)
     assert not errors, errors
     assert content_fingerprint(profile).startswith("sha256:")
+    non_nfc=json.loads(json.dumps(profile)); non_nfc["name"]="e\\u0301"
+    assert any("Unicode NFC" in error for error in validate_profile(non_nfc))
+    floating=json.loads(json.dumps(profile)); floating["extensions"]={"precision":0.5}
+    errors=validate_profile(floating)
+    assert any("undeclared fields" in error for error in errors) and any("floating-point" in error for error in errors)
+    oversized=json.loads(json.dumps(profile)); oversized["frozen_header"]["row"]=2**70
+    assert any("signed 64-bit" in error for error in validate_profile(oversized))
     snapshot=create_snapshot(profile)
     assert validate_snapshot(snapshot,profile)==[]
     assert snapshot["source"] == "builtin" and snapshot["layout"] == "step_rows"
