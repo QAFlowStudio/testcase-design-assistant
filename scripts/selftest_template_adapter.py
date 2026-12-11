@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from template_adapter import adapt_headers, read_headers
+from build_testcase_workbook import build
 
 
 def main():
@@ -30,6 +31,10 @@ def main():
     assert not missing["ok"]
     assert set(missing["missing_required_keys"]) == {"content", "expected"}
 
+    duplicate_unknown = adapt_headers(["用例编号", "用例标题", "测试步骤", "预期结果", "客户字段", "客户字段"])
+    assert not duplicate_unknown["ok"]
+    assert any("duplicate source header names" in item for item in duplicate_unknown["errors"])
+
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / "template.csv"
         output = Path(tmp) / "profile.json"
@@ -44,6 +49,17 @@ def main():
         assert proc.returncode == 0, proc.stdout + proc.stderr
         payload = json.loads(output.read_text(encoding="utf-8"))
         assert payload["ok"] and payload["profile"]["profile_id"] == "customer.upload"
+
+        root = Path(__file__).resolve().parents[1]
+        cases = json.loads((root / "examples" / "minimal.json").read_text(encoding="utf-8"))
+        workbook = Path(tmp) / "customer-output.xlsx"
+        snapshot = Path(tmp) / "template-snapshot.json"
+        result = build(cases, str(workbook), str(source), skip_proofread=True,
+                       template_snapshot_output=str(snapshot))
+        assert workbook.is_file(), result
+        assert result["layout"] == "wide"
+        assert result["template_snapshot"]["profile_payload"]["layout"] == "wide"
+        assert result["template_snapshot"]["profile_id"] == "customer.upload"
     print("template adapter selftest: PASS")
 
 
