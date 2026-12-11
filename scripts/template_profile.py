@@ -398,7 +398,12 @@ def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profil
         header=str(raw).strip().lstrip("\ufeff")
         canonical=aliases.get(header,header)
         key=normalized.get(canonical)
-        if key is None: key=f"custom_{index:03d}"
+        if key is None:
+            custom_index = index
+            key = f"custom_{custom_index:03d}"
+            while key in path_by_key or key in seen:
+                custom_index += 1
+                key = f"custom_{custom_index:03d}"
         if key in seen: 
             # Preserve the duplicate in the profile so validation can reject ambiguity.
             pass
