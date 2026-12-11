@@ -2,9 +2,12 @@
 """Focused regression tests for Template Profile schema and default row layout."""
 from __future__ import annotations
 import json
+import tempfile
+import zipfile
 from pathlib import Path
 from template_profile import default_profile, validate_profile, content_fingerprint, canonical_json, render_step_rows, validate_row_rules, create_snapshot, validate_snapshot, profile_from_headers
 from build_testcase_workbook import build_horizontal_sheet, build_wide_sheet
+from xlsx_writer import write_xlsx
 
 def main():
     profile=default_profile()
@@ -58,6 +61,19 @@ def main():
     assert [row[7] for row in sheet["rows"][1:]]==["NOT RUN","NOT RUN"]   # 10 execution default
     assert sheet["validations"][-1]["values"]==["NOT RUN","PASS","FAIL","BLOCK"] # 11 execution enum
     assert sheet["boundary_rows"]==[4] and sheet["autofilter"] is True   # main baseline: filter all nine columns
+    # Verify the actual XLSX package, not only the intermediate sheet model.
+    with tempfile.TemporaryDirectory() as tmp:
+        workbook_path=Path(tmp)/"default-template.xlsx"
+        write_xlsx(str(workbook_path),[sheet])
+        with zipfile.ZipFile(workbook_path) as archive:
+            names=archive.namelist()
+            assert "xl/worksheets/sheet1.xml" in names
+            assert not any(name.startswith("xl/worksheets/sheet") and name != "xl/worksheets/sheet1.xml" for name in names)
+            xml=archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
+            assert '<autoFilter ref="A1:I4"/>' in xml, xml
+            assert 'sqref="H3 H4"' in xml, xml
+            assert '<pane ySplit="1" topLeftCell="A2"' in xml, xml
+            assert xml.count("<row ") == 4, xml
     bad=json.loads(json.dumps(profile)); bad["columns"][5]["semantic_key"]="step"
     assert any("semantic_key" in e for e in validate_profile(bad))
     bad=json.loads(json.dumps(profile)); bad["columns"][5]["ir_binding"]["sources"][0]["path"]="cases[].untrusted_expression"
