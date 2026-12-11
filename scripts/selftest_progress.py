@@ -20,6 +20,7 @@ class ProgressTests(unittest.TestCase):
   self.assertEqual(validate_progress(d,self.root),[])
   d["artifacts"]=dict(self.progress["artifacts"])
   self.assertTrue(any("template_snapshot" in e for e in validate_progress(d,self.root)))
+  d["artifacts"]={**self.progress["artifacts"],"template_snapshot":"work/template_snapshot.json"}
   snapshot["content_fingerprint"]="sha256:"+"0"*64
   (self.root/"work"/"template_snapshot.json").write_text(json.dumps(snapshot,ensure_ascii=False),encoding="utf-8")
   self.assertTrue(any("stale" in e for e in validate_progress(d,self.root)))
