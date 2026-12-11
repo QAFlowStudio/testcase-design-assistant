@@ -40,9 +40,9 @@ def resolve_ref(value, errors):
             fail(f"invalid JSON reference target {rel}: {exc}",errors); return False
         found=any(isinstance(item,dict) and item.get("id")==anchor for item in data.get("scenarios",[])) if isinstance(data,dict) else False
     elif path.suffix.lower()==".md":
-        found=bool(re.search(r"<!--\\s*(?:authority_id|rule_id):\\s*"+re.escape(anchor)+r"\\s*-->",content))
+        found=bool(re.search(r"<!--\s*(?:authority_id|rule_id):\s*"+re.escape(anchor)+r"\s*-->",content))
     else:
-        found=bool(re.search(r"(?m)^#\\s*rule_id:\\s*"+re.escape(anchor)+r"\\s*$",content))
+        found=bool(re.search(r"(?m)^#\s*rule_id:\s*"+re.escape(anchor)+r"\s*$",content))
     if not found: fail(f"stable anchor not found: {value}",errors)
     return found
 
