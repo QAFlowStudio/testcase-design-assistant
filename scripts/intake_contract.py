@@ -279,6 +279,8 @@ def validate_routing(routing,cases=None):
         for scope in valid_risk_scopes:
             if scope not in known: errors.append(f"risk_scopes references unknown REQ/TMP scope: {scope}")
         if overlay=="risk_enhanced" and not req_ids and not tmp_ids: errors.append("risk reinforcement cannot be scoped without a real REQ/TMP baseline")
+    from artifact_passing_contract import validate_artifacts_passing
+    errors.extend(validate_artifacts_passing(routing))
     return errors
 
 def _blocked_matches_requirement(requirement_id, blocked_scopes):
