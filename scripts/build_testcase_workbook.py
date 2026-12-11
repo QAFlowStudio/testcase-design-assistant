@@ -1507,9 +1507,13 @@ def _profile_column_value(case: dict, column: dict):
     if not sources:
         return ""
     source = sources[0]
-    values = _profile_source_values(case, source.get("path"))
-    if any(value in (None, "") for value in values):
-        raise ValueError(f"Profile source contains an empty array element: {column.get('semantic_key')}")
+    source_path = source.get("path")
+    values = _profile_source_values(case, source_path)
+    if "[]" in source_path or source_path.endswith(".preconditions"):
+        if any(value in (None, "") for value in values):
+            raise ValueError(f"Profile source contains an empty array element: {column.get('semantic_key')}")
+    else:
+        values = [value for value in values if value not in (None, "")]
     values = [str(value) for value in values]
     if not values:
         policy = source.get("on_empty", "error")
