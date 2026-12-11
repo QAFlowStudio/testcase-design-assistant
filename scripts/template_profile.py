@@ -45,6 +45,8 @@ def _fingerprint_value_errors(value: Any, path: str="$") -> list[str]:
                 continue
             if unicodedata.normalize("NFC", key) != key:
                 errors.append(f"{path} object keys must be Unicode NFC")
+            if any(0xD800 <= ord(char) <= 0xDFFF for char in key):
+                errors.append(f"{path} object keys must not contain unpaired surrogate code points")
             errors.extend(_fingerprint_value_errors(item, f"{path}.{key}"))
     else:
         errors.append(f"{path} contains a non-JSON value")
