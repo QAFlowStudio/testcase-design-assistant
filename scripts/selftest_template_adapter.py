@@ -111,6 +111,7 @@ def main():
         assert online_customer["fields"] == result["fields"]
         assert online_customer["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
         assert online_customer["template"]["columns_map"] == result["template"]["columns_map"]
+        assert online_customer["template"]["degraded_notes"] == result["template"]["degraded_notes"]
         assert online_customer["template"]["unmapped_columns"] == result["template"]["unmapped_columns"]
 
         # Missing or duplicate critical columns must block both export paths.
