@@ -24,10 +24,14 @@ def _with_schema_fields(profile: dict) -> dict:
         column["key"] = key
         column.setdefault("required", key in {"content", "expected"})
         column.setdefault("aliases", [])
+        if key == "priority":
+            column["enum"] = ["P0", "P1", "P2", "P3"]
+        if key == "case_type":
+            column["enum"] = ["功能用例", "端到端用例"]
         if key == "execution_result":
             column["enum"] = ["NOT RUN", "PASS", "FAIL", "BLOCK"]
     profile.setdefault("execution_result_key", "execution_result" if any(x.get("semantic_key") == "execution_result" for x in profile.get("columns", [])) else None)
-    profile.setdefault("validations", [{"key": "execution_result", "values": ["NOT RUN", "PASS", "FAIL", "BLOCK"], "row_scope": "step"}] if profile["execution_result_key"] else [])
+    profile.setdefault("validations", [\n        {"key": "priority", "values": ["P0", "P1", "P2", "P3"], "row_scope": "precondition"},\n        {"key": "case_type", "values": ["功能用例", "端到端用例"], "row_scope": "precondition"},\n        {"key": "execution_result", "values": ["NOT RUN", "PASS", "FAIL", "BLOCK"], "row_scope": "step"},\n    ] if profile["execution_result_key"] else [])
     profile.setdefault("frozen_header", {"enabled": True, "row": 1})
     profile.setdefault("autofilter", {"enabled": True, "scope": "execution_result"} if profile["layout"] == "step_rows" else {"enabled": True, "scope": "all_columns"})
     profile.setdefault("style_policy", {"mode": "plain", "conditional_coloring": False})
