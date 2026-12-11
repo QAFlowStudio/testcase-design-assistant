@@ -28,6 +28,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from design_validation import (
