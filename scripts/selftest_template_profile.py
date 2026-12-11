@@ -32,7 +32,7 @@ def main():
     assert sheet["rows"][0][:4]==["TC-001","正常提交","P1","功能"]        # 4 case metadata on first row
     assert sheet["rows"][1][:4]==["","","",""]                           # 5 case metadata blank on step row
     assert [row[4] for row in sheet["rows"]]==["前提条件","步骤","步骤"]   # 6 row markers
-    assert sheet["rows"][0][5]=="1. 用户已登录\\n2. 具备提交权限"       # 7 preconditions
+    assert sheet["rows"][0][5]=="1. 用户已登录\n2. 具备提交权限"       # 7 preconditions
     assert [row[5] for row in sheet["rows"][1:]]==["填写并提交","查看记录"] # 8 one action per row
     assert [row[6] for row in sheet["rows"][1:]]==["提交成功","状态为已提交"] # 9 expected results aligned
     assert [row[7] for row in sheet["rows"][1:]]==["NOT RUN","NOT RUN"]   # 10 execution default
