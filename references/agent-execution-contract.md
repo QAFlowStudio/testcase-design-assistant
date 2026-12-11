@@ -1,3 +1,5 @@
+<!-- authority_id: ARTIFACT_AUTHORITY -->
+<!-- rule_id: ARTIFACT_PASSING_INTEGRITY -->
 # Agent 执行可靠性契约
 
 本文件定义跨宿主的执行约束。Codex 与 Claude Code 共用同一份需求、TMP、用例和导出契约；宿主差异只影响安装路径、命令调用和工具权限，不改变测试设计规则。
