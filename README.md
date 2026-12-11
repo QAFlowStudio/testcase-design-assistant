@@ -37,6 +37,26 @@
   </tr>
 </table>
 
+## 能力全景
+
+> 下列能力均已工程级落地（对应 [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md) 的 L3 工程侧）；真实 Agent 行为以评测记录为准，不宣称 L4/L5，也不以 CI 通过代替业务行为验证。
+
+| 能力 | 能力说明 | 参考文档（深入阅读） |
+|---|---|---|
+| **八类任务路由** | 新建、需求变更、用例评审、补漏压量、仅梳理 TMP、仅导出、需求质量分析、需求文档评审，按任务类型进入对应路径 | [自适应决策规则](references/decision-routing.md) · [工作流](references/codex-workflow.md) |
+| **需求准入与来源判断** | 核对需求来源、版本、范围，判断业务可测试性与阻断范围 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
+| **需求感知与 REQ/TMP 建模** | 识别业务对象、规则与依赖，建立可判定的 REQ/TMP 验证目标 | [设计规范](references/design-standard.md) |
+| **复杂度与风险决策** | 按规模、复杂度、输入质量与风险选择 fast/standard/deep，高风险范围叠加风险强化 | [自适应决策规则](references/decision-routing.md) · [设计深度](references/design-depth.md) |
+| **局部阻断与独立范围继续** | 只冻结直接受影响范围，仍有独立范围时继续设计与交付 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
+| **功能与 E2E 用例设计** | 设计功能、异常边界及跨模块端到端场景 | [设计规范](references/design-standard.md) |
+| **覆盖与追溯** | 核对 REQ→TMP→用例→步骤证据的承接，定位遗漏与待确认项 | [覆盖核对](references/coverage-checks.md) |
+| **稳定用例身份与增量修订** | 以不可变 case_uid 追踪用例，只修订受影响范围，保留无关用例编号 | [执行可靠性](references/agent-execution-contract.md) |
+| **统一质量门禁** | ERROR / WARNING / ADVISORY / 范围阻断（SCOPE_BLOCKED）的统一处置规则 | [统一质量门禁](references/quality-gates.md) |
+| **进度恢复与幂等** | 检查点、故障恢复、重复执行幂等与文件保护 | [执行可靠性](references/agent-execution-contract.md) · [自动交付规则](references/autonomous-delivery.md) |
+| **Excel 单 Sheet 交付** | 默认输出单 Sheet「测试用例」，字段与结构固定，便于审核 | [输出格式](references/output-formats.md) |
+| **模板解耦与客户定制** | 内置默认模板与客户定制模板；默认零配置即等同现状，关键列缺失阻断并披露差异 | [模板契约](references/template-contract.md) |
+| **跨任务产物传递** | 复合任务间产物版本、指纹、失效条件与消费前校验的闭包约束 | [执行可靠性](references/agent-execution-contract.md) · [成熟度评估](CAPABILITY-ASSESSMENT.md) |
+
 ## 核心特点
 
 | 能力 | 带来的价值 |
