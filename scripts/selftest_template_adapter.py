@@ -135,6 +135,9 @@ def main():
         export_only = build(export_only_data, str(Path(tmp) / "export-only.xlsx"), None, skip_proofread=True)
         assert export_only["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
         assert export_only["template"]["selection_mode"] == "inherited"
+        online_export_only = build_online(export_only_data, None, "")
+        assert online_export_only["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+        assert online_export_only["template"]["selection_mode"] == "inherited"
 
         # A legacy baseline without a snapshot must block until explicit builtin-equivalence confirmation.
         legacy_data = json.loads(json.dumps(cases))
@@ -155,6 +158,9 @@ def main():
         migrated = build(legacy_data, str(Path(tmp) / "legacy-migrated.xlsx"), None, skip_proofread=True)
         assert migrated["template_snapshot"]["profile_id"] == "builtin.default"
         assert migrated["template"]["selection_mode"] == "legacy_migration"
+        online_legacy = build_online(legacy_data, None, "")
+        assert online_legacy["template_snapshot"]["profile_id"] == "builtin.default"
+        assert online_legacy["template"]["selection_mode"] == "legacy_migration"
 
         # Revision may change the Profile only after explicit confirmation.
         revision_data = json.loads(json.dumps(inherited_data))
