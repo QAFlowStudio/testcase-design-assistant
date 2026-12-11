@@ -1906,7 +1906,7 @@ def build(
         }])
     layout, fields, source = resolve_layout(data, template_path)
     from template_profile import (
-        default_profile, profile_from_headers, create_snapshot,
+        default_profile, profile_from_headers, create_snapshot, canonical_json,
         validate_profile, validate_snapshot,
     )
     requested_profile = default_profile() if layout == "horizontal" else profile_from_headers(
@@ -1954,7 +1954,7 @@ def build(
         else:
             profile = inherited_profile
             template_snapshot = inherited_snapshot
-            layout = profile["layout"]
+            layout = "horizontal" if profile["layout"] == "step_rows" else "wide"
             fields = [column["header"] for column in profile["columns"]]
             source = "inherited template snapshot"
     elif needs_inherited_snapshot:
