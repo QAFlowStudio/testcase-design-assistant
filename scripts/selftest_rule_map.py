@@ -14,12 +14,16 @@ def main():
     catalog=json.loads(CATALOG.read_text(encoding="utf-8"))
     manifest,errors=build(catalog)
     assert not errors, errors
-    assert manifest and len(manifest["rules"])==3
+    assert manifest and len(manifest["rules"])==7
     statuses={item["rule_id"]:item["status"] for item in manifest["rules"]}
     assert statuses=={
         "ARTIFACT_PASSING_INTEGRITY":"tested",
+        "EVAL_RELEASE_GATE":"evaluated",
+        "PROGRESS_STATE_RECONCILIATION":"evaluated",
+        "REVISION_IMPACT_ISOLATION":"evaluated",
         "ROUTING_TASK_CLASSIFICATION":"evaluated",
         "TEMPLATE_PROFILE_SCHEMA":"evaluated",
+        "VALIDATION_FRESHNESS":"evaluated",
     }, statuses
 
     broken=copy.deepcopy(catalog)
