@@ -325,3 +325,32 @@ A := requirement_review | requirement_quality_analysis
 - `requirement_review` 输出稳定编号的逐条问题、依据、影响、建议与待确认项。
 - 复合任务的需求侧报告写入 `work/artifacts/<routing.run_id>/`，成功落盘后再登记 `progress.json.artifacts`；单任务报告写入 `work/` 普通交付路径，不创建 progress。
 - 需求侧报告被后续设计/修订消费时，必须通过 routing 根节点 `artifacts_passing[]` 声明来源、目标阶段、稳定 artifact key、消费槽位和指纹，不允许靠文件名猜测或引用可变路径。
+
+
+## 10. v1.11 双信号意图识别与消歧
+
+新任务执行时同时读取**用户指令信号**（动作 + 作用对象）与**材料信号**（需求文档、已有用例/基线、变更说明、评审意见、材料缺失），不得仅凭关键词或最终动作反推任务类型。
+
+判定边界：
+- 需求文档 + “分析质量/能不能测” → `requirement_quality_analysis`。
+- 需求文档 + “评审需求/找需求问题” → `requirement_review`。
+- 需求文档 + “设计用例” → `new_design`。
+- 已有用例/基线 + “检查” → `review`；已有基线 + “修改” → `revision`。
+- 指令信号与材料信号矛盾，或必需材料缺失 → 先向用户确认一次；确认前不进入设计，不默认 `new_design`，不虚构材料内容或评估结果。
+
+新任务的 `intake_report.json` 可带可选 `intent` 对象；旧报告无此字段仍保持兼容。结构如下：
+
+```json
+{
+  "instruction_signals": ["评审需求", "需求文档"],
+  "material_type": "requirement_document",
+  "disambiguation": {
+    "required": false,
+    "status": "not_required"
+  }
+}
+```
+
+`instruction_signals` 必须为非空字符串数组；`material_type` 为非空字符串，推荐值：`requirement_document`、`existing_cases`、`mixed`、`none`、`unknown`。若存在 `disambiguation`，必须声明 `required` 布尔值与 `status`（`not_required` / `pending` / `confirmed`）。`required=true` 时必须有 `reason` 和单一、明确的 `question`；`pending` 不得同时生成 routing；`confirmed` 必须有 `user_confirmation` 原文或等价的用户确认记录。该字段是证据，不是让模型自行宣称已确认。
+
+`intent` 为可选扩展字段，`validate_intent()` 校验其结构；无字段的旧报告不受影响。消歧待确认时可输出 `decision=BLOCKED` 与问题，不得创建用例基线或 Excel。
