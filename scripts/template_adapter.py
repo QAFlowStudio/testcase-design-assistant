@@ -85,6 +85,8 @@ def adapt_headers(headers: list[str], aliases: dict[str, str] | None = None,
     duplicates = sorted({value for value in normalized if value and normalized.count(value) > 1})
     profile = profile_from_headers(normalized, aliases, profile_id=profile_id)
     errors = validate_profile(profile)
+    if duplicates:
+        errors.append("duplicate source header names: " + ", ".join(duplicates))
     keys = {column.get("semantic_key") for column in profile.get("columns", [])}
     missing = sorted(REQUIRED_KEYS - keys)
     if missing:
