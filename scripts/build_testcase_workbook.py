@@ -1477,37 +1477,92 @@ def pick(case: dict, field: str):
     return ""
 
 
+def _profile_source_values(case: dict, path: str) -> list:
+    """Resolve the deliberately small, validated Profile IR path vocabulary."""
+    if not isinstance(path, str) or not path.startswith("cases[]."):
+        raise ValueError(f"unsupported Profile IR path: {path!r}")
+    tail = path[len("cases[]."):]
+    if tail == "id": return [case.get("id", "")]
+    if tail == "title": return [case.get("title", "")]
+    if tail == "priority": return [case.get("priority", "")]
+    if tail == "case_type": return [case.get("case_type", "")]
+    if tail == "module": return [case.get("module", "")]
+    if tail == "remarks": return [case.get("remarks", "")]
+    if tail == "execution_result": return [case.get("execution_result", DEFAULT_RESULT)]
+    if tail == "preconditions": return list(case.get("preconditions") or [])
+    if tail == "steps[].step": return [step.get("step", "") for step in case.get("steps", [])]
+    if tail == "steps[].expected": return [step.get("expected", "") for step in case.get("steps", [])]
+    raise ValueError(f"unsupported Profile IR path: {path!r}")
+
+
+def _profile_column_value(case: dict, column: dict):
+    binding = column.get("ir_binding") or {}
+    if "constant" in binding:
+        return binding["constant"]
+    scope_values = binding.get("value_by_row_scope") or {}
+    if "case" in scope_values:
+        return scope_values["case"]
+    sources = binding.get("sources") or []
+    if not sources:
+        return ""
+    source = sources[0]
+    values = _profile_source_values(case, source.get("path"))
+    values = [str(value) for value in values if value not in (None, "")]
+    if not values:
+        policy = source.get("on_empty", "error")
+        if policy == "error":
+            raise ValueError(f"Profile required value is empty: {column.get('semantic_key')}")
+        if policy == "literal":
+            return str(source.get("empty_value", ""))
+        return ""
+    join = source.get("join", "none")
+    if join == "numbered_newline":
+        return "\\n".join(f"{index}. {value}" for index, value in enumerate(values, 1))
+    if join == "nonewline":
+        return "".join(values)
+    return "\\n".join(values) if len(values) > 1 else values[0]
+
+
 def build_wide_sheet(cases: list, fields: list, profile: dict | None = None) -> dict:
-    if profile is not None:
-        profile_fields = [column["header"] for column in profile.get("columns", [])]
+    if profile is None:
+        rows = [[pick(flat_case(case), field) for field in fields] for case in cases]
+        profile_columns = []
+    else:
+        profile_columns = profile.get("columns", [])
+        profile_fields = [column["header"] for column in profile_columns]
         if profile_fields != fields:
             raise ValueError("template profile column order does not match resolved template headers")
-        fields = profile_fields
-    rows = [[pick(flat_case(c), f) for f in fields] for c in cases]
-
-    def find_col(canonical):
-        for i, field in enumerate(fields, start=1):
-            if _norm(field) == _norm(canonical):
-                return i
-        for i, field in enumerate(fields, start=1):
-            if _norm(ALIASES.get(_norm(field), "")) == _norm(canonical):
-                return i
-        return None
+        rows = [[_profile_column_value(case, column) for column in profile_columns] for case in cases]
 
     validations = []
-    for name, values in (
-        ("优先级", ["P0", "P1", "P2", "P3"]),
-        ("用例类型", list(VALID_CASE_TYPES)),
-        ("执行结果", list(EXEC_RESULTS)),
-    ):
-        idx = find_col(name)
-        if idx:
-            validations.append({"col": idx, "values": values})
+    if profile is not None:
+        for validation in profile.get("validations", []):
+            key = validation.get("key")
+            values = validation.get("values")
+            if key and isinstance(values, list):
+                index = next((i for i, col in enumerate(profile_columns, 1) if col.get("semantic_key") == key), None)
+                if index is not None:
+                    validations.append({"col": index, "values": values})
+        for index, column in enumerate(profile_columns, 1):
+            enum = column.get("enum")
+            if isinstance(enum, list) and enum and not any(item.get("col") == index for item in validations):
+                validations.append({"col": index, "values": enum})
+    else:
+        for name, values in (
+            ("优先级", ["P0", "P1", "P2", "P3"]),
+            ("用例类型", list(VALID_CASE_TYPES)),
+            ("执行结果", list(EXEC_RESULTS)),
+        ):
+            idx = next((i for i, field in enumerate(fields, 1) if _norm(ALIASES.get(_norm(field), field)) == _norm(name)), None)
+            if idx:
+                validations.append({"col": idx, "values": values})
     return {
-        "name": "测试用例",
+        "name": profile.get("sheet_name", "测试用例") if profile else "测试用例",
         "columns": fields,
         "rows": rows,
         "validations": validations,
+        "freeze_header": bool(profile and profile.get("frozen_header", {}).get("enabled")),
+        "autofilter": bool(profile and profile.get("autofilter", {}).get("enabled")),
     }
 
 
