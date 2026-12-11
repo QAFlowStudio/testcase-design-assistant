@@ -89,6 +89,8 @@ def main():
         assert result["layout"] == "wide"
         assert result["template_snapshot"]["profile_payload"]["layout"] == "wide"
         assert result["template_snapshot"]["profile_id"] == "customer.upload"
+        assert result["template"]["selection_mode"] == "customer_upload"
+        assert result["template"]["unmapped_columns"][0]["header"] == "客户字段"
 
         # Follow-up task without a new template must inherit the exact snapshot.
         inherited_data = json.loads(json.dumps(cases))
@@ -101,9 +103,12 @@ def main():
         inherited_result = build(inherited_data, str(inherited_workbook), None, skip_proofread=True)
         assert inherited_result["layout"] == "wide"
         assert inherited_result["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+        assert inherited_result["template"]["selection_mode"] == "inherited"
+        assert inherited_result["template"]["inherited_from"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
         online_inherited = build_online(inherited_data, None, "")
         assert online_inherited["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
         assert online_inherited["fields"] == result["fields"]
+        assert online_inherited["template"]["selection_mode"] == "inherited"
 
         # Compression/export-only cannot change the inherited rendering contract, even with a confirmation flag.
         alternate = Path(tmp) / "alternate-template.csv"
@@ -136,6 +141,7 @@ def main():
         revision_data["meta"]["template_change_confirmed"] = True
         revised = build(revision_data, str(Path(tmp) / "revision-confirmed.xlsx"), str(alternate), skip_proofread=True)
         assert revised["template_snapshot"]["content_fingerprint"] != result["template_snapshot"]["content_fingerprint"]
+        assert revised["template"]["selection_mode"] == "confirmed_override"
         with zipfile.ZipFile(workbook) as archive:
             worksheet_xml = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
         assert '<pane ySplit="1"' in worksheet_xml
