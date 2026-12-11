@@ -37,7 +37,7 @@ def main():
     assert values["用例标题"] == "订单提交"
     assert values["测试步骤"] == "1. 填写订单信息\n2. 查看订单详情"
     assert values["预期结果"] == "1. 订单创建成功\n2. 订单状态为待支付"
-    assert values["执行结果"] == "NOT RUN\nNOT RUN"
+    assert values["执行结果"] == "NOT RUN\nNOT RUN", repr(values)
     assert values["客户字段"] == ""
     misaligned = json.loads(json.dumps(result["profile"]))
     misaligned["columns"][4]["ir_binding"]["sources"][0]["path"] = "cases[].preconditions"
