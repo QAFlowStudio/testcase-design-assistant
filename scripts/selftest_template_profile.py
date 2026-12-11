@@ -13,7 +13,7 @@ def main():
     errors=validate_profile(profile)
     assert not errors, errors
     assert content_fingerprint(profile).startswith("sha256:")
-    non_nfc=json.loads(json.dumps(profile)); non_nfc["name"]="e\\u0301"
+    non_nfc=json.loads(json.dumps(profile)); non_nfc["name"]="e\u0301"
     assert any("Unicode NFC" in error for error in validate_profile(non_nfc))
     floating=json.loads(json.dumps(profile)); floating["extensions"]={"precision":0.5}
     errors=validate_profile(floating)
