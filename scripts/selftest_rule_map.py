@@ -28,7 +28,7 @@ def main():
     assert any("reference target does not exist" in error for error in errors), errors
 
     broken=copy.deepcopy(catalog)
-    broken["rules"][0]["eval_refs"]=["evals/scenarios.json#EVAL-999"]
+    broken["rules"][0]["eval_refs"]=["evals/scenarios.json#EVAL-99"]
     _,errors=build(broken)
     assert any("stable anchor not found" in error for error in errors), errors
 
