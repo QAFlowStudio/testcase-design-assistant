@@ -142,6 +142,9 @@ def main():
         revised = build(revision_data, str(Path(tmp) / "revision-confirmed.xlsx"), str(alternate), skip_proofread=True)
         assert revised["template_snapshot"]["content_fingerprint"] != result["template_snapshot"]["content_fingerprint"]
         assert revised["template"]["selection_mode"] == "confirmed_override"
+        online_revision = build_online(revision_data, str(alternate), "")
+        assert online_revision["template"]["selection_mode"] == "confirmed_override"
+        assert online_revision["template_snapshot"]["content_fingerprint"] == revised["template_snapshot"]["content_fingerprint"]
         with zipfile.ZipFile(workbook) as archive:
             worksheet_xml = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
         assert '<pane ySplit="1"' in worksheet_xml
