@@ -286,3 +286,42 @@ task_type 表示主要内容生产/修改任务，task_sequence 表示完整顺�
 ### 9.6 路由转换是状态迁移，不是字段覆盖
 
 每条 history 必须包含有效 from_mode / to_mode、reason、非空 affected_scopes、非空 recomputed_stages。连续记录的 from_mode 必须等于上一条 to_mode，当前 route 必须等于最后一条 to_mode。模式降级必须有新证据；风险强化关闭必须同时提供 overlay_reason 与 evidence。每次转换还必须计算业务依赖闭包、执行受影响阶段、使旧校验/覆盖证据失效，并在语义回归、结构校验和重新封存后才恢复 VALIDATED / EXPORTED。history 是审计记录，不是重新执行的替代品。
+
+## 9. v1.11 需求侧任务与组合序列契约
+
+本节是 v1.11 新增任务类型与组合语法的唯一补充定义；与旧版任务类型表冲突时，以本节为准。契约阶段仍使用既有 `STAGE_KEYS`，工作流展示别名 `3R` 不进入阶段枚举。
+
+### 9.1 新增任务类型
+
+| task_type | 目标 | 必须阶段 | 禁止行为 |
+|---|---|---|---|
+| `requirement_quality_analysis` | 独立评估需求材料质量、业务可测试性、阻断范围与风险信号 | `requirement_perception`、`business_testability`、`coverage_check` | 不生成 TMP/用例，不改 `work/cases.json)，不导出 Excel |
+| `requirement_review` | 对需求文档逐条评审并输出编号意见、影响与待确认项 | `requirement_perception`、`business_testability`、`coverage_check`、`semantic_review` | 不生成用例，不改 `work/cases.json)，不导出 Excel |
+
+需求侧任务允许写入需求质量报告、需求评审报告、`intake_report.json` 的 routing/intent 及按 run_id 隔离的不可变报告快照；不得写入 cases 基线、用例设计检查点、Excel 或在线表格。需求侧任务的 `base_mode=not_applicable`、`risk_overlay=none`；需求风险作为报告内容，不等同于设计阶段风险强化。
+
+### 9.2 合法组合语法
+
+```text
+A := requirement_review | requirement_quality_analysis
+单任务 := A | new_design | revision | review | compression | tmp_only | export_only
+新增分析复合链 := A new_design | A revision | A revision compression | A revision compression export_only
+既有复合链 := review revision | review revision compression export_only | review compression
+             | new_design compression | revision compression | revision compression export_only
+合法任务序列 := 单任务 | 新增分析复合链 | 既有复合链
+```
+
+分析任务只能是唯一首阶段；后续必须是一个 `new_design` 或 `revision`。分析后接 `new_design` 时序列结束；分析后接 `revision` 时允许 `compression`，并可再接末位 `export_only`。分析任务不得直接进入压量或导出。禁止 `review→revision→compression`、`review→compression→export_only`、`new_design→compression→export_only`、`A→new_design→compression` 与 `A→revision→export_only`。
+
+`task_type` 主任务优先级：`revision`、`new_design`、`tmp_only`、`compression`、`review`、`export_only`、`requirement_review`、`requirement_quality_analysis`。复合任务必须提供与 `task_sequence` 等长、同序的 `stage_execution`；每项 required/skipped 集合必须与任务精确契约相等。单任务禁止携带 `stage_execution`。
+
+### 9.3 阶段键映射
+
+`3R` 是需求评审工作流展示宏阶段，唯一映射到契约键 `semantic_review`。不得将 `3R` 写入 `required_stages`、`skipped_stages`、`execution_plan` 或产物传递边。需求评审与用例评审共用 `semantic_review`，由 task_type、输入对象和产物类型区分。
+
+### 9.4 需求侧输出边界
+
+- `requirement_quality_analysis` 输出结构化质量分档、可测试性结论、blocked scopes 与风险信号。
+- `requirement_review` 输出稳定编号的逐条问题、依据、影响、建议与待确认项。
+- 复合任务的需求侧报告写入 `work/artifacts/<routing.run_id>/`，成功落盘后再登记 `progress.json.artifacts`；单任务报告写入 `work/` 普通交付路径，不创建 progress。
+- 需求侧报告被后续设计/修订消费时，必须通过 routing 根节点 `artifacts_passing[]` 声明来源、目标阶段、稳定 artifact key、消费槽位和指纹，不允许靠文件名猜测或引用可变路径。
