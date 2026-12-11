@@ -36,6 +36,12 @@
 - H 列前提行留空，步骤行默认 NOT RUN。
 - I 列留空。仅一个“测试用例”工作表。
 
+## 客户模板 Profile 解析
+
+外部模板读取单行表头后，先按别名归一到语义 key，再构建 `layout=wide` Profile；用户原始表头与列顺序仍用于实际导出。已识别字段绑定到 IR；未知自定义字段保留为 `custom_NNN` 且不擅自填造数据。重复语义字段、空表头或缺少步骤/预期结果关键列时，Profile 校验失败并阻断该模板导出，不得静默漏掉内容。客户 Profile 的 `profile_id`、版本、字段映射和行规则均进入快照指纹。
+
+`build_testcase_workbook.py --template-snapshot-output <path>` 可将完整快照写入 JSON；Agent 应将该文件登记为 `progress.json.artifacts.template_snapshot`。启用 `template_profile_contract=1` 的进度必须引用可读、指纹有效的快照文件。
+
 ## row_rules
 
 `row_rules` 必须为对象，结构为 `{ "schema_version": 1, "rules": [...] }`。规则必须含唯一 `id`、受支持的 `type`、`scope`、可选 `when`、`params` 与 `on_failure`。类型包括 `row_count`、`cells_blank`、`paired_values`、`sheet_count`、`sheet_name`。规则只执行断言，不得覆盖已解析的单元格值。
