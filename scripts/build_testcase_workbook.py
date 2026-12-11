@@ -1492,6 +1492,7 @@ def _profile_source_values(case: dict, path: str) -> list:
     if tail == "preconditions": return list(case.get("preconditions") or [])
     if tail == "steps[].step": return [step.get("step", "") for step in case.get("steps", [])]
     if tail == "steps[].expected": return [step.get("expected", "") for step in case.get("steps", [])]
+    if tail == "steps[].result": return [step.get("result") or DEFAULT_RESULT for step in case.get("steps", [])]
     raise ValueError(f"unsupported Profile IR path: {path!r}")
 
 
@@ -1507,7 +1508,9 @@ def _profile_column_value(case: dict, column: dict):
         return ""
     source = sources[0]
     values = _profile_source_values(case, source.get("path"))
-    values = [str(value) for value in values if value not in (None, "")]
+    if any(value in (None, "") for value in values):
+        raise ValueError(f"Profile source contains an empty array element: {column.get('semantic_key')}")
+    values = [str(value) for value in values]
     if not values:
         policy = source.get("on_empty", "error")
         if policy == "error":
@@ -1524,6 +1527,22 @@ def _profile_column_value(case: dict, column: dict):
 
 
 def build_wide_sheet(cases: list, fields: list, profile: dict | None = None) -> dict:
+    if profile is not None:
+        for case in cases:
+            aligned = {}
+            for column in profile.get("columns", []):
+                binding = column.get("ir_binding") or {}
+                for source in binding.get("sources", []):
+                    if source.get("alignment") == "by_index":
+                        group = source.get("pair_group")
+                        if not group:
+                            raise ValueError("Profile alignment=by_index requires pair_group")
+                        values = _profile_source_values(case, source.get("path"))
+                        aligned.setdefault(group, []).append((column.get("semantic_key"), len(values)))
+            for group, members in aligned.items():
+                if len({length for _, length in members}) > 1:
+                    detail = ", ".join(f"{key}={length}" for key, length in members)
+                    raise ValueError(f"Profile pair_group {group} length mismatch: {detail}")
     if profile is None:
         rows = [[pick(flat_case(case), field) for field in fields] for case in cases]
         profile_columns = []
