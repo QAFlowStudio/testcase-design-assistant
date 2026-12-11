@@ -161,6 +161,36 @@ def render_step_rows(cases: list[dict], precondition_cell: Callable[[Any],str]) 
             rows.append(["","","","","步骤",item.get("step",""),item.get("expected",""),item.get("result") or "NOT RUN",""])
     return rows,contexts
 
+def validate_row_rules(profile: dict, cases: list[dict], rows: list[list[str]], contexts: list[dict]) -> list[str]:
+    """Execute the default row_rules as assertions; rules never mutate cell values."""
+    errors=[]
+    columns={col["semantic_key"]:i for i,col in enumerate(profile.get("columns",[]))}
+    rules=(profile.get("row_rules") or {}).get("rules",[])
+    for rule in rules:
+        kind=rule.get("type"); params=rule.get("params") or {}; when=rule.get("when") or {}
+        scope=when.get("row_scope")
+        if kind=="row_count":
+            for case_index in range(len(cases)):
+                count=sum(1 for ctx in contexts if ctx["case_index"]==case_index and (scope is None or ctx["row_scope"]==scope))
+                if "equals" in params and count!=params["equals"]: errors.append(f"{rule['id']}: row count must equal {params['equals']}")
+                if "min" in params and count<params["min"]: errors.append(f"{rule['id']}: row count must be at least {params['min']}")
+        elif kind=="cells_blank":
+            for ctx in contexts:
+                if scope is not None and ctx["row_scope"]!=scope: continue
+                row=rows[ctx["row_index"]]
+                for key in params.get("column_keys",[]):
+                    if key not in columns: errors.append(f"{rule['id']}: unknown column key {key}")
+                    elif row[columns[key]] not in (None,""): errors.append(f"{rule['id']}: {key} must be blank for {ctx['row_scope']} row")
+        elif kind=="paired_values":
+            for index,case in enumerate(cases):
+                steps=case.get("steps") or []
+                left=[x.get("step") for x in steps]
+                right=[x.get("expected") for x in steps]
+                if params.get("require_equal_length") and len(left)!=len(right): errors.append(f"{rule['id']}: paired arrays have different lengths for case {index+1}")
+        elif kind=="sheet_name" and params.get("equals")!=profile.get("sheet_name"):
+            errors.append(f"{rule['id']}: sheet name assertion conflicts with profile")
+    return errors
+
 def validate_default_profile() -> list[str]:
     return validate_profile(default_profile())
 
