@@ -131,13 +131,19 @@ def _build_sheet_xml(sheet: dict) -> str:
         for idx, width in enumerate(compute_widths(columns, rows), start=1)
     ]
 
+    freeze_header = sheet.get("freeze_header", True)
+    sheet_views = (
+        '<sheetViews><sheetView workbookViewId="0">'
+        '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+        '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/>'
+        '</sheetView></sheetViews>'
+        if freeze_header else
+        '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+    )
     parts = [
         _XML_DECL,
         f'<worksheet xmlns="{MAIN_NS}">',
-        '<sheetViews><sheetView workbookViewId="0">',
-        '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>',
-        '<selection pane="bottomLeft" activeCell="A2" sqref="A2"/>',
-        '</sheetView></sheetViews>',
+        sheet_views,
         '<sheetFormatPr defaultRowHeight="15"/>',
         '<cols>' + "".join(cols_xml) + '</cols>',
         '<sheetData>',
