@@ -1,3 +1,5 @@
+<!-- authority_id: ROUTING_AUTHORITY -->
+<!-- rule_id: ROUTING_TASK_CLASSIFICATION -->
 # 自适应需求分析与测试设计决策层
 
 ## 1. 目标与边界
