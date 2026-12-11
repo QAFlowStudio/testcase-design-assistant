@@ -48,7 +48,7 @@ Profile 必须声明 `template_schema_version`、`id`、`name`、`version`、`so
 
 客户模板解析由 `scripts/template_adapter.py` 提供，并已接入 `build_testcase_workbook.py` 的实际导出入口。CSV、TSV、XLSX 首行表头先经别名归一与 Profile 校验；重复原始表头、重复语义 key 或缺少 `content` / `expected` 均阻断客户模板导出。未知列保留为 `custom_NNN`，不自动编造值；最终列顺序仍按客户原始表头输出。Markdown 等历史读取格式不代表已纳入该适配器的端到端保证。
 
-外部模板读取单行表头后，先按别名归一到语义 key，再构建 `layout=wide` Profile；用户原始表头与列顺序仍用于实际导出。已识别字段绑定到 IR；未知自定义字段保留为 `custom_NNN` 且不擅自填造数据。重复语义字段、空表头或缺少步骤/预期结果关键列时，Profile 校验失败并阻断该模板导出，不得静默漏掉内容。客户 Profile 的 `profile_id`、版本、字段映射和行规则均进入快照指纹。
+外部模板读取单行表头后，先按别名归一到语义 key，再构建 `layout=wide` Profile；用户原始表头与列顺序仍用于实际导出。已识别字段绑定到 IR；未知自定义字段保留为 `custom_NNN` 且不擅自填造数据。重复语义字段、空表头或缺少步骤/预期结果关键列时，Profile 校验失败并阻断该模板导出，不得静默漏掉内容。客户 Profile 的 `id`、版本、字段映射和行规则均进入快照指纹。`build_testcase_workbook.py` 与 `export_feishu_rows.py` 共用 Profile 驱动渲染路径；客户 wide 布局按步骤索引对齐动作、预期和执行结果，且执行 `row_rules` 断言。
 
 `build_testcase_workbook.py --template-snapshot-output <path>` 可将完整快照写入 JSON；Agent 应将该文件登记为 `progress.json.artifacts.template_snapshot`。启用 `template_profile_contract=1` 的进度必须引用可读、指纹有效的快照文件。
 
@@ -58,4 +58,4 @@ Profile 必须声明 `template_schema_version`、`id`、`name`、`version`、`so
 
 ## 快照与失效
 
-快照必须包含 snapshot_schema_version、profile_id、profile_version、template_schema_version、source、layout、完整 profile_payload 与 content_fingerprint；外层身份、来源、布局必须与 payload 一致。指纹对 profile_payload 按 canonical JSON v1 计算；校验时重新计算并比较。生成器可用 `--template-snapshot-output` 写出快照，`progress.json.artifacts.template_snapshot` 以任务根目录内相对路径引用该文件。模板映射、布局、列定义或行规则发生变化时必须生成新指纹；旧基线继续引用原 snapshot，不得静默套用新模板。revision / compression / export_only 必须继承原快照；如请求模板与快照不同，只有显式 `template_change_confirmed=true` 才能切换。缺失或不兼容快照不得回退为空模板；历史基线仅可在用户明确确认等同内置模板、并在 `meta.template_snapshot_migration` 写入 `confirmed_builtin_equivalent=true` 与非空 reason 后，按 `builtin.default` bootstrap。
+快照必须包含 snapshot_schema_version、profile_id、profile_version、template_schema_version、source、layout、完整 profile_payload 与 content_fingerprint；每次交付同时在 `template` 报告中记录 `profile_id`、`profile_version`、`template_schema_version`、`source`、`layout`、`selection_mode`、`content_fingerprint`、`columns_map`、`unmapped_columns`、`degraded_notes`，继承/覆盖时记录 `inherited_from`；外层身份、来源、布局必须与 payload 一致。指纹对 profile_payload 按 canonical JSON v1 计算；校验时重新计算并比较。生成器可用 `--template-snapshot-output` 写出快照，`progress.json.artifacts.template_snapshot` 以任务根目录内相对路径引用该文件。模板映射、布局、列定义或行规则发生变化时必须生成新指纹；旧基线继续引用原 snapshot，不得静默套用新模板。revision / compression / export_only 必须继承原快照；`compression` / `export_only` 禁止更换模板，即使带有确认标记也阻断；仅 `revision` 可在用户明确确认 `template_change_confirmed=true` 后切换。缺失或不兼容快照不得回退为空模板；历史基线仅可在用户明确确认等同内置模板、并在 `meta.template_snapshot_migration` 写入 `confirmed_builtin_equivalent=true` 与非空 reason 后，按 `builtin.default` bootstrap。
