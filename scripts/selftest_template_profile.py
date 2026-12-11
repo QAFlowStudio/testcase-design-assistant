@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from template_profile import default_profile, validate_profile, content_fingerprint, render_step_rows, create_snapshot, validate_snapshot
+from build_testcase_workbook import build_horizontal_sheet
 
 def main():
     profile=default_profile()
@@ -24,6 +25,19 @@ def main():
       ["","","","","步骤","查看记录","状态为已提交","NOT RUN",""]
     ], rows
     assert [x["row_scope"] for x in ctx]==["precondition","step","step"]
+    sheet=build_horizontal_sheet([dict(cases[0])])
+    assert sheet["name"]=="测试用例"                                      # 1 sheet identity
+    assert sheet["columns"]==["用例编号","用例标题","优先级","用例类型","标识","用例内容","预期结果","执行结果","备注"] # 2 columns
+    assert len(sheet["rows"])==3                                         # 3 one precondition + two steps
+    assert sheet["rows"][0][:4]==["TC-001","正常提交","P1","功能"]        # 4 case metadata on first row
+    assert sheet["rows"][1][:4]==["","","",""]                           # 5 case metadata blank on step row
+    assert [row[4] for row in sheet["rows"]]==["前提条件","步骤","步骤"]   # 6 row markers
+    assert sheet["rows"][0][5]=="1. 用户已登录\\n2. 具备提交权限"       # 7 preconditions
+    assert [row[5] for row in sheet["rows"][1:]]==["填写并提交","查看记录"] # 8 one action per row
+    assert [row[6] for row in sheet["rows"][1:]]==["提交成功","状态为已提交"] # 9 expected results aligned
+    assert [row[7] for row in sheet["rows"][1:]]==["NOT RUN","NOT RUN"]   # 10 execution default
+    assert sheet["validations"][-1]["values"]==["NOT RUN","PASS","FAIL","BLOCK"] # 11 execution enum
+    assert sheet["boundary_rows"]==[4] and sheet["autofilter"] is True   # 12 case boundary and filter
     bad=json.loads(json.dumps(profile)); bad["columns"][5]["semantic_key"]="step"
     assert any("semantic_key" in e for e in validate_profile(bad))
     bad=json.loads(json.dumps(profile)); bad["row_rules"]["schema_version"]=2
