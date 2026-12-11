@@ -61,3 +61,10 @@
 - 子代理返回文件不构成向其他聊天、人员或系统发消息的授权。
 
 新设计在需求分析阶段按全文整理 requirements[].title_locations（含本次待确认/未出用例的菜单及页面），设置 meta.title_contract=1；编写阶段保留每例 _title_path，归并后重新校验标题，不按用例数判断层级。 详见 [标题与可执行内容](writing-rules.md)。
+
+
+## v1.11 需求评审阶段映射
+
+新增工作流宏阶段 **3R（需求文档评审）**，仅用于 `requirement_review`。3R 的契约阶段键唯一为 `semantic_review`，不能把 `3R` 写入 routing 的阶段集合或 execution_plan。用例评审原有阶段 3 仍使用 `semantic_review`，通过 task_type 与输入对象区分。
+
+新增 `requirement_quality_analysis`：执行需求感知、业务可测试性与覆盖一致性核对后输出质量报告；不进入用例设计阶段。新增 `requirement_review`：在 3R 输出编号需求评审意见，并对意见执行语义复核；两者均不得生成 cases 或 Excel。
