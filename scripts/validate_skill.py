@@ -119,6 +119,8 @@ def main() -> int:
             "scripts/selftest_intake_v111.py",
             "scripts/template_profile.py",
             "scripts/selftest_template_profile.py",
+            "scripts/template_adapter.py",
+            "scripts/selftest_template_adapter.py",
             "templates/default-template-profile.json",
         ):
             if required not in entries:
