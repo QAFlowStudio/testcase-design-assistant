@@ -20,7 +20,10 @@
         "value_by_row_scope": {
           "step": ""
         }
-      }
+      },
+      "key": "case_id",
+      "required": false,
+      "aliases": []
     },
     {
       "semantic_key": "title",
@@ -37,7 +40,10 @@
         "value_by_row_scope": {
           "step": ""
         }
-      }
+      },
+      "key": "title",
+      "required": false,
+      "aliases": []
     },
     {
       "semantic_key": "priority",
@@ -54,7 +60,10 @@
         "value_by_row_scope": {
           "step": ""
         }
-      }
+      },
+      "key": "priority",
+      "required": false,
+      "aliases": []
     },
     {
       "semantic_key": "case_type",
@@ -71,7 +80,10 @@
         "value_by_row_scope": {
           "step": ""
         }
-      }
+      },
+      "key": "case_type",
+      "required": false,
+      "aliases": []
     },
     {
       "semantic_key": "row_marker",
@@ -81,7 +93,10 @@
           "precondition": "前提条件",
           "step": "步骤"
         }
-      }
+      },
+      "key": "row_marker",
+      "required": false,
+      "aliases": []
     },
     {
       "semantic_key": "content",
@@ -102,7 +117,10 @@
             "on_empty": "error"
           }
         ]
-      }
+      },
+      "key": "content",
+      "required": true,
+      "aliases": []
     },
     {
       "semantic_key": "expected",
@@ -119,7 +137,10 @@
         "value_by_row_scope": {
           "precondition": ""
         }
-      }
+      },
+      "key": "expected",
+      "required": true,
+      "aliases": []
     },
     {
       "semantic_key": "execution_result",
@@ -129,7 +150,16 @@
           "precondition": "",
           "step": "NOT RUN"
         }
-      }
+      },
+      "key": "execution_result",
+      "required": false,
+      "aliases": [],
+      "enum": [
+        "NOT RUN",
+        "PASS",
+        "FAIL",
+        "BLOCK"
+      ]
     },
     {
       "semantic_key": "remarks",
@@ -139,7 +169,10 @@
           "precondition": "",
           "step": ""
         }
-      }
+      },
+      "key": "remarks",
+      "required": false,
+      "aliases": []
     }
   ],
   "row_rules": {
@@ -233,5 +266,47 @@
         "on_failure": "error"
       }
     ]
+  },
+  "id": "builtin.default",
+  "name": "默认测试用例模板",
+  "version": "1.0.0",
+  "source": "builtin",
+  "execution_result_key": "execution_result",
+  "validations": [
+    {
+      "key": "execution_result",
+      "values": [
+        "NOT RUN",
+        "PASS",
+        "FAIL",
+        "BLOCK"
+      ],
+      "row_scope": "step"
+    }
+  ],
+  "frozen_header": {
+    "enabled": true,
+    "row": 1
+  },
+  "autofilter": {
+    "enabled": true,
+    "scope": "execution_result"
+  },
+  "style_policy": {
+    "mode": "plain",
+    "conditional_coloring": false
+  },
+  "conflict_priority": [
+    "header_structure",
+    "exact_match",
+    "alias_match",
+    "required_key_check",
+    "custom_column_disclosure"
+  ],
+  "fallback": {
+    "new_design_unreadable": "builtin_preview_with_degraded_note",
+    "new_design_missing_required": "block_until_user_selects_builtin_or_repairs",
+    "inherited_missing_or_incompatible": "block",
+    "revision_confirmed_override_only": true
   }
 }
