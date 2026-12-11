@@ -38,6 +38,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Verify implementation exception record
         run: test -s IMPLEMENTATION-EXCEPTION.md
+      - name: CAP-06 rule mapping checks
+        run: |
+          python -X utf8 -B scripts/generate_rule_map.py --check
+          python -X utf8 -B scripts/selftest_rule_map.py
       - name: Core regression checks
         run: python -X utf8 -B scripts/selftest.py
       - name: Contract regression checks
