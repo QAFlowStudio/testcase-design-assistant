@@ -88,6 +88,44 @@ def main():
         assert result["layout"] == "wide"
         assert result["template_snapshot"]["profile_payload"]["layout"] == "wide"
         assert result["template_snapshot"]["profile_id"] == "customer.upload"
+
+        # Follow-up task without a new template must inherit the exact snapshot.
+        inherited_data = json.loads(json.dumps(cases))
+        inherited_data.setdefault("meta", {}).update({
+            "template_profile_contract": 1,
+            "template_snapshot": result["template_snapshot"],
+            "task_type": "compression",
+        })
+        inherited_workbook = Path(tmp) / "inherited-output.xlsx"
+        inherited_result = build(inherited_data, str(inherited_workbook), None, skip_proofread=True)
+        assert inherited_result["layout"] == "wide"
+        assert inherited_result["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+
+        # Compression/export-only cannot change the inherited rendering contract, even with a confirmation flag.
+        alternate = Path(tmp) / "alternate-template.csv"
+        with alternate.open("w", encoding="utf-8-sig", newline="") as stream:
+            csv.writer(stream).writerow(valid + ["新增客户字段"])
+        blocked_data = json.loads(json.dumps(inherited_data))
+        blocked_data["meta"]["template_change_confirmed"] = True
+        try:
+            build(blocked_data, str(Path(tmp) / "blocked.xlsx"), str(alternate), skip_proofread=True)
+        except Exception as exc:
+            assert "template_change_not_allowed" in str(exc) or "compression/export_only" in str(exc)
+        else:
+            raise AssertionError("compression must not replace inherited Template Profile")
+
+        # Revision may change the Profile only after explicit confirmation.
+        revision_data = json.loads(json.dumps(inherited_data))
+        revision_data["meta"]["task_type"] = "revision"
+        try:
+            build(revision_data, str(Path(tmp) / "revision-unconfirmed.xlsx"), str(alternate), skip_proofread=True)
+        except Exception as exc:
+            assert "template_change_confirmation_required" in str(exc)
+        else:
+            raise AssertionError("revision template switch must require confirmation")
+        revision_data["meta"]["template_change_confirmed"] = True
+        revised = build(revision_data, str(Path(tmp) / "revision-confirmed.xlsx"), str(alternate), skip_proofread=True)
+        assert revised["template_snapshot"]["content_fingerprint"] != result["template_snapshot"]["content_fingerprint"]
         with zipfile.ZipFile(workbook) as archive:
             worksheet_xml = archive.read("xl/worksheets/sheet1.xml").decode("utf-8")
         assert '<pane ySplit="1"' in worksheet_xml
