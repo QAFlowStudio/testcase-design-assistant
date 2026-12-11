@@ -3,6 +3,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import re
 from typing import Any, Callable
 
 TEMPLATE_SCHEMA_VERSION = 1
@@ -197,24 +198,34 @@ def validate_default_profile() -> list[str]:
 def create_snapshot(profile: dict) -> dict:
     errors=validate_profile(profile)
     if errors: raise ValueError("; ".join(errors))
+    payload=json.loads(json.dumps(profile,ensure_ascii=False))
     return {
+        "snapshot_schema_version": 1,
         "template_schema_version": profile["template_schema_version"],
         "profile_id": profile["profile_id"],
         "profile_version": profile["profile_version"],
-        "content_fingerprint": content_fingerprint(profile),
+        "profile_payload": payload,
+        "content_fingerprint": content_fingerprint(payload),
     }
 
 def validate_snapshot(snapshot: Any, profile: dict | None=None) -> list[str]:
     errors=[]
     if not isinstance(snapshot,dict): return ["template_snapshot must be an object"]
+    if snapshot.get("snapshot_schema_version")!=1: errors.append("template_snapshot.snapshot_schema_version must be integer 1")
     if snapshot.get("template_schema_version")!=TEMPLATE_SCHEMA_VERSION: errors.append("template_snapshot.template_schema_version is incompatible")
     for key in ("profile_id","profile_version"):
         if not isinstance(snapshot.get(key),str) or not snapshot[key].strip(): errors.append(f"template_snapshot.{key} is required")
+    payload=snapshot.get("profile_payload")
+    if not isinstance(payload,dict): errors.append("template_snapshot.profile_payload must be an object")
+    else:
+        errors.extend(validate_profile(payload))
+        if snapshot.get("profile_id")!=payload.get("profile_id"): errors.append("template_snapshot.profile_id does not match profile_payload")
+        if snapshot.get("profile_version")!=payload.get("profile_version"): errors.append("template_snapshot.profile_version does not match profile_payload")
+        if snapshot.get("template_schema_version")!=payload.get("template_schema_version"): errors.append("template_snapshot schema version does not match profile_payload")
     fp=snapshot.get("content_fingerprint")
-    if not isinstance(fp,str) or not fp.startswith("sha256:") or len(fp)!=71: errors.append("template_snapshot.content_fingerprint must be sha256 hex")
+    if not isinstance(fp,str) or not re.fullmatch(r"sha256:[0-9a-f]{64}",fp): errors.append("template_snapshot.content_fingerprint must be sha256 hex")
+    elif isinstance(payload,dict) and fp!=content_fingerprint(payload): errors.append("template_snapshot.content_fingerprint is stale")
     if profile is not None:
         errors.extend(validate_profile(profile))
-        if not errors and snapshot.get("profile_id")!=profile.get("profile_id"): errors.append("template_snapshot.profile_id does not match profile")
-        if not errors and snapshot.get("profile_version")!=profile.get("profile_version"): errors.append("template_snapshot.profile_version does not match profile")
-        if not errors and snapshot.get("content_fingerprint")!=content_fingerprint(profile): errors.append("template_snapshot.content_fingerprint is stale")
+        if not errors and canonical_json(payload)!=canonical_json(profile): errors.append("template_snapshot profile payload does not match active profile")
     return errors
