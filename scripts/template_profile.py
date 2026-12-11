@@ -270,9 +270,15 @@ def validate_profile(profile: Any) -> list[str]:
                 if when.get("row_scope") not in (None,*ROW_SCOPES): errors.append(f"{prefix}.when.row_scope is invalid")
             if kind in {"row_count","cells_blank","cell_equals"} and (not isinstance(when,dict) or when.get("row_scope") not in ROW_SCOPES):
                 errors.append(f"{prefix}.when.row_scope is required")
-            if kind=="row_count":
-                if isinstance(when,dict) and when.get("row_scope")=="case" and (profile.get("layout")!="wide" or when.get("layout")!="wide"):
+            elif kind in {"row_count","cells_blank","cell_equals"}:
+                row_scope=when.get("row_scope")
+                if profile.get("layout")=="step_rows" and row_scope not in {"precondition","step"}:
+                    errors.append(f"{prefix}.when.row_scope is incompatible with step_rows layout")
+                if profile.get("layout")=="wide" and row_scope!="case":
+                    errors.append(f"{prefix}.when.row_scope is incompatible with wide layout")
+                if row_scope=="case" and when.get("layout")!="wide":
                     errors.append(f"{prefix}.when.row_scope=case requires layout=wide")
+            if kind=="row_count":
                 if isinstance(when,dict) and when.get("row_scope")!="step" and set(params)=={"equals_ir_path"}:
                     errors.append(f"{prefix}.params.equals_ir_path requires row_scope=step")
                 if set(params)=={"equals"}:

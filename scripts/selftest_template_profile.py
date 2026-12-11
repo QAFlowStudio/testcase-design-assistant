@@ -88,6 +88,9 @@ def main():
     customer=profile_from_headers(["用例编号","用例标题","优先级","用例类型","前提条件","测试步骤","预期结果","执行结果","备注","客户自定义字段"])
     assert not validate_profile(customer),validate_profile(customer)
     assert customer["layout"]=="wide" and customer["source"]=="customer"
+    bad_scope=json.loads(json.dumps(customer))
+    bad_scope["row_rules"]["rules"].append({"id":"test.invalid.row.scope","type":"cells_blank","scope":"per_row","when":{"row_scope":"step"},"params":{"column_keys":["content"]},"on_failure":"error"})
+    assert any("incompatible with wide layout" in error for error in validate_profile(bad_scope))
     wide_sheet=build_wide_sheet(cases,[column["header"] for column in customer["columns"]],customer)
     assert len(wide_sheet["rows"])==1 and wide_sheet["degraded_notes"]==[]
     warning_customer=json.loads(json.dumps(customer))
