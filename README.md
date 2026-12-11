@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
 </p>
 
-[核心能力](#核心能力) · [工作流程](#工作流程) · [快速开始](#快速开始) · [示例任务](#示例任务) · [文档导航](#文档导航)
+[核心能力](#核心能力) · [工作流程](#工作流程) · [示例任务](#示例任务) · [交付结果](#交付结果) · [文档导航](#文档导航)
 
 </div>
 
@@ -93,42 +93,6 @@
 - **变更有基线**：增量修订基于原始设计基线和稳定 `case_uid`，同步更新受影响用例及追溯引用。
 - **校验结果可信**：设计内容变化后，旧校验结果失效；受影响范围必须重新验证。
 
-## 快速开始
-
-本项目以 Agent Skill 形式运行。安装整个仓库目录，保持 `SKILL.md` 与 `references/`、`scripts/`、`templates/`、`examples/` 的相对结构。
-
-### Claude Code
-
-**个人安装（macOS / Linux）**
-
-```bash
-git clone https://github.com/QAFlowStudio/testcase-design-assistant.git \
-  ~/.claude/skills/testcase-design-assistant
-```
-
-**Windows PowerShell**
-
-```powershell
-New-Item -ItemType Directory -Force "$HOME/.claude/skills" | Out-Null
-git clone https://github.com/QAFlowStudio/testcase-design-assistant.git `
-  "$HOME/.claude/skills/testcase-design-assistant"
-```
-
-安装后可在 Claude Code 中输入 `/testcase-design-assistant` 显式调用，也可以直接描述测试设计任务。项目级安装方式及运行要求见 [Claude Code 运行说明](references/claude-code-runtime.md)。
-
-### Codex
-
-将仓库克隆到 Codex Skill 目录：
-
-```bash
-git clone https://github.com/QAFlowStudio/testcase-design-assistant.git \
-  ~/.codex/skills/testcase-design-assistant
-```
-
-Windows 可将仓库放入 `%USERPROFILE%\.codex\skills\testcase-design-assistant`；如设置了 `CODEX_HOME`，则使用该目录下的 `skills/`。安装后在 Codex 中描述任务，或按宿主支持的 Skill 调用方式调用。
-
-> **运行要求：** Python 3.10+。工作簿生成与自测脚本使用 Python 标准库。文件读取、终端执行和外部工具访问仍受 Agent 宿主版本、会话权限及运行环境限制。详见 [Codex 运行说明](references/codex-runtime.md)。
-
 ## 示例任务
 
 安装后，把需求文档或现有用例提供给 Agent，直接描述目标即可。
@@ -173,6 +137,7 @@ Windows 可将仓库放入 `%USERPROFILE%\.codex\skills\testcase-design-assistan
 
 | 想了解 | 文档 |
 |---|---|
+| 安装与快速开始 | [Codex 安装与运行](references/codex-runtime.md) · [Claude Code 安装与运行](references/claude-code-runtime.md) |
 | 自适应路由与设计深度 | [决策路由](references/decision-routing.md) · [设计深度](references/design-depth.md) |
 | 需求准入、可测试性与局部阻断 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
 | 用例设计方法、粒度与表达 | [设计规范](references/design-standard.md) · [写作规则](references/writing-rules.md) |
