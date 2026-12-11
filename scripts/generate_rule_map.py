@@ -47,10 +47,29 @@ def resolve_ref(value, errors):
     return found
 
 
+def marker_counts():
+    authorities={}
+    rule_ids={}
+    pattern=re.compile(r"<!--\\s*(authority_id|rule_id):\\s*([A-Z][A-Z0-9_]{2,63})\\s*-->|(?m)^#\\s*rule_id:\\s*([A-Z][A-Z0-9_]{2,63})\\s*$")
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in {".md",".py"} or ".git" in path.parts:
+            continue
+        try: content=path.read_text(encoding="utf-8")
+        except (OSError,UnicodeDecodeError): continue
+        for match in pattern.finditer(content):
+            kind,identifier,python_rule=match.groups()
+            if kind=="authority_id": authorities[identifier]=authorities.get(identifier,0)+1
+            else:
+                identifier=identifier or python_rule
+                rule_ids[identifier]=rule_ids.get(identifier,0)+1
+    return authorities,rule_ids
+
+
 def build(catalog):
     errors=[]
     if not isinstance(catalog,dict) or catalog.get("schema_version")!=1 or not isinstance(catalog.get("rules"),list):
         return None,["catalog must contain schema_version=1 and rules[]"]
+    authority_counts,rule_counts=marker_counts()
     seen_rules=set(); seen_authorities={}
     rules=[]
     for index,raw in enumerate(catalog["rules"]):
@@ -65,6 +84,8 @@ def build(catalog):
         if rid in seen_rules: fail(f"duplicate rule_id: {rid}",errors)
         seen_rules.add(rid)
         seen_authorities.setdefault(aid,[]).append(rid)
+        if authority_counts.get(aid,0)!=1: fail(f"{rid}: authority_id {aid} must have exactly one repository marker",errors)
+        if rule_counts.get(rid,0)!=1: fail(f"{rid}: rule_id must have exactly one repository marker",errors)
         if not isinstance(raw["spec_refs"],list) or not raw["spec_refs"]: fail(f"{rid}: spec_refs must be non-empty",errors)
         for key in ("spec_refs","implementation_refs","test_refs","eval_refs"):
             refs=raw[key]
