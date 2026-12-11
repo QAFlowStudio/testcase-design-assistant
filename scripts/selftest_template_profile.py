@@ -54,3 +54,5 @@ def main():
     print("template profile selftest: PASS")
 
 if __name__=="__main__": main()
+
+# rule_id: TEMPLATE_PROFILE_SCHEMA
