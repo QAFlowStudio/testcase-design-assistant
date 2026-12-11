@@ -12,6 +12,7 @@ from pathlib import Path
 from template_adapter import adapt_headers, read_headers
 from build_testcase_workbook import build, build_wide_sheet
 from xlsx_writer import write_xlsx
+from export_feishu_rows import build as build_online
 
 
 def main():
@@ -100,6 +101,9 @@ def main():
         inherited_result = build(inherited_data, str(inherited_workbook), None, skip_proofread=True)
         assert inherited_result["layout"] == "wide"
         assert inherited_result["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+        online_inherited = build_online(inherited_data, None, "")
+        assert online_inherited["template_snapshot"]["content_fingerprint"] == result["template_snapshot"]["content_fingerprint"]
+        assert online_inherited["fields"] == result["fields"]
 
         # Compression/export-only cannot change the inherited rendering contract, even with a confirmation flag.
         alternate = Path(tmp) / "alternate-template.csv"
@@ -113,6 +117,12 @@ def main():
             assert "template_change_not_allowed" in str(exc) or "compression/export_only" in str(exc)
         else:
             raise AssertionError("compression must not replace inherited Template Profile")
+        try:
+            build_online(blocked_data, str(alternate), "")
+        except Exception as exc:
+            assert "template_change_not_allowed" in str(exc)
+        else:
+            raise AssertionError("online compression must not replace inherited Template Profile")
 
         # Revision may change the Profile only after explicit confirmation.
         revision_data = json.loads(json.dumps(inherited_data))
