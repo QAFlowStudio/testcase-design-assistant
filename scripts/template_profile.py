@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from typing import Any, Callable
 
 TEMPLATE_SCHEMA_VERSION = 1
@@ -12,6 +13,40 @@ JOIN_MODES = {"none", "nonewline", "numbered_newline"}
 EMPTY_POLICIES = {"blank", "literal", "error"}
 SEMANTIC_KEYS = {"case_id", "title", "priority", "case_type", "row_marker", "content", "expected", "execution_result", "remarks"}
 CUSTOM_KEY = re.compile(r"^custom_[0-9]{3,4}$")
+PROFILE_FIELDS = {
+    "template_schema_version", "profile_id", "profile_version", "layout", "sheet_name",
+    "columns", "row_rules", "id", "name", "version", "source", "execution_result_key",
+    "validations", "frozen_header", "autofilter", "style_policy", "conflict_priority", "fallback",
+}
+COLUMN_FIELDS = {"semantic_key", "header", "ir_binding", "key", "required", "aliases", "enum"}
+
+
+def _fingerprint_value_errors(value: Any, path: str="$") -> list[str]:
+    errors = []
+    if isinstance(value, str):
+        if unicodedata.normalize("NFC", value) != value:
+            errors.append(f"{path} must be Unicode NFC")
+    elif value is None or isinstance(value, bool):
+        return errors
+    elif isinstance(value, int):
+        if not -(2**63) <= value <= (2**63 - 1):
+            errors.append(f"{path} integer must fit signed 64-bit range")
+    elif isinstance(value, float):
+        errors.append(f"{path} must not contain floating-point values")
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            errors.extend(_fingerprint_value_errors(item, f"{path}[{index}]"))
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                errors.append(f"{path} object keys must be strings")
+                continue
+            if unicodedata.normalize("NFC", key) != key:
+                errors.append(f"{path} object keys must be Unicode NFC")
+            errors.extend(_fingerprint_value_errors(item, f"{path}.{key}"))
+    else:
+        errors.append(f"{path} contains a non-JSON value")
+    return errors
 
 def _with_schema_fields(profile: dict) -> dict:
     """Attach the v1.11 canonical Profile fields while retaining legacy aliases."""
@@ -94,6 +129,10 @@ def validate_profile(profile: Any) -> list[str]:
     errors=[]
     if not isinstance(profile,dict):
         return ["profile must be an object"]
+    unknown_fields = sorted(set(profile) - PROFILE_FIELDS)
+    if unknown_fields:
+        errors.append("profile contains undeclared fields: " + ", ".join(unknown_fields))
+    errors.extend(_fingerprint_value_errors(profile))
     if profile.get("template_schema_version") != TEMPLATE_SCHEMA_VERSION:
         errors.append("template_schema_version must be integer 1")
     canonical = {"id": profile.get("profile_id"), "version": profile.get("profile_version")}
@@ -133,6 +172,8 @@ def validate_profile(profile: Any) -> list[str]:
     for i,col in enumerate(columns,1):
         if not isinstance(col,dict):
             errors.append(f"columns[{i}] must be an object"); continue
+        unknown_column_fields = sorted(set(col) - COLUMN_FIELDS)
+        if unknown_column_fields: errors.append(f"columns[{i}] contains undeclared fields: " + ", ".join(unknown_column_fields))
         key=col.get("semantic_key")
         if key not in SEMANTIC_KEYS and not (isinstance(key,str) and CUSTOM_KEY.fullmatch(key)): errors.append(f"columns[{i}].semantic_key is invalid")
         if key in seen: errors.append(f"duplicate semantic_key: {key}")
