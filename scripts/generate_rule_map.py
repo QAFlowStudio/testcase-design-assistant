@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parents[1]
 CATALOG=ROOT/"references/capability-rule-map.catalog.json"
 OUTPUT=ROOT/"references/capability-rule-map.json"
 ID_RE=re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
-REF_RE=re.compile(r"^([A-Za-z0-9._/-]+)#([A-Z][A-Z0-9_]{2,63})$")
+REF_RE=re.compile(r"^([A-Za-z0-9._/-]+)#([A-Z][A-Z0-9_]{2,63}|EVAL-[0-9]{2})$")
 
 
 def fail(message, errors):
