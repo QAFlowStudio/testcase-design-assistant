@@ -1,0 +1,45 @@
+# Template Profile 契约
+
+本文件定义模板与测试设计流程解耦后的唯一机器可读模板契约。脚本和文档不得各自维护九列映射；内置默认配置见 [default-template-profile.json](../templates/default-template-profile.json)，校验与行解析实现见 [template_profile.py](../scripts/template_profile.py)。
+
+## 版本与身份
+
+- `template_schema_version` 当前为整数 `1`，表示 Profile 总 Schema 版本。
+- `profile_id` 是稳定身份，`profile_version` 是业务版本。
+- `content_fingerprint` 使用 UTF-8 canonical JSON（对象键排序、数组顺序保留、无空白、拒绝 NaN）计算 SHA-256；指纹字段本身不参与哈希。
+- `row_rules.schema_version` 独立为整数 `1`，不得与 Profile Schema 版本混用。
+
+## 布局与语义键
+
+允许布局：`step_rows`（一个前提行 + N 个步骤行）和 `wide`（一行一用例）。语义 key 只允许：`case_id`、`title`、`priority`、`case_type`、`row_marker`、`content`、`expected`、`execution_result`、`remarks`。
+
+`content` 是唯一的内容列语义 key；`precondition` 和 `step` 是行作用域，不是语义 key。
+
+## IR 绑定
+
+每列使用 `ir_binding`，可由以下三种方式之一提供值：
+
+- `sources[]`：每项声明 `row_scope`、`path`、`join`、`on_empty`，可选 `empty_value`、`alignment`、`pair_group`。同一列允许不同 row_scope 使用不同来源。
+- `value_by_row_scope`：按 `precondition` / `step` / `case` 输出常量值，显式空字符串合法。
+- `constant`：所有行共用常量，与其他绑定方式互斥。
+
+`join` 仅允许 `none`、`nonewline`、`numbered_newline`；空值策略仅允许 `blank`、`literal`、`error`。数组含空元素属于数据错误，不得静默过滤。step_rows 的步骤数组必须按 case_index/step_index 取当前单个步骤；wide 才可读取完整步骤数组。wide 中动作与预期须通过相同 pair_group 和 by_index 对齐，长度不等即阻断。
+
+## 默认布局
+
+内置九列为：用例编号、用例标题、优先级、用例类型、标识、用例内容、预期结果、执行结果、备注。
+
+- 每个用例一个前提条件行和 N 个步骤行，不插入空行。
+- A-D 只在前提行填写；E 列分别为“前提条件”和“步骤”。
+- F 列前提行写前置条件（多条编号换行；无条件写“无”），步骤行写单个动作。
+- G 列前提行留空，步骤行写同一步的预期。
+- H 列前提行留空，步骤行默认 NOT RUN。
+- I 列留空。仅一个“测试用例”工作表。
+
+## row_rules
+
+`row_rules` 必须为对象，结构为 `{ "schema_version": 1, "rules": [...] }`。规则必须含唯一 `id`、受支持的 `type`、`scope`、可选 `when`、`params` 与 `on_failure`。类型包括 `row_count`、`cells_blank`、`paired_values`、`sheet_count`、`sheet_name`。规则只执行断言，不得覆盖已解析的单元格值。
+
+## 快照与失效
+
+快照至少记录 profile_id、profile_version、template_schema_version、content_fingerprint。模板映射、布局、列定义或行规则发生变化时必须生成新指纹；旧基线继续引用原 snapshot，不得静默套用新模板。缺失或不兼容快照不得回退为空模板；仅可按已确认的 legacy bootstrap 规则推断并明确记录推断依据。
