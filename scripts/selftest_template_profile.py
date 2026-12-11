@@ -60,6 +60,14 @@ def main():
     assert sheet["boundary_rows"]==[4] and sheet["autofilter"]=="H1:H4"   # 12 case boundary and filter
     bad=json.loads(json.dumps(profile)); bad["columns"][5]["semantic_key"]="step"
     assert any("semantic_key" in e for e in validate_profile(bad))
+    bad=json.loads(json.dumps(profile)); bad["columns"][5]["ir_binding"]["sources"][0]["path"]="cases[].untrusted_expression"
+    assert any("path is not supported" in e for e in validate_profile(bad))
+    bad=json.loads(json.dumps(profile)); bad["columns"][5]["ir_binding"]["execute"]="__import__('os').system('false')"
+    assert any("undeclared fields" in e for e in validate_profile(bad))
+    bad=json.loads(json.dumps(profile)); bad["columns"][5]["ir_binding"]["value_by_row_scope"]={"case":""}
+    assert any("scope incompatible" in e for e in validate_profile(bad))
+    bad=json.loads(json.dumps(profile)); bad["columns"][5]["ir_binding"]["sources"][0]["pair_group"]="steps"
+    assert any("pair_group requires alignment" in e for e in validate_profile(bad))
     bad=json.loads(json.dumps(profile)); bad["row_rules"]["schema_version"]=2
     assert any("row_rules" in e for e in validate_profile(bad))
     # The validator and executor must implement the complete SDD row_rules type set.

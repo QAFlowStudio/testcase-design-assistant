@@ -11,6 +11,18 @@ TEMPLATE_SCHEMA_VERSION = 1
 ROW_SCOPES = {"precondition", "step", "case"}
 JOIN_MODES = {"none", "nonewline", "numbered_newline"}
 EMPTY_POLICIES = {"blank", "literal", "error"}
+STEP_ROW_PATHS = {
+    "cases[].用例编号", "cases[].用例标题", "cases[].优先级", "cases[].用例类型",
+    "cases[].前置条件", "cases[].步骤[].动作", "cases[].步骤[].预期",
+}
+WIDE_PATHS = {
+    "cases[].id", "cases[].title", "cases[].priority", "cases[].case_type",
+    "cases[].module", "cases[].remarks", "cases[].execution_result",
+    "cases[].preconditions", "cases[].steps[].step", "cases[].steps[].expected",
+    "cases[].steps[].result",
+}
+BINDING_FIELDS = {"sources", "value_by_row_scope", "constant"}
+SOURCE_FIELDS = {"row_scope", "path", "join", "on_empty", "empty_value", "alignment", "pair_group"}
 SEMANTIC_KEYS = {"case_id", "title", "priority", "case_type", "row_marker", "content", "expected", "execution_result", "remarks"}
 CUSTOM_KEY = re.compile(r"^custom_[0-9]{3,4}$")
 PROFILE_FIELDS = {
@@ -205,31 +217,45 @@ def validate_profile(profile: Any) -> list[str]:
         if not isinstance(col.get("aliases"), list) or any(not isinstance(alias, str) for alias in col.get("aliases", [])): errors.append(f"columns[{i}].aliases must be a string array")
         binding=col.get("ir_binding")
         if not isinstance(binding,dict): errors.append(f"columns[{i}].ir_binding must be an object"); continue
+        unknown_binding_fields=sorted(set(binding)-BINDING_FIELDS)
+        if unknown_binding_fields: errors.append(f"columns[{i}].ir_binding contains undeclared fields: "+", ".join(unknown_binding_fields))
         sources=binding.get("sources",[])
         values=binding.get("value_by_row_scope")
         constant="constant" in binding
+        if not sources and not values and not constant: errors.append(f"columns[{i}].ir_binding must declare a source, row-scope value, or constant")
+        allowed_paths=STEP_ROW_PATHS if profile.get("layout")=="step_rows" else WIDE_PATHS
         if sum(bool(x) for x in (sources,values,constant)) > 1 and not (sources and values):
             errors.append(f"columns[{i}] binding modes are mutually exclusive")
         if sources and not isinstance(sources,list): errors.append(f"columns[{i}].sources must be an array")
         source_scopes=set()
         for j,src in enumerate(sources if isinstance(sources,list) else [],1):
             if not isinstance(src,dict): errors.append(f"columns[{i}].sources[{j}] must be an object"); continue
+            prefix=f"columns[{i}].sources[{j}]"
+            unknown_source_fields=sorted(set(src)-SOURCE_FIELDS)
+            if unknown_source_fields: errors.append(f"{prefix} contains undeclared fields: "+", ".join(unknown_source_fields))
             scope=src.get("row_scope")
-            if scope not in ROW_SCOPES: errors.append(f"columns[{i}].sources[{j}].row_scope is invalid")
+            allowed_scopes={"precondition","step"} if profile.get("layout")=="step_rows" else {"case"}
+            if scope not in allowed_scopes: errors.append(f"{prefix}.row_scope is incompatible with {profile.get('layout')} layout")
             if scope in source_scopes: errors.append(f"columns[{i}] has duplicate source row_scope {scope}")
             source_scopes.add(scope)
-            if not isinstance(src.get("path"),str) or not src["path"].startswith("cases[]"): errors.append(f"columns[{i}].sources[{j}].path must be an IR path rooted at cases[]")
-            if src.get("join","none") not in JOIN_MODES: errors.append(f"columns[{i}].sources[{j}].join is invalid")
-            if src.get("alignment") is not None and src.get("alignment") != "by_index": errors.append(f"columns[{i}].sources[{j}].alignment is invalid")
-            if src.get("alignment") == "by_index" and (profile.get("layout") != "wide" or not isinstance(src.get("pair_group"), str) or not src["pair_group"].strip()): errors.append(f"columns[{i}].sources[{j}] by_index alignment requires wide layout and pair_group")
+            path=src.get("path")
+            if not isinstance(path,str) or path not in allowed_paths: errors.append(f"{prefix}.path is not supported for {profile.get('layout')} layout")
+            if profile.get("layout")=="step_rows" and scope=="precondition" and path in {"cases[].步骤[].动作","cases[].步骤[].预期"}: errors.append(f"{prefix}.path is incompatible with precondition row_scope")
+            if profile.get("layout")=="step_rows" and scope=="step" and path in {"cases[].用例编号","cases[].用例标题","cases[].优先级","cases[].用例类型","cases[].前置条件"}: errors.append(f"{prefix}.path is incompatible with step row_scope")
+            if src.get("join","none") not in JOIN_MODES: errors.append(f"{prefix}.join is invalid")
+            if src.get("alignment") is not None and src.get("alignment") != "by_index": errors.append(f"{prefix}.alignment is invalid")
+            if src.get("alignment") == "by_index" and (profile.get("layout") != "wide" or not isinstance(src.get("pair_group"), str) or not src["pair_group"].strip()): errors.append(f"{prefix} by_index alignment requires wide layout and pair_group")
+            if src.get("pair_group") is not None and src.get("alignment")!="by_index": errors.append(f"{prefix}.pair_group requires alignment=by_index")
             policy=src.get("on_empty","error")
-            if policy not in EMPTY_POLICIES: errors.append(f"columns[{i}].sources[{j}].on_empty is invalid")
-            if policy=="literal" and "empty_value" not in src: errors.append(f"columns[{i}].sources[{j}] literal on_empty requires empty_value")
+            if policy not in EMPTY_POLICIES: errors.append(f"{prefix}.on_empty is invalid")
+            if policy=="literal" and "empty_value" not in src: errors.append(f"{prefix} literal on_empty requires empty_value")
+            if policy!="literal" and "empty_value" in src: errors.append(f"{prefix}.empty_value is only allowed with on_empty=literal")
         if values is not None:
             if not isinstance(values,dict) or not values: errors.append(f"columns[{i}].value_by_row_scope must be a non-empty object")
             else:
+                allowed_scopes={"precondition","step"} if profile.get("layout")=="step_rows" else {"case"}
                 for scope in values:
-                    if scope not in ROW_SCOPES: errors.append(f"columns[{i}].value_by_row_scope has invalid scope {scope}")
+                    if scope not in allowed_scopes: errors.append(f"columns[{i}].value_by_row_scope has scope incompatible with {profile.get('layout')} layout: {scope}")
                     if scope in source_scopes: errors.append(f"columns[{i}] source and value both define {scope}")
         if constant and (sources or values): errors.append(f"columns[{i}].constant conflicts with other bindings")
     row_rules=profile.get("row_rules")
