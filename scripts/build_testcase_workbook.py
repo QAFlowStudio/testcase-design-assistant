@@ -1369,60 +1369,65 @@ def _wrapped_lines(value, width: int) -> int:
     return max(1, lines)
 
 
-def build_horizontal_sheet(cases: list) -> dict:
-    """内置默认横向版式：一个步骤一行。
-
-    列结构：A 用例编号 / B 用例标题 / C 优先级 / D 用例类型 /
-    E 标识 / F 用例内容 / G 预期结果 / H 执行结果 / I 备注。
-    - 前提条件**只占一行**：多条条件按 1. 2. 3. 换行写在 F 列同一个单元格里，没有条件写「无」
-    - 步骤**一步一行**：每行只写一个动作、一个预期、一个执行结果、一个备注，所以
-      「13 步里 1、2、3 通过、4 没通过」能直接看出来，执行进度也能按行统计
-    - A–D 的用例级字段落在该用例第一行，往下的步骤行留空
-    - 执行结果默认 NOT RUN、带四值下拉，但**不按值着色**，状态只由文字表达
-    """
+def build_horizontal_sheet(cases: list, profile: dict | None = None) -> dict:
+    """Render the built-in step_rows workbook using Profile bindings and row rules."""
     from template_profile import default_profile, render_step_rows, validate_row_rules
 
-    profile = default_profile()
-    rows, row_contexts = render_step_rows(cases, precondition_cell)
+    profile = profile or default_profile()
+    columns = [column["header"] for column in profile["columns"]]
+    rows, row_contexts = render_step_rows(cases, precondition_cell, profile=profile)
     rule_errors = validate_row_rules(profile, cases, rows, row_contexts)
     if rule_errors:
         raise ValueError("Template Profile row_rules failed: " + "; ".join(rule_errors))
+
     heights = {}
-    priority_cells, type_cells, result_cells = [], [], []
+    column_indexes = {column["semantic_key"]: index + 1 for index, column in enumerate(profile["columns"])}
     boundary_rows = []
     last_row_by_case = {}
+    validation_cells = {}
     for context in row_contexts:
         excel_row = context["row_index"] + 2
         case_index = context["case_index"]
         last_row_by_case[case_index] = excel_row
-        if context["row_scope"] == "precondition":
-            priority_cells.append(f"C{excel_row}")
-            type_cells.append(f"D{excel_row}")
-        else:
-            result_cells.append(f"H{excel_row}")
+        for validation in profile.get("validations", []):
+            if validation.get("row_scope") != context["row_scope"]:
+                continue
+            key = validation.get("key")
+            if key in column_indexes:
+                col = column_indexes[key]
+                validation_cells.setdefault(key, []).append(f"{col_letter(col)}{excel_row}")
     boundary_rows.extend(last_row_by_case[index] for index in sorted(last_row_by_case))
 
-    # 行高按「换行后的实际行数」估：长文本不会被压成一条缝
-    widths = compute_widths(HORIZONTAL_HEADER, rows)
+    widths = compute_widths(columns, rows)
     for index, row in enumerate(rows, start=2):
         lines = max(_wrapped_lines(value, widths[col]) for col, value in enumerate(row))
         heights[index] = min(409, max(30, lines * 15 + 8))
 
-    validations = [
-        {"sqref": " ".join(priority_cells), "values": ["P0", "P1", "P2", "P3"]},
-        {"sqref": " ".join(type_cells), "values": list(VALID_CASE_TYPES)},
-        {"sqref": " ".join(result_cells), "values": list(EXEC_RESULTS)},
-    ]
+    validations = []
+    for item in profile.get("validations", []):
+        key = item.get("key")
+        cells = validation_cells.get(key, [])
+        if cells:
+            validations.append({"sqref": " ".join(cells), "values": item.get("values", [])})
+    autofilter = False
+    filter_config = profile.get("autofilter", {})
+    if filter_config.get("enabled"):
+        if filter_config.get("scope") == "execution_result":
+            result_col = column_indexes.get(profile.get("execution_result_key"))
+            if result_col:
+                letter = col_letter(result_col)
+                autofilter = f"{letter}1:{letter}{len(rows) + 1}"
+        else:
+            autofilter = True
     return {
-        "name": "测试用例",
-        "columns": HORIZONTAL_HEADER,
+        "name": profile.get("sheet_name", "测试用例"),
+        "columns": columns,
         "rows": rows,
         "heights": heights,
-        "validations": [v for v in validations if v["sqref"]],
-        # 每条用例的末步用偏深下边框分界，一眼看出用例到哪结束
+        "validations": validations,
         "boundary_rows": sorted(set(boundary_rows)),
-        # 筛选用于「只看未执行 / 只看失败」，按 H 列筛；排序会打散用例区块，文档已提示别用
-        "autofilter": True,
+        "autofilter": autofilter,
+        "freeze_header": bool(profile.get("frozen_header", {}).get("enabled")),
     }
 
 
