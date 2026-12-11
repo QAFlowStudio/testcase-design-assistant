@@ -462,3 +462,5 @@ def main():
         print(json.dumps({"ok":False,"errors":[f"cannot_read_input: {exc}"]},ensure_ascii=False,indent=2)); return 1
     errors=validate_intake(report,cases,require_routing=a.require_routing); print(json.dumps({"ok":not errors,"errors":errors},ensure_ascii=False,indent=2)); return 0 if not errors else 1
 if __name__=="__main__": raise SystemExit(main())
+
+# rule_id: ROUTING_TASK_CLASSIFICATION
