@@ -13,6 +13,34 @@ EMPTY_POLICIES = {"blank", "literal", "error"}
 SEMANTIC_KEYS = {"case_id", "title", "priority", "case_type", "row_marker", "content", "expected", "execution_result", "remarks"}
 CUSTOM_KEY = re.compile(r"^custom_[0-9]{3,4}$")
 
+def _with_schema_fields(profile: dict) -> dict:
+    """Attach the v1.11 canonical Profile fields while retaining legacy aliases."""
+    profile["id"] = profile.get("profile_id", "builtin.default")
+    profile["name"] = "默认测试用例模板" if profile["id"] == "builtin.default" else "客户上传模板"
+    profile["version"] = profile.get("profile_version", "1.0.0")
+    profile["source"] = "builtin" if profile["id"] == "builtin.default" else "user"
+    for column in profile.get("columns", []):
+        key = column.get("semantic_key")
+        column["key"] = key
+        column.setdefault("required", key in {"content", "expected"})
+        column.setdefault("aliases", [])
+        if key == "execution_result":
+            column["enum"] = ["NOT RUN", "PASS", "FAIL", "BLOCK"]
+    profile.setdefault("execution_result_key", "execution_result" if any(x.get("semantic_key") == "execution_result" for x in profile.get("columns", [])) else None)
+    profile.setdefault("validations", [{"key": "execution_result", "values": ["NOT RUN", "PASS", "FAIL", "BLOCK"], "row_scope": "step"}] if profile["execution_result_key"] else [])
+    profile.setdefault("frozen_header", {"enabled": True, "row": 1})
+    profile.setdefault("autofilter", {"enabled": True, "scope": "execution_result"} if profile["layout"] == "step_rows" else {"enabled": True, "scope": "all_columns"})
+    profile.setdefault("style_policy", {"mode": "plain", "conditional_coloring": False})
+    profile.setdefault("conflict_priority", ["header_structure", "exact_match", "alias_match", "required_key_check", "custom_column_disclosure"])
+    profile.setdefault("fallback", {
+        "new_design_unreadable": "builtin_preview_with_degraded_note",
+        "new_design_missing_required": "block_until_user_selects_builtin_or_repairs",
+        "inherited_missing_or_incompatible": "block",
+        "revision_confirmed_override_only": True
+    })
+    return profile
+
+
 def canonical_json(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
 
@@ -22,7 +50,7 @@ def content_fingerprint(profile: dict) -> str:
     return "sha256:" + hashlib.sha256(canonical_json(payload)).hexdigest()
 
 def default_profile() -> dict:
-    return {
+    profile = {
         "template_schema_version": 1,
         "profile_id": "builtin.default",
         "profile_version": "1.0.0",
@@ -52,6 +80,7 @@ def default_profile() -> dict:
             ]
         }
     }
+    return _with_schema_fields(profile)
 
 def validate_profile(profile: Any) -> list[str]:
     errors=[]
@@ -59,6 +88,27 @@ def validate_profile(profile: Any) -> list[str]:
         return ["profile must be an object"]
     if profile.get("template_schema_version") != TEMPLATE_SCHEMA_VERSION:
         errors.append("template_schema_version must be integer 1")
+    canonical = {"id": profile.get("profile_id"), "version": profile.get("profile_version")}
+    if profile.get("id") != canonical["id"] or profile.get("version") != canonical["version"]:
+        errors.append("id/version must match legacy profile_id/profile_version aliases")
+    if profile.get("source") not in {"builtin", "user", "customer"}:
+        errors.append("source must be builtin, user, or customer")
+    if not isinstance(profile.get("name"), str) or not profile["name"].strip():
+        errors.append("name is required")
+    if profile.get("style_policy") != {"mode": "plain", "conditional_coloring": False}:
+        errors.append("style_policy must enforce plain style without conditional coloring")
+    if not isinstance(profile.get("conflict_priority"), list) or profile["conflict_priority"] != ["header_structure", "exact_match", "alias_match", "required_key_check", "custom_column_disclosure"]:
+        errors.append("conflict_priority does not match the v1.11 precedence")
+    if not isinstance(profile.get("fallback"), dict) or profile["fallback"].get("inherited_missing_or_incompatible") != "block":
+        errors.append("fallback must block inherited missing or incompatible snapshots")
+    if not isinstance(profile.get("validations"), list):
+        errors.append("validations must be an array")
+    if not isinstance(profile.get("frozen_header"), dict) or not isinstance(profile["frozen_header"].get("enabled"), bool):
+        errors.append("frozen_header must declare enabled")
+    if not isinstance(profile.get("autofilter"), dict) or not isinstance(profile["autofilter"].get("enabled"), bool):
+        errors.append("autofilter must declare enabled")
+    if profile.get("execution_result_key") not in {None, "execution_result"}:
+        errors.append("execution_result_key must identify execution_result or be null")
     if not isinstance(profile.get("profile_id"),str) or not profile["profile_id"].strip():
         errors.append("profile_id is required")
     if not isinstance(profile.get("profile_version"),str) or not profile["profile_version"].strip():
@@ -80,6 +130,9 @@ def validate_profile(profile: Any) -> list[str]:
         if key in seen: errors.append(f"duplicate semantic_key: {key}")
         seen.add(key)
         if not isinstance(col.get("header"),str) or not col["header"].strip(): errors.append(f"columns[{i}].header is required")
+        if col.get("key") != key: errors.append(f"columns[{i}].key must match semantic_key")
+        if not isinstance(col.get("required"), bool): errors.append(f"columns[{i}].required must be boolean")
+        if not isinstance(col.get("aliases"), list) or any(not isinstance(alias, str) for alias in col.get("aliases", [])): errors.append(f"columns[{i}].aliases must be a string array")
         binding=col.get("ir_binding")
         if not isinstance(binding,dict): errors.append(f"columns[{i}].ir_binding must be an object"); continue
         sources=binding.get("sources",[])
@@ -255,6 +308,8 @@ def create_snapshot(profile: dict) -> dict:
         "profile_id": profile["profile_id"],
         "profile_version": profile["profile_version"],
         "profile_payload": payload,
+        "source": profile["source"],
+        "layout": profile["layout"],
         "content_fingerprint": content_fingerprint(payload),
     }
 
@@ -263,7 +318,7 @@ def validate_snapshot(snapshot: Any, profile: dict | None=None) -> list[str]:
     if not isinstance(snapshot,dict): return ["template_snapshot must be an object"]
     if snapshot.get("snapshot_schema_version")!=1: errors.append("template_snapshot.snapshot_schema_version must be integer 1")
     if snapshot.get("template_schema_version")!=TEMPLATE_SCHEMA_VERSION: errors.append("template_snapshot.template_schema_version is incompatible")
-    for key in ("profile_id","profile_version"):
+    for key in ("profile_id","profile_version","source","layout"):
         if not isinstance(snapshot.get(key),str) or not snapshot[key].strip(): errors.append(f"template_snapshot.{key} is required")
     payload=snapshot.get("profile_payload")
     if not isinstance(payload,dict): errors.append("template_snapshot.profile_payload must be an object")
@@ -272,6 +327,8 @@ def validate_snapshot(snapshot: Any, profile: dict | None=None) -> list[str]:
         if snapshot.get("profile_id")!=payload.get("profile_id"): errors.append("template_snapshot.profile_id does not match profile_payload")
         if snapshot.get("profile_version")!=payload.get("profile_version"): errors.append("template_snapshot.profile_version does not match profile_payload")
         if snapshot.get("template_schema_version")!=payload.get("template_schema_version"): errors.append("template_snapshot schema version does not match profile_payload")
+        if snapshot.get("source")!=payload.get("source"): errors.append("template_snapshot.source does not match profile_payload")
+        if snapshot.get("layout")!=payload.get("layout"): errors.append("template_snapshot.layout does not match profile_payload")
     fp=snapshot.get("content_fingerprint")
     if not isinstance(fp,str) or not re.fullmatch(r"sha256:[0-9a-f]{64}",fp): errors.append("template_snapshot.content_fingerprint must be sha256 hex")
     elif isinstance(payload,dict) and fp!=content_fingerprint(payload): errors.append("template_snapshot.content_fingerprint is stale")
