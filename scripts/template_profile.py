@@ -410,4 +410,42 @@ def validate_snapshot(snapshot: Any, profile: dict | None=None) -> list[str]:
         if not errors and canonical_json(payload)!=canonical_json(profile): errors.append("template_snapshot profile payload does not match active profile")
     return errors
 
+def template_intake_report(profile: dict, snapshot: dict, selection_mode: str, *, inherited_snapshot: dict | None=None, degraded_notes: list | None=None) -> dict:
+    """Build the auditable template selection/mapping record for each delivery."""
+    columns = profile.get("columns", [])
+    columns_map = []
+    unmapped = []
+    for column in columns:
+        key = column.get("semantic_key")
+        binding = column.get("ir_binding") or {}
+        columns_map.append({
+            "header": column.get("header"),
+            "key": key,
+            "required": bool(column.get("required")),
+            "binding_mode": "sources" if binding.get("sources") else ("value_by_row_scope" if binding.get("value_by_row_scope") else ("constant" if "constant" in binding else "unmapped")),
+        })
+        if isinstance(key, str) and key.startswith("custom_"):
+            unmapped.append({"header": column.get("header"), "key": key})
+    inherited_from = None
+    if isinstance(inherited_snapshot, dict):
+        inherited_from = {
+            "profile_id": inherited_snapshot.get("profile_id"),
+            "profile_version": inherited_snapshot.get("profile_version"),
+            "content_fingerprint": inherited_snapshot.get("content_fingerprint"),
+        }
+    return {
+        "profile_id": profile.get("id"),
+        "profile_version": profile.get("version"),
+        "template_schema_version": profile.get("template_schema_version"),
+        "source": profile.get("source"),
+        "layout": profile.get("layout"),
+        "selection_mode": selection_mode,
+        "content_fingerprint": snapshot.get("content_fingerprint"),
+        "columns_map": columns_map,
+        "unmapped_columns": unmapped,
+        "degraded_notes": list(degraded_notes or []),
+        "inherited_from": inherited_from,
+    }
+
+
 # rule_id: TEMPLATE_PROFILE_IMPLEMENTATION
