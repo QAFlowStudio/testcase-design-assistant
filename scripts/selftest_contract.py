@@ -526,7 +526,7 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(dvs['"功能用例,端到端用例"'],["D2","D5","D7"])
             self.assertEqual(dvs['"NOT RUN,PASS,FAIL,BLOCK"'],["H3","H4","H6","H8","H9","H10","H11"])
             self.assertIsNone(sheet.find("s:conditionalFormatting",NS))
-            self.assertEqual(sheet.find("s:autoFilter",NS).get("ref"),"A1:I11")
+            self.assertEqual(sheet.find("s:autoFilter",NS).get("ref"),"H1:H11")
             self.assertEqual(len(sheet.findall("s:cols/s:col",NS)),9)
             self.assertTrue(info["proofreading"]["rule_scan_performed"])
 
@@ -540,7 +540,7 @@ class ContractTests(unittest.TestCase):
             online=F.build(d,str(template),"")
             self.assertEqual(info["layout"],"wide")
             self.assertEqual(online["sheets"][0]["rows"][1][:4],["TC-001",d["cases"][0]["用例标题"],"优惠券","中"*100])
-            self.assertEqual(online["sheets"][0]["rows"][1][6],"NOT RUN")
+            self.assertEqual(online["sheets"][0]["rows"][1][6],"1. NOT RUN\n2. NOT RUN")
             self.assertEqual(info["fields"],online["fields"])
             with self.assertRaises(DesignValidationError):
                 validate_export_sheet({"name":"测试用例","columns":["Title"],"rows":[["中"*151]]},"wide",B.ALIASES,B._norm)
