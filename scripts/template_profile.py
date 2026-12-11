@@ -259,7 +259,7 @@ def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profil
     path_by_key={
         "case_id":"cases[].id","title":"cases[].title","priority":"cases[].priority",
         "case_type":"cases[].case_type","content":"cases[].steps[].step",
-        "expected":"cases[].steps[].expected","execution_result":"cases[].execution_result",
+        "expected":"cases[].steps[].expected","execution_result":"cases[].steps[].result",
         "remarks":"cases[].remarks","custom_001":"cases[].preconditions","custom_002":"cases[].module",
     }
     for index,raw in enumerate(fields,1):
@@ -271,15 +271,17 @@ def profile_from_headers(fields: list[str], aliases: dict | None=None, *, profil
             # Preserve the duplicate in the profile so validation can reject ambiguity.
             pass
         seen[key]=index
-        if key in {"execution_result","remarks"}:
-            binding={"value_by_row_scope":{"case":"NOT RUN" if key=="execution_result" else ""}}
+        if key == "remarks":
+            binding={"value_by_row_scope":{"case":""}}
         elif key.startswith("custom_") and key not in path_by_key:
             binding={"value_by_row_scope":{"case":""}}
         else:
             path=path_by_key.get(key)
-            join="numbered_newline" if key in {"content","expected","custom_001"} else "none"
-            policy="literal" if key=="custom_001" else ("blank" if key in {"remarks","execution_result"} else "error")
+            join="numbered_newline" if key in {"content","expected","execution_result","custom_001"} else "none"
+            policy="literal" if key=="custom_001" else ("blank" if key=="remarks" else "error")
             src={"row_scope":"case","path":path,"join":join,"on_empty":policy}
+            if key in {"content","expected","execution_result"}:
+                src["alignment"]="by_index"; src["pair_group"]="steps"
             if key=="custom_001": src["empty_value"]="无"
             binding={"sources":[src]}
         columns.append({"semantic_key":key,"header":header,"ir_binding":binding})
