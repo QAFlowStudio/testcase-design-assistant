@@ -150,6 +150,8 @@ def validate_profile(profile: Any) -> list[str]:
             source_scopes.add(scope)
             if not isinstance(src.get("path"),str) or not src["path"].startswith("cases[]"): errors.append(f"columns[{i}].sources[{j}].path must be an IR path rooted at cases[]")
             if src.get("join","none") not in JOIN_MODES: errors.append(f"columns[{i}].sources[{j}].join is invalid")
+            if src.get("alignment") is not None and src.get("alignment") != "by_index": errors.append(f"columns[{i}].sources[{j}].alignment is invalid")
+            if src.get("alignment") == "by_index" and (profile.get("layout") != "wide" or not isinstance(src.get("pair_group"), str) or not src["pair_group"].strip()): errors.append(f"columns[{i}].sources[{j}] by_index alignment requires wide layout and pair_group")
             policy=src.get("on_empty","error")
             if policy not in EMPTY_POLICIES: errors.append(f"columns[{i}].sources[{j}].on_empty is invalid")
             if policy=="literal" and "empty_value" not in src: errors.append(f"columns[{i}].sources[{j}] literal on_empty requires empty_value")
