@@ -11,7 +11,8 @@ KNOWLEDGE={"KNOWN","UNKNOWN","CONFLICT","NOT_APPLICABLE"}
 # apply to the behaviour"), not a knowledge gap; only UNKNOWN/CONFLICT are unresolved.
 RESOLVED_KNOWLEDGE=("KNOWN","NOT_APPLICABLE")
 UNRESOLVED_KNOWLEDGE=("UNKNOWN","CONFLICT")
-ROUTING_TASKS={"new_design","revision","review","compression","tmp_only","export_only"}
+ROUTING_TASKS={"new_design","revision","review","compression","tmp_only","export_only","requirement_quality_analysis","requirement_review"}
+ANALYSIS_TASKS={"requirement_quality_analysis","requirement_review"}
 ROUTING_MODES={"fast","standard","deep","not_applicable"}
 ROUTING_LEVELS={"required","compact","conditional","skipped"}
 DESIGN_TASKS={"new_design","revision","tmp_only"}
@@ -34,24 +35,33 @@ def _valid_nonempty_strings(value):
 def _sequence_errors(sequence,task):
     errors=[]
     if len(sequence)!=len(set(sequence)): errors.append("routing.task_sequence cannot contain duplicate stages")
+    analysis=[x for x in sequence if x in ANALYSIS_TASKS]
     design=[x for x in sequence if x in {"new_design","revision","tmp_only"}]
+    if len(analysis)>1: errors.append("task_sequence can contain at most one analysis stage")
+    if analysis and sequence[0] not in ANALYSIS_TASKS: errors.append("analysis task must be the first stage")
+    if analysis and len(sequence)>1 and sequence[1] not in {"new_design","revision"}: errors.append("analysis task must be followed by exactly one new_design or revision stage")
+    if analysis and sequence[1:2]==["new_design"] and len(sequence)!=2: errors.append("analysis followed by new_design cannot have a suffix")
+    if analysis and sequence[1:2]==["revision"] and sequence[2:] not in ([],["compression"],["compression","export_only"]): errors.append("analysis followed by revision allows only compression and optional export_only suffix")
     if len(design)>1: errors.append("task_sequence can contain at most one design-producing stage")
     if "review" in sequence and sequence[0]!="review": errors.append("review must be the first stage")
-    if "review" in sequence and ("new_design" in sequence or "tmp_only" in sequence): errors.append("review cannot be combined with new_design or tmp_only")
+    if "review" in sequence and (analysis or "new_design" in sequence or "tmp_only" in sequence): errors.append("review cannot be combined with analysis, new_design or tmp_only")
     if "tmp_only" in sequence and len(sequence)>1: errors.append("tmp_only cannot be combined with other task stages")
-    if "export_only" in sequence and len(sequence)>1 and (sequence[-1]!="export_only" or not ({"revision","compression"}&set(sequence)) or "new_design" in sequence or "tmp_only" in sequence):
-        errors.append("export_only must be last and follow revision or compression; it cannot follow new_design or tmp_only")
-    order={"review":0,"new_design":1,"revision":1,"tmp_only":1,"compression":2,"export_only":3}
+    if "review" in sequence:
+        if sequence not in (["review"],["review","revision"],["review","revision","compression","export_only"],["review","compression"]):
+            errors.append("review composite sequence is not in the allowed grammar")
+    if "new_design" in sequence and len(sequence)>1 and sequence not in (["new_design","compression"],):
+        if not analysis: errors.append("new_design may only be followed by compression in a composite task")
+    if "revision" in sequence and len(sequence)>1 and sequence not in (["revision","compression"],["revision","compression","export_only"],["review","revision"],["review","revision","compression","export_only"],["requirement_review","revision"],["requirement_review","revision","compression"],["requirement_review","revision","compression","export_only"],["requirement_quality_analysis","revision"],["requirement_quality_analysis","revision","compression"],["requirement_quality_analysis","revision","compression","export_only"]):
+        errors.append("revision composite sequence is not in the allowed grammar")
+    if "compression" in sequence and sequence[-1] not in {"compression","export_only"}: errors.append("compression must be followed only by optional export_only")
+    if "export_only" in sequence and sequence[-1]!="export_only": errors.append("export_only must be the last stage")
+    if sequence and sequence[0]=="export_only" and len(sequence)>1: errors.append("export_only cannot be a leading stage")
+    order={"review":0,"requirement_quality_analysis":0,"requirement_review":0,"new_design":1,"revision":1,"tmp_only":1,"compression":2,"export_only":3}
     if sequence!=sorted(sequence,key=lambda x:order[x]): errors.append("task_sequence stages are out of order")
-    if "compression" in sequence and sequence.index("compression")>0 and sequence[sequence.index("compression")-1] not in {"new_design","revision","review"}:
-        errors.append("compression must follow new_design, revision or review")
-    if "review" in sequence and len(sequence)>1 and sequence[1] not in {"revision","compression"}:
-        errors.append("review may only be followed by revision or compression")
-    if "new_design" in sequence and len(sequence)>1 and sequence not in (["new_design","compression"]):
-        errors.append("new_design may only be followed by compression in a composite task")
-    primary=next((x for x in ("revision","new_design","tmp_only","compression","review","export_only") if x in sequence),None)
+    primary=next((x for x in ("revision","new_design","tmp_only","compression","review","export_only","requirement_review","requirement_quality_analysis") if x in sequence),None)
     if primary!=task: errors.append("routing.task_type does not match the primary task for task_sequence")
     return errors
+
 def validate_routing(routing,cases=None):
     """Validate routing as an executable contract, not merely a set of labels."""
     errors=[]
@@ -72,6 +82,8 @@ def validate_routing(routing,cases=None):
         else:
             required_by_task={
                 "new_design":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"},
+                "requirement_quality_analysis":{"requirement_perception","business_testability","coverage_check"},
+                "requirement_review":{"requirement_perception","business_testability","coverage_check","semantic_review"},
                 "revision":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","coverage_check","semantic_review"},
                 "tmp_only":{"requirement_perception","business_testability","req_tmp_analysis","coverage_check","semantic_review"},
                 "review":{"coverage_check","semantic_review"},
@@ -83,7 +95,9 @@ def validate_routing(routing,cases=None):
                 "tmp_only":{"functional_cases","e2e_cases"},
                 "review":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"},
                 "compression":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"},
-                "export_only":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis","semantic_review"}
+                "export_only":{"requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis","semantic_review"},
+                "requirement_quality_analysis":{"req_tmp_analysis","functional_cases","e2e_cases","risk_analysis","semantic_review"},
+                "requirement_review":{"req_tmp_analysis","functional_cases","e2e_cases","risk_analysis"}
             }
             allowed_stage_names=set().union(*required_by_task.values(),*skipped_by_task.values())
             for i,(expected_task,item) in enumerate(zip(sequence,stage_execution),1):
@@ -102,6 +116,8 @@ def validate_routing(routing,cases=None):
         errors.append("stage_execution is only allowed for composite task_sequence")
     design_steps=[x for x in sequence if x in DESIGN_TASKS]
     has_design=bool(design_steps)
+    analysis_steps=[x for x in sequence if x in ANALYSIS_TASKS]
+    has_analysis=bool(analysis_steps)
     assessment=routing.get("assessment")
     if has_design:
         if not isinstance(assessment,dict): errors.append("design task sequence requires routing.assessment")
@@ -110,6 +126,13 @@ def validate_routing(routing,cases=None):
             for key,allowed in enums.items():
                 if not isinstance(assessment.get(key),str) or assessment.get(key) not in allowed: errors.append(f"routing.assessment.{key} is invalid")
             if not _valid_nonempty_strings(assessment.get("signals")) and assessment.get("signals")!=[]: errors.append("routing.assessment.signals must be an array of non-empty strings")
+    elif has_analysis:
+        if not isinstance(assessment,dict): errors.append("analysis task sequence requires routing.assessment")
+        else:
+            enums={"input_quality":{"high","medium","low","unknown"},"risk":{"low","medium","high","unknown"},"confidence":{"high","medium","low"}}
+            for key,allowed in enums.items():
+                if assessment.get(key) not in allowed: errors.append(f"routing.assessment.{key} is invalid for analysis task")
+            if not isinstance(assessment.get("signals"),list) or any(not isinstance(x,str) or not x.strip() for x in assessment.get("signals",[])): errors.append("routing.assessment.signals must be an array of strings")
     elif assessment is not None and not isinstance(assessment,dict):
         errors.append("routing.assessment must be an object when supplied")
     signals=set(assessment.get("signals",[])) if isinstance(assessment,dict) and _valid_nonempty_strings(assessment.get("signals",[])) else set()
@@ -152,6 +175,9 @@ def validate_routing(routing,cases=None):
         if not isinstance(plan.get(key),str) or plan.get(key) not in ROUTING_LEVELS: errors.append(f"routing.execution_plan.{key} is invalid")
     if has_design:
         if not isinstance(plan.get("semantic_review"),str) or plan.get("semantic_review") not in {"standard","deep"}: errors.append("routing.execution_plan.semantic_review must be standard or deep")
+    elif has_analysis:
+        expected_review="standard" if task=="requirement_review" else "skipped"
+        if plan.get("semantic_review")!=expected_review: errors.append(f"{task} requires semantic_review={expected_review}")
     elif task=="export_only":
         if plan.get("semantic_review")!="skipped": errors.append("pure export_only requires semantic_review=skipped")
     elif plan.get("semantic_review") not in {"standard","deep"}:
@@ -173,7 +199,11 @@ def validate_routing(routing,cases=None):
             if plan.get("semantic_review")!="deep": errors.append("risk_enhanced overlay requires deep semantic review on reinforced scopes")
         if isinstance(assessment,dict) and isinstance(assessment.get("risk"),str) and assessment.get("risk") in {"high","unknown"} and plan.get("risk_analysis")!="required": errors.append("high or unknown risk requires risk_analysis")
     else:
-        if any(plan.get(k)!="skipped" for k in ("requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis")): errors.append("non-design task sequence must skip design-only stages")
+        if has_analysis:
+            if plan.get("requirement_perception")!="required" or plan.get("business_testability")!="required" or plan.get("coverage_check")!="required": errors.append("analysis tasks require requirement_perception, business_testability and coverage_check")
+            if any(plan.get(k)!="skipped" for k in ("req_tmp_analysis","functional_cases","e2e_cases","risk_analysis")): errors.append("analysis tasks must skip REQ/TMP design, cases and risk-analysis stages")
+        else:
+            if any(plan.get(k)!="skipped" for k in ("requirement_perception","business_testability","req_tmp_analysis","functional_cases","e2e_cases","risk_analysis")): errors.append("non-design task sequence must skip design-only stages")
         if task=="export_only" and plan.get("semantic_review")!="skipped": errors.append("pure export_only requires semantic_review=skipped")
         if task in {"review","compression"} and plan.get("semantic_review") not in {"standard","deep"}: errors.append("review/compression requires semantic_review=standard or deep")
     # Every stage in a composite sequence contributes its own contract; no stage may be hidden by task_type.
@@ -249,6 +279,8 @@ def validate_routing(routing,cases=None):
         for scope in valid_risk_scopes:
             if scope not in known: errors.append(f"risk_scopes references unknown REQ/TMP scope: {scope}")
         if overlay=="risk_enhanced" and not req_ids and not tmp_ids: errors.append("risk reinforcement cannot be scoped without a real REQ/TMP baseline")
+    from artifact_passing_contract import validate_artifacts_passing
+    errors.extend(validate_artifacts_passing(routing))
     return errors
 
 def _blocked_matches_requirement(requirement_id, blocked_scopes):
@@ -267,14 +299,42 @@ def _blocked_matches_requirement(requirement_id, blocked_scopes):
         dependencies=item.get("dependencies", [])
         if isinstance(dependencies,list) and requirement_id in dependencies: return True
     return False
+def validate_intent(intent,routing=None):
+    """Validate optional dual-signal intent evidence while preserving legacy reports."""
+    errors=[]
+    if not isinstance(intent,dict): return ["intent must be an object"]
+    signals=intent.get("instruction_signals")
+    if not _valid_nonempty_strings(signals): errors.append("intent.instruction_signals must be a non-empty array of strings")
+    material=intent.get("material_type")
+    if not isinstance(material,str) or not material.strip(): errors.append("intent.material_type must be a non-empty string")
+    dis=intent.get("disambiguation")
+    if dis is not None:
+        if not isinstance(dis,dict): errors.append("intent.disambiguation must be an object")
+        else:
+            required=dis.get("required")
+            status=dis.get("status")
+            if not isinstance(required,bool): errors.append("intent.disambiguation.required must be boolean")
+            if status not in {"not_required","pending","confirmed"}: errors.append("intent.disambiguation.status is invalid")
+            if required is True:
+                if status=="not_required": errors.append("required disambiguation cannot have status=not_required")
+                if not isinstance(dis.get("reason"),str) or not dis["reason"].strip(): errors.append("required disambiguation needs a reason")
+                if not isinstance(dis.get("question"),str) or not dis["question"].strip(): errors.append("required disambiguation needs one focused question")
+                if status=="confirmed" and (not isinstance(dis.get("user_confirmation"),str) or not dis["user_confirmation"].strip()): errors.append("confirmed disambiguation needs user_confirmation evidence")
+            elif required is False and status!="not_required":
+                errors.append("disambiguation.status must be not_required when required is false")
+            if required is True and status in {"pending","not_required"} and isinstance(routing,dict):
+                errors.append("routing is prohibited until required intent disambiguation is confirmed")
+    return errors
+
 def validate_intake(report,cases=None,require_routing=False):
     errors=[]
     if not isinstance(report,dict): return ["intake report must be a JSON object"]
     decision=report.get("decision")
+    routing=report.get("routing")
+    if "intent" in report: errors.extend(validate_intent(report.get("intent"),routing))
     # A task-level BLOCKED report has no design route to describe; it may omit routing.
     if require_routing and "routing" not in report and decision!="BLOCKED": errors.append("new design intake requires routing")
     if report.get("contract_version")!=1 or isinstance(report.get("contract_version"),bool): errors.append("contract_version must be integer 1")
-    routing=report.get("routing")
     if "routing" in report: errors.extend(validate_routing(routing,cases))
     if not isinstance(decision,str) or decision not in DECISIONS: errors.append("decision must be PASS, PARTIAL_PASS or BLOCKED")
     sources=_items(report.get("sources"),"sources",errors)
@@ -402,3 +462,5 @@ def main():
         print(json.dumps({"ok":False,"errors":[f"cannot_read_input: {exc}"]},ensure_ascii=False,indent=2)); return 1
     errors=validate_intake(report,cases,require_routing=a.require_routing); print(json.dumps({"ok":not errors,"errors":errors},ensure_ascii=False,indent=2)); return 0 if not errors else 1
 if __name__=="__main__": raise SystemExit(main())
+
+# rule_id: ROUTING_IMPLEMENTATION

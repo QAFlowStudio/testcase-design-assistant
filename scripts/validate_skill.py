@@ -47,7 +47,10 @@ def main() -> int:
                 errors.append("frontmatter: description must identify the task and usage intent")
 
     # Validate local Markdown links in the human-facing docs and all reference docs.
-    markdown_files = [p for p in ROOT.rglob("*.md") if ".git" not in p.parts]
+    # .codeartsdoer is the agent/IDE working directory (specs, temp, mcp metadata) and is
+    # not part of the shipped skill, so it is excluded just like outputs/work.
+    markdown_files = [p for p in ROOT.rglob("*.md")
+                      if ".git" not in p.parts and ".codeartsdoer" not in p.parts]
     link_pattern = re.compile(r"!?(?:\[[^\]]*\])\(([^)]+)\)")
     for source_path in markdown_files:
         text = source_path.read_text(encoding="utf-8")
@@ -80,7 +83,7 @@ def main() -> int:
                 errors.append(f"release_manifest: unsafe path {entry}")
                 continue
             require_file(entry)
-        excluded_roots = {".git", "__pycache__", "outputs", "work"}
+        excluded_roots = {".git", "__pycache__", "outputs", "work", ".codeartsdoer"}
         actual_files = {
             path.relative_to(ROOT).as_posix()
             for path in ROOT.rglob("*")
@@ -112,6 +115,20 @@ def main() -> int:
             "scripts/validation_contract.py",
             "scripts/selftest_validation_contract.py",
             "scripts/selftest_revision_impact.py",
+
+            "references/template-contract.md",
+            "scripts/artifact_passing_contract.py",
+            "scripts/selftest_artifact_passing.py",
+            "scripts/selftest_intake_v111.py",
+            "scripts/template_profile.py",
+            "scripts/selftest_template_profile.py",
+            "scripts/template_adapter.py",
+            "scripts/selftest_template_adapter.py",
+            "scripts/generate_rule_map.py",
+            "scripts/selftest_rule_map.py",
+            "references/capability-rule-map.catalog.json",
+            "references/capability-rule-map.json",
+            "templates/default-template-profile.json",
         ):
             if required not in entries:
                 errors.append(f"release_manifest: missing required entry {required}")
@@ -135,8 +152,8 @@ def main() -> int:
                 errors.append("eval_contract: scenarios must be a non-empty array")
             elif len({s.get("id") for s in scenarios if isinstance(s, dict)}) != len(scenarios):
                 errors.append("eval_contract: scenario IDs must be unique")
-            elif not {f"EVAL-{index:02d}" for index in range(1, 32)}.issubset({s.get("id") for s in scenarios if isinstance(s, dict)}):
-                errors.append("eval_contract: scenarios EVAL-01 through EVAL-31 are required")
+            elif not {f"EVAL-{index:02d}" for index in range(1, 36)}.issubset({s.get("id") for s in scenarios if isinstance(s, dict)}):
+                errors.append("eval_contract: scenarios EVAL-01 through EVAL-35 are required")
             else:
                 for index, scenario in enumerate(scenarios, 1):
                     if not isinstance(scenario.get("user_prompt"), str) or not scenario["user_prompt"].strip():

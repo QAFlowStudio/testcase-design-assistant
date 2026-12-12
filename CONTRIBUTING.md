@@ -30,11 +30,17 @@ git push -u origin improve/example-change
 要求 Python 3.10+，生成器和自测仅依赖标准库。在仓库根目录执行与 CI 一致的回归检查：
 
 ```sh
+python -X utf8 -B scripts/generate_rule_map.py --check
+python -X utf8 -B scripts/selftest_rule_map.py
 python -X utf8 -B scripts/selftest.py
 python -X utf8 -B scripts/selftest_contract.py
 python -X utf8 -B scripts/selftest_io.py
 python -X utf8 -B scripts/selftest_progress.py
 python -X utf8 -B scripts/selftest_intake.py
+python -X utf8 -B scripts/selftest_intake_v111.py
+python -X utf8 -B scripts/selftest_artifact_passing.py
+python -X utf8 -B scripts/selftest_template_profile.py
+python -X utf8 -B scripts/selftest_template_adapter.py
 python -X utf8 -B scripts/selftest_decision.py
 python -X utf8 -B scripts/selftest_eval.py
 python -X utf8 -B scripts/validate_skill.py

@@ -249,3 +249,5 @@ def is_exportable_case(data, case):
         for scope in finding.get("scope_ids", []) if isinstance(scope, str)
     }
     return isinstance(scopes, list) and bool(scopes) and not (set(scopes) & blocked_scopes)
+
+# rule_id: REVISION_GATE_IMPLEMENTATION

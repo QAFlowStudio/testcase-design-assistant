@@ -28,6 +28,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from design_validation import (
@@ -1368,82 +1369,67 @@ def _wrapped_lines(value, width: int) -> int:
     return max(1, lines)
 
 
-def build_horizontal_sheet(cases: list) -> dict:
-    """内置默认横向版式：一个步骤一行。
+def build_horizontal_sheet(cases: list, profile: dict | None = None) -> dict:
+    """Render the built-in step_rows workbook using Profile bindings and row rules."""
+    from template_profile import default_profile, render_step_rows, validate_row_rules
 
-    列结构：A 用例编号 / B 用例标题 / C 优先级 / D 用例类型 /
-    E 标识 / F 用例内容 / G 预期结果 / H 执行结果 / I 备注。
-    - 前提条件**只占一行**：多条条件按 1. 2. 3. 换行写在 F 列同一个单元格里，没有条件写「无」
-    - 步骤**一步一行**：每行只写一个动作、一个预期、一个执行结果、一个备注，所以
-      「13 步里 1、2、3 通过、4 没通过」能直接看出来，执行进度也能按行统计
-    - A–D 的用例级字段落在该用例第一行，往下的步骤行留空
-    - 执行结果默认 NOT RUN、带四值下拉，但**不按值着色**，状态只由文字表达
-    """
-    rows = []
+    profile = profile or default_profile()
+    columns = [column["header"] for column in profile["columns"]]
+    rows, row_contexts = render_step_rows(cases, precondition_cell, profile=profile)
+    rule_warnings = []
+    rule_errors = validate_row_rules(profile, cases, rows, row_contexts, degraded_notes=rule_warnings)
+    if rule_errors:
+        raise ValueError("Template Profile row_rules failed: " + "; ".join(rule_errors))
+
     heights = {}
-    priority_cells, type_cells, result_cells = [], [], []
+    column_indexes = {column["semantic_key"]: index + 1 for index, column in enumerate(profile["columns"])}
     boundary_rows = []
+    last_row_by_case = {}
+    validation_cells = {}
+    for context in row_contexts:
+        excel_row = context["row_index"] + 2
+        case_index = context["case_index"]
+        last_row_by_case[case_index] = excel_row
+        for validation in profile.get("validations", []):
+            if validation.get("row_scope") != context["row_scope"]:
+                continue
+            key = validation.get("key")
+            if key in column_indexes:
+                col = column_indexes[key]
+                validation_cells.setdefault(key, []).append(f"{col_letter(col)}{excel_row}")
+    boundary_rows.extend(last_row_by_case[index] for index in sorted(last_row_by_case))
 
-    for case in cases:
-        steps = case["steps"] or [
-            {"step": "", "expected": "", "result": DEFAULT_RESULT}
-        ]
-        # 前提条件行：一条用例只有这一行，多条在格内换行编号
-        first_row = len(rows) + 2  # 表头占第 1 行
-        rows.append(
-            [
-                case["id"],
-                case["title"],
-                case["priority"],
-                case["case_type"],
-                "前提条件",
-                precondition_cell(case["preconditions"]),
-                "",
-                "",
-                "",
-            ]
-        )
-        priority_cells.append(f"C{first_row}")
-        type_cells.append(f"D{first_row}")
-        # 步骤行：一步一行，动作 / 预期 / 执行结果 / 备注各自一格
-        for item in steps:
-            rows.append(
-                [
-                    "",
-                    "",
-                    "",
-                    "",
-                    "步骤",
-                    item["step"],
-                    item["expected"],
-                    item.get("result") or DEFAULT_RESULT,
-                    "",
-                ]
-            )
-            result_cells.append(f"H{len(rows) + 1}")
-        boundary_rows.append(len(rows) + 1)  # 本用例最后一行（末步）的 Excel 行号
-
-    # 行高按「换行后的实际行数」估：长文本不会被压成一条缝
-    widths = compute_widths(HORIZONTAL_HEADER, rows)
+    widths = compute_widths(columns, rows)
     for index, row in enumerate(rows, start=2):
         lines = max(_wrapped_lines(value, widths[col]) for col, value in enumerate(row))
         heights[index] = min(409, max(30, lines * 15 + 8))
 
-    validations = [
-        {"sqref": " ".join(priority_cells), "values": ["P0", "P1", "P2", "P3"]},
-        {"sqref": " ".join(type_cells), "values": list(VALID_CASE_TYPES)},
-        {"sqref": " ".join(result_cells), "values": list(EXEC_RESULTS)},
-    ]
+    validations = []
+    for item in profile.get("validations", []):
+        key = item.get("key")
+        cells = validation_cells.get(key, [])
+        if cells:
+            validations.append({"sqref": " ".join(cells), "values": item.get("values", [])})
+    autofilter = False
+    filter_config = profile.get("autofilter", {})
+    if filter_config.get("enabled"):
+        if filter_config.get("scope") == "execution_result":
+            result_col = column_indexes.get(profile.get("execution_result_key"))
+            if result_col:
+                letter = col_letter(result_col)
+                autofilter = f"{letter}1:{letter}{len(rows) + 1}"
+        else:
+            autofilter = True
     return {
-        "name": "测试用例",
-        "columns": HORIZONTAL_HEADER,
+        "name": profile.get("sheet_name", "测试用例"),
+        "columns": columns,
         "rows": rows,
         "heights": heights,
-        "validations": [v for v in validations if v["sqref"]],
-        # 每条用例的末步用偏深下边框分界，一眼看出用例到哪结束
+        "validations": validations,
         "boundary_rows": sorted(set(boundary_rows)),
-        # 筛选用于「只看未执行 / 只看失败」，按 H 列筛；排序会打散用例区块，文档已提示别用
-        "autofilter": True,
+        "autofilter": autofilter,
+        "freeze_header": bool(profile.get("frozen_header", {}).get("enabled")),
+        "degraded_notes": rule_warnings,
     }
 
 
@@ -1498,32 +1484,131 @@ def pick(case: dict, field: str):
     return ""
 
 
-def build_wide_sheet(cases: list, fields: list) -> dict:
-    rows = [[pick(flat_case(c), f) for f in fields] for c in cases]
+def _profile_source_values(case: dict, path: str) -> list:
+    """Resolve the deliberately small, validated Profile IR path vocabulary."""
+    if not isinstance(path, str) or not path.startswith("cases[]."):
+        raise ValueError(f"unsupported Profile IR path: {path!r}")
+    tail = path[len("cases[]."):]
+    if tail == "id": return [case.get("id", "")]
+    if tail == "title": return [case.get("title", "")]
+    if tail == "priority": return [case.get("priority", "")]
+    if tail == "case_type": return [case.get("case_type", "")]
+    if tail == "module": return [case.get("module", "")]
+    if tail == "remarks": return [case.get("remarks", "")]
+    if tail == "execution_result": return [case.get("execution_result", DEFAULT_RESULT)]
+    if tail == "preconditions": return list(case.get("preconditions") or [])
+    if tail == "steps[].step": return [step.get("step", "") for step in case.get("steps", [])]
+    if tail == "steps[].expected": return [step.get("expected", "") for step in case.get("steps", [])]
+    if tail == "steps[].result": return [step.get("result") or DEFAULT_RESULT for step in case.get("steps", [])]
+    raise ValueError(f"unsupported Profile IR path: {path!r}")
 
-    def find_col(canonical):
-        for i, field in enumerate(fields, start=1):
-            if _norm(field) == _norm(canonical):
-                return i
-        for i, field in enumerate(fields, start=1):
-            if _norm(ALIASES.get(_norm(field), "")) == _norm(canonical):
-                return i
-        return None
+
+def _profile_column_value(case: dict, column: dict):
+    binding = column.get("ir_binding") or {}
+    if "constant" in binding:
+        return binding["constant"]
+    scope_values = binding.get("value_by_row_scope") or {}
+    if "case" in scope_values:
+        return scope_values["case"]
+    sources = binding.get("sources") or []
+    if not sources:
+        return ""
+    source = sources[0]
+    source_path = source.get("path")
+    values = _profile_source_values(case, source_path)
+    if "[]" in source_path or source_path.endswith(".preconditions"):
+        if any(value in (None, "") for value in values):
+            raise ValueError(f"Profile source contains an empty array element: {column.get('semantic_key')}")
+    else:
+        values = [value for value in values if value not in (None, "")]
+    values = [str(value) for value in values]
+    if not values:
+        policy = source.get("on_empty", "error")
+        if policy == "error":
+            raise ValueError(f"Profile required value is empty: {column.get('semantic_key')}")
+        if policy == "literal":
+            return str(source.get("empty_value", ""))
+        return ""
+    join = source.get("join", "none")
+    if join == "numbered_newline":
+        return values[0] if len(values) == 1 else "\n".join(f"{index}. {value}" for index, value in enumerate(values, 1))
+    if join == "nonewline":
+        return "".join(values)
+    if join == "none":
+        if len(values) != 1:
+            raise ValueError(f"Profile join=none requires exactly one value: {column.get('semantic_key')}")
+        return values[0]
+    raise ValueError(f"unsupported Profile join: {join}")
+
+
+def build_wide_sheet(cases: list, fields: list, profile: dict | None = None) -> dict:
+    if profile is not None:
+        for case in cases:
+            aligned = {}
+            for column in profile.get("columns", []):
+                binding = column.get("ir_binding") or {}
+                for source in binding.get("sources", []):
+                    if source.get("alignment") == "by_index":
+                        group = source.get("pair_group")
+                        if not group:
+                            raise ValueError("Profile alignment=by_index requires pair_group")
+                        values = _profile_source_values(case, source.get("path"))
+                        aligned.setdefault(group, []).append((column.get("semantic_key"), len(values)))
+            for group, members in aligned.items():
+                if len({length for _, length in members}) > 1:
+                    detail = ", ".join(f"{key}={length}" for key, length in members)
+                    raise ValueError(f"Profile pair_group {group} length mismatch: {detail}")
+    if profile is None:
+        rows = [[pick(flat_case(case), field) for field in fields] for case in cases]
+        profile_columns = []
+    else:
+        profile_columns = profile.get("columns", [])
+        profile_fields = [column["header"] for column in profile_columns]
+        if profile_fields != fields:
+            raise ValueError("template profile column order does not match resolved template headers")
+        rows = [[_profile_column_value(case, column) for column in profile_columns] for case in cases]
 
     validations = []
-    for name, values in (
-        ("优先级", ["P0", "P1", "P2", "P3"]),
-        ("用例类型", list(VALID_CASE_TYPES)),
-        ("执行结果", list(EXEC_RESULTS)),
-    ):
-        idx = find_col(name)
-        if idx:
-            validations.append({"col": idx, "values": values})
+    if profile is not None:
+        for validation in profile.get("validations", []):
+            key = validation.get("key")
+            values = validation.get("values")
+            if key and isinstance(values, list):
+                index = next((i for i, col in enumerate(profile_columns, 1) if col.get("semantic_key") == key), None)
+                if index is not None:
+                    validations.append({"col": index, "values": values})
+        for index, column in enumerate(profile_columns, 1):
+            enum = column.get("enum")
+            if isinstance(enum, list) and enum and not any(item.get("col") == index for item in validations):
+                validations.append({"col": index, "values": enum})
+    else:
+        for name, values in (
+            ("优先级", ["P0", "P1", "P2", "P3"]),
+            ("用例类型", list(VALID_CASE_TYPES)),
+            ("执行结果", list(EXEC_RESULTS)),
+        ):
+            idx = next((i for i, field in enumerate(fields, 1) if _norm(ALIASES.get(_norm(field), field)) == _norm(name)), None)
+            if idx:
+                validations.append({"col": idx, "values": values})
+    rule_warnings = []
+    if profile is not None:
+        from template_profile import validate_row_rules
+        row_contexts = [
+            {"case_index": index, "row_scope": "case", "row_index": index}
+            for index in range(len(cases))
+        ]
+        rule_errors = validate_row_rules(profile, cases, rows, row_contexts, degraded_notes=rule_warnings)
+        if rule_errors:
+            raise ValueError("Template Profile row_rules failed: " + "; ".join(rule_errors))
+
     return {
-        "name": "测试用例",
+        "name": profile.get("sheet_name", "测试用例") if profile else "测试用例",
         "columns": fields,
         "rows": rows,
         "validations": validations,
+        "freeze_header": bool(profile and profile.get("frozen_header", {}).get("enabled")),
+        "autofilter": bool(profile and profile.get("autofilter", {}).get("enabled")),
+        "degraded_notes": rule_warnings,
     }
 
 
@@ -1855,6 +1940,7 @@ def build(
     skip_proofread: bool = False,
     red_team_md: str | None = None,
     before_data: dict | None = None,
+    template_snapshot_output: str | None = None,
 ) -> dict:
     revision_report = None
     meta = data.get("meta") or {}
@@ -1926,17 +2012,121 @@ def build(
             "message": "当前用例全部属于阻断范围，不能生成空的部分交付工作簿",
         }])
     layout, fields, source = resolve_layout(data, template_path)
+    from template_profile import (
+        default_profile, profile_from_headers, create_snapshot, canonical_json,
+        validate_profile, validate_snapshot, template_intake_report,
+    )
+    if layout == "horizontal":
+        requested_profile = default_profile()
+    else:
+        from template_adapter import adapt_headers
+        alias_map = {str(field): ALIASES.get(_norm(field), field) for field in fields}
+        adapter_result = adapt_headers(fields, alias_map)
+        if not adapter_result["ok"]:
+            raise DesignValidationError([{
+                "severity": "error",
+                "code": "template_adapter_invalid",
+                "location": "template",
+                "message": "；".join(adapter_result["errors"]),
+            }])
+        requested_profile = adapter_result["profile"]
+    profile_errors = validate_profile(requested_profile)
+    semantic_keys = {column.get("semantic_key") for column in requested_profile.get("columns", [])}
+    if layout == "wide" and ("content" not in semantic_keys or "expected" not in semantic_keys):
+        profile_errors.append("customer template must map both step content and expected-result columns")
+    if profile_errors:
+        raise DesignValidationError([{
+            "severity": "error",
+            "code": "template_profile_invalid",
+            "location": "template",
+            "message": "；".join(profile_errors),
+        }])
+
+    snapshot_contract = meta.get("template_profile_contract") == 1
+    inherited_snapshot = meta.get("template_snapshot")
+    task_kind = meta.get("task_type")
+    needs_inherited_snapshot = snapshot_contract and (
+        (task_kind in {"revision", "compression", "export_only"} and meta.get("revision_mode") != "initial")
+        or meta.get("revision_mode") == "incremental"
+    )
+    inherited_from_snapshot = inherited_snapshot if isinstance(inherited_snapshot, dict) else None
+    selection_mode = None
+    if inherited_snapshot is not None:
+        snapshot_errors = validate_snapshot(inherited_snapshot)
+        if snapshot_errors:
+            raise DesignValidationError([{
+                "severity": "error", "code": "template_snapshot_invalid",
+                "location": "meta.template_snapshot", "message": "；".join(snapshot_errors),
+            }])
+        inherited_profile = inherited_snapshot["profile_payload"]
+        if template_path:
+            if canonical_json(inherited_profile) != canonical_json(requested_profile):
+                if task_kind != "revision":
+                    raise DesignValidationError([{
+                        "severity": "error", "code": "template_change_not_allowed",
+                        "location": "template", "message": "compression/export_only 必须沿用基线 Template Profile；即使提供新模板或确认标记，也不得更换。",
+                    }])
+                if meta.get("template_change_confirmed") is not True:
+                    raise DesignValidationError([{
+                        "severity": "error", "code": "template_change_confirmation_required",
+                        "location": "template", "message": "revision 更换模板必须先取得用户明确确认并记录 template_change_confirmed=true",
+                    }])
+                profile = requested_profile
+                template_snapshot = create_snapshot(profile)
+                selection_mode = "confirmed_override"
+            else:
+                profile = inherited_profile
+                template_snapshot = inherited_snapshot
+                selection_mode = "inherited"
+        else:
+            profile = inherited_profile
+            template_snapshot = inherited_snapshot
+            selection_mode = "inherited"
+            layout = "horizontal" if profile["layout"] == "step_rows" else "wide"
+            fields = [column["header"] for column in profile["columns"]]
+            source = "inherited template snapshot"
+    elif needs_inherited_snapshot:
+        migration = meta.get("template_snapshot_migration")
+        confirmed = isinstance(migration, dict) and migration.get("confirmed_builtin_equivalent") is True
+        reason = migration.get("reason") if isinstance(migration, dict) else None
+        if not confirmed or not isinstance(reason, str) or not reason.strip():
+            raise DesignValidationError([{
+                "severity": "error", "code": "template_snapshot_migration_confirmation_required",
+                "location": "meta.template_snapshot_migration",
+                "message": "历史基线缺少 template_snapshot；仅在用户明确确认等同内置模板并记录原因后，才允许按 builtin.default 迁移",
+            }])
+        profile = default_profile()
+        template_snapshot = create_snapshot(profile)
+        selection_mode = "legacy_migration"
+    else:
+        profile = requested_profile
+        template_snapshot = create_snapshot(profile)
+        selection_mode = "builtin_default" if profile.get("source") == "builtin" else "customer_upload"
+
+    if template_snapshot_output:
+        snapshot_path = Path(template_snapshot_output)
+        snapshot_path.parent.mkdir(parents=True, exist_ok=True)
+        snapshot_path.write_text(
+            json.dumps(template_snapshot, ensure_ascii=False, indent=2) + chr(10),
+            encoding="utf-8",
+        )
     warnings += template_header_hints(fields, template_path) + template_mapping_hints(
         export_cases, fields, template_path
     )
 
     # 内部基线保留全部用例并参与追溯校验；Excel 仅导出独立可交付范围。
     sheets = [
-        build_horizontal_sheet(export_cases)
+        build_horizontal_sheet(export_cases, profile=profile)
         if layout == "horizontal"
-        else build_wide_sheet(export_cases, fields)
+        else build_wide_sheet(export_cases, fields, profile=profile)
     ]
-    validate_export_sheet(sheets[0], layout, ALIASES, _norm)
+    warnings.extend(sheets[0].get("degraded_notes", []))
+    template_report = template_intake_report(
+        profile, template_snapshot, selection_mode,
+        inherited_snapshot=inherited_from_snapshot,
+        degraded_notes=warnings,
+    )
+    validate_export_sheet(sheets[0], layout, ALIASES, _norm, profile=profile)
 
     reqs = collect_requirements(data, tmps, cases)
     redteam = [
@@ -1983,6 +2173,8 @@ def build(
         "advisories": quantity_advisories(export_cases, data, tmps),
         "revision_impact": revision_report,
         "template_support": template_support(fields, template_path, layout),
+        "template_snapshot": template_snapshot,
+        "template": template_report,
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
             "scope": "需求条目、TMP、用例、疑点、差集和实际评审/修订记录",
@@ -2020,6 +2212,7 @@ def main() -> int:
         "--red-team", help="红队差集 JSON（可选，也可写在 cases.json 的 red_team 里）"
     )
     ap.add_argument("--red-team-md", help="红队差集 Markdown 附录输出路径（可选）")
+    ap.add_argument("--template-snapshot-output", help="写出不可变 Template Profile 快照 JSON（供 progress.json.artifacts.template_snapshot 引用）")
     ap.add_argument(
         "--skip-proofread",
         action="store_true",
@@ -2049,6 +2242,7 @@ def main() -> int:
                     skip_proofread=args.skip_proofread,
                     red_team_md=args.red_team_md,
                     before_data=before_data,
+                    template_snapshot_output=args.template_snapshot_output,
                 ),
                 ensure_ascii=False,
             )
@@ -2067,3 +2261,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# rule_id: TEMPLATE_ROW_RULES_RENDERER
+# rule_id: LOCAL_EXPORT_PARITY_IMPLEMENTATION

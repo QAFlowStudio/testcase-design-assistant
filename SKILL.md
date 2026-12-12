@@ -1,10 +1,10 @@
 ---
 name: testcase-design-assistant
-description: "为软件需求生成 TMP、功能及端到端测试用例及单页 Excel；当用户要求测试用例设计、需求分析、用例评审、修订、补漏或压量时使用。不生成或执行自动化脚本。"
+description: "为软件需求提供需求质量分析、需求文档评审，生成 TMP、功能及端到端测试用例及单页 Excel；当用户要求需求分析/评审、测试用例设计、用例评审、修订、补漏或压量时使用。不生成或执行自动化脚本。"
 license: "使用许可见 LICENSE.txt。"
 metadata:
-  source-version: "3.9.0"
-  codex-adaptation: "20"
+  source-version: "3.10.0"
+  codex-adaptation: "21"
 ---
 
 # 功能测试用例设计与交付
@@ -13,11 +13,11 @@ metadata:
 
 **默认流程：** 识别任务 → 需求准入/感知并同步决策 → 按需分析与设计 → 覆盖/语义校验 → 导出并核验。设计完成直接交付；只有用户明确要求评审、复评或按意见修订时，才进入相应流程。
 
-**交付底线：** Excel 仅含一个「测试用例」sheet，采用九列主表；需求、TMP、疑点、追溯、覆盖矩阵和执行检查点保留在任务工作区，不增加辅助 sheet。具体列序、行布局、标题、步骤、字段和模板兼容规则以 [设计规范](references/design-standard.md) 与 [交付格式规范](references/output-formats.md) 为准。
+**交付底线：** Excel 仅含一个「测试用例」sheet；按选定 profile 渲染，默认使用内置九列 profile。需求、TMP、疑点、追溯、覆盖矩阵和执行检查点保留在任务工作区，不增加辅助 sheet。具体列序、行布局、标题、步骤、字段和模板兼容规则以 [设计规范](references/design-standard.md)、[交付格式规范](references/output-formats.md) 与 [Template Profile 契约](references/template-contract.md) 为准。
 
 ## 执行规则
 
-1. **先确认任务与输入。** 新设计唯一必需输入是本次需求文档；模板选填，未提供时使用内置模板，不追问格式。复评、修订、压量和导出以用户指定的现有用例及增量材料为准，不机械重跑完整流程。
+1. **先识别任务意图与输入材料，再确认任务和模板。** 将用户指令中的动作、作用对象与材料类型作为双信号，按 [决策路由规范](references/decision-routing.md) 判定 `task_type` / `task_sequence`；保留现有六类任务的既有识别优先级，仅在对象明确为需求文档且用户明确要求质量分析/需求评审时识别新增的 `requirement_quality_analysis` / `requirement_review`。复合意图按有序 `task_sequence` 表达，并按规则确定主任务。指令与材料冲突、关键材料缺失或无法区分需求评审与用例评审时，只向用户确认一次；确认前不得默认 `new_design`、不得进入用例设计，也不得伪造评估。仅 `new_design` 在阶段 0 选择模板：模板选填，未提供时使用内置 default profile；`revision` / `compression` / `export_only` 必须继承既有基线的不可变 `template_snapshot`，不得静默换模板；只有用户明确确认的 `revision` 才可按 `confirmed_override` 更换 profile。`requirement_quality_analysis`、`requirement_review`、用例 `review` 与 `tmp_only` 不选择 Excel profile。新设计唯一必需输入仍为本次需求文档；模板选填，不因未提供模板追问格式。复评、修订、压量和导出以用户指定的现有用例及增量材料为准，不机械重跑完整流程。
 2. **执行准入与感知。** 检查来源、版本、范围、冲突和关键规则；提取业务对象、角色、流程、规则、数据、状态及依赖，并判断业务可测试性。按 REQ/范围局部阻断；只要存在可独立推进的范围就继续，不因局部问题全局停工。首次设计遇到局部 UNKNOWN/CONFLICT 时，先拆分可独立判定的明确部分并继续设计；仅跳过直接依赖未决规则的部分，不猜测预期、不等待用户先答复。将疑点及其受影响 REQ/TMP/覆盖格记录到 `open_questions`/`pending`，随首版 Excel 一并说明。缺失、未知或冲突不得猜测或伪装成已知。
 3. **同轮完成自适应决策并对话框显式输出。** 在准入/感知时评估 scope、complexity、input_quality、risk 和 confidence，先识别 task_type/task_sequence，再为实际设计范围选择 fast / standard / deep，并按范围叠加风险强化。FAST 不得与 risk_enhanced 同时使用；风险 unknown 不得直接判定为无风险，强化必须列出 risk_scopes。纯评审/压量/导出且不包含设计步骤时，设计模式标记不适用。不得为决策另做一轮完整分析。新设计必须生成 `intake_report.json.routing`，运行准入校验时使用 `--require-routing`。**完成准入判断后，必须在对话框中先输出固定的「任务路由与需求评估」摘要**，至少展示任务类型、设计模式、风险强化、需求规模、业务复杂度、输入质量、业务风险和准入结论；字段结构固定，具体判断动态生成。任务类型和模式使用 `NEW_DESIGN`、`DEEP` 等大写展示值；非新设计任务或未执行需求准入的阶段，相关字段写「不适用」并说明原因，不得伪造评估。评估理由简明说明，待确认项不隐藏在文件中。执行中发现新风险或依赖，按影响范围局部升级并记录 history；复合任务必须提供逐阶段 stage_execution，风险强化必须提供与 risk_scopes 一一对应的 scope_execution；准入、可测试性和 blocked_scopes 必须强一致。模式降级/风险关闭须有新证据，并完成影响集重算、旧校验失效和重新封存。若路由或准入结论实质变化，应同步更新对话框摘要。具体矩阵见 [决策路由规范](references/decision-routing.md)。
 4. **按任务加载专业规则。** 每次执行先读取 [自动交付与最少人工介入](references/autonomous-delivery.md)；新设计、修订或长任务恢复同时遵循 [执行可靠性契约](references/agent-execution-contract.md)。完整新设计按需读取需求准入、设计规范、工作流程、覆盖核对、字段规范和输出格式；修订/评审/压量/导出只加载对应阶段。使用 [角色与工作流路由](references/codex-workflow.md) 决定阶段，不因文件存在就全部加载。
@@ -37,10 +37,11 @@ metadata:
 
 | 任务/问题 | 必读或优先参考 |
 |---|---|
-| 新设计的自适应路由 | [决策路由](references/decision-routing.md) |
+| 新设计的自适应路由 | [决策路由](references/decision-routing.md)；需求质量分析/需求文档评审与意图消歧也按此路由 |
 | 需求来源、准入、冲突、可测试性 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
 | 用例粒度、方法、分组、表达与评审 | [设计规范](references/design-standard.md)、[写作规则](references/writing-rules.md) |
 | REQ/TMP/字段、覆盖和追溯 | [字段规范](references/field-spec.md)、[覆盖核对](references/coverage-checks.md) |
+| 客户模板与内置模板解析、行映射、快照指纹 | [Template Profile 契约](references/template-contract.md) |
 | JSON、Excel、模板和在线表格 | [交付格式](references/output-formats.md) |
 | 任务阶段与修订路由 | [工作流程](references/codex-workflow.md) |
 | 自动交付、恢复、检查点和可靠性 | [自动交付](references/autonomous-delivery.md)、[执行可靠性契约](references/agent-execution-contract.md) |

@@ -1,183 +1,164 @@
 <div align="center">
 
-  <h1>Testcase Design Assistant</h1>
-  <h3>From Requirements to Quality Test Cases</h3>
-  <p><strong>面向 AI Agent 的智能测试设计 Skill</strong></p>
-  <p>把软件需求转化为可追溯、可审核的功能与 E2E 测试用例，并交付 Excel。</p>
+# Testcase Design Assistant
 
-  <p>
-    <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=main" alt="Main branch CI"></a>
-    <img src="https://img.shields.io/badge/Skill-v3.9.0-2563EB" alt="Skill version 3.9.0">
-    <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
-    <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
-    <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
-  </p>
-</div>
+### Turn product requirements into reviewable, traceable test cases.
 
-<p align="center">
-  不只是生成用例：从<strong>需求理解 → 测试分析 → 用例设计 → 质量校验 → Excel 交付</strong>，形成完整的测试设计流程。
+**面向 Codex 与 Claude Code 的智能测试设计 Skill**
+
+从需求理解、测试分析到功能 / E2E 用例设计与质量校验，最终交付可审核的 Excel 测试用例。
+
+<p>
+  <a href="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml"><img src="https://github.com/QAFlowStudio/testcase-design-assistant/actions/workflows/validate.yml/badge.svg?branch=main" alt="Main branch CI"></a>
+  <img src="https://img.shields.io/badge/Skill-v3.10.0-2563EB" alt="Skill version 3.10.0">
+  <img src="https://img.shields.io/badge/Agent-Codex%20%7C%20Claude%20Code-475569" alt="Codex and Claude Code">
+  <img src="https://img.shields.io/badge/Output-Excel-217346" alt="Excel output">
+  <img src="https://img.shields.io/badge/License-Custom%20Terms-64748B" alt="Custom license terms">
 </p>
+
+[核心能力](#核心能力) · [工作流程](#工作流程) · [示例任务](#示例任务) · [交付结果](#交付结果) · [文档导航](#文档导航)
+
+</div>
 
 ---
 
-## 能做什么
+## 这是什么
+
+**Testcase Design Assistant** 是一个由 AI Agent 调用的测试设计 Skill。它把需求材料转化为结构化的需求与测试要点（REQ / TMP），进一步设计功能测试和跨模块 E2E 场景，并通过覆盖、追溯、语义及结构检查后交付 Excel。
+
+它不只是“根据需求写几条用例”，而是围绕一条可检查的设计链路工作：
+
+**需求依据 → REQ → TMP → 测试用例 → 步骤与预期结果 → 质量校验 → Excel**
+
+适用于测试工程师、测试负责人，以及希望将需求分析和测试设计流程交给 AI Agent 协作完成的研发团队。
+
+## 核心能力
 
 <table>
   <tr>
-    <td width="50%">🔎 <strong>需求准入与分析</strong><br><sub>核对来源、版本、范围，识别业务对象、规则与依赖</sub></td>
-    <td width="50%">☷ <strong>测试要点</strong><br><sub>先梳理 REQ / TMP，明确可判定的验证目标</sub></td>
+    <td width="50%" valign="top">
+      <h3>🧭 需求理解与准入</h3>
+      检查来源、版本和范围，识别业务对象、角色、流程、规则、状态及依赖；判断可测试性，区分明确内容与待确认事项。
+    </td>
+    <td width="50%" valign="top">
+      <h3>⚙️ 自适应分析深度</h3>
+      根据任务类型、规模、复杂度、输入质量和风险选择 FAST / STANDARD / DEEP；必要时只对高风险范围强化分析。
+    </td>
   </tr>
   <tr>
-    <td>🧪 <strong>用例设计</strong><br><sub>按适用范围设计功能、异常边界及跨模块 E2E 场景</sub></td>
-    <td>⑂ <strong>覆盖追溯</strong><br><sub>核对 REQ → TMP → 用例及步骤证据，定位遗漏与待确认项</sub></td>
+    <td valign="top">
+      <h3>🧪 功能与 E2E 用例设计</h3>
+      从 REQ / TMP 推导验证场景，覆盖正常、异常、边界及跨模块业务链路，保持步骤与预期结果可执行、可判定。
+    </td>
+    <td valign="top">
+      <h3>🔗 覆盖与追溯</h3>
+      检查 REQ → TMP → 用例 → 步骤证据的承接关系，定位遗漏、弱覆盖和无依据的预期结果。
+    </td>
   </tr>
   <tr>
-    <td>☑ <strong>用例维护</strong><br><sub>评审、修订、补漏、去重与压量</sub></td>
-    <td>📊 <strong>Excel 交付</strong><br><sub>生成单 Sheet 测试用例，便于审核</sub></td>
+    <td valign="top">
+      <h3>🛡️ 局部阻断与增量修订</h3>
+      疑点只冻结直接受影响范围；独立范围继续推进。通过稳定用例身份识别变更影响，避免无关用例重复设计。
+    </td>
+    <td valign="top">
+      <h3>📊 质量校验与 Excel 交付</h3>
+      结合脚本结构校验与 Agent 语义核对，默认交付单 Sheet「测试用例」工作簿，并说明未决事项和实际校验结果。
+    </td>
   </tr>
 </table>
 
-## 核心特点
+### 支持的任务
 
-| 能力 | 带来的价值 |
-|---|---|
-| **自适应设计深度** | 根据规模、复杂度、经业务边界校准的输入质量和风险选择 fast / standard / deep；高风险范围叠加风险强化，并在对话框固定展示任务路由与需求评估摘要。 |
-| **局部阻断，持续推进** | 缺失或冲突只冻结直接受影响范围；仍有独立范围时继续设计，不让局部问题拖停整体。 |
-| **步骤级覆盖追溯** | 不只检查需求是否关联用例，还核对 TMP、实际步骤与预期结果是否形成有效承接。 |
-| **稳定身份与局部门禁** | 增量修订以不可变 case_uid 追踪用例；ERROR、WARNING、ADVISORY 和范围阻断采用统一处置规则。 |
-| **多层质量门禁** | 脚本校验结构、字段和追溯；Agent 结合原文核对业务语义、E2E 分类及覆盖有效性。 |
-| **动态升级，减少重复分析** | 发现新风险或依赖时，重新评估并局部升级，只重算受影响范围，复用已验证结果。 |
+- **新建用例**：从需求开始完成分析、设计、校验与 Excel 交付。
+- **需求变更**：识别受影响范围，增量修订已有用例。
+- **用例评审**：检查遗漏、不合理设计和质量问题。
+- **补漏与压量**：补齐覆盖缺口、识别重复场景，在不损失有效覆盖的前提下精简。
+- **测试要点梳理**：只输出 REQ / TMP，不生成用例。
+- **覆盖检查与重新导出**：检查现有设计，或校验后重新生成 Excel。
+- **需求质量分析 / 需求文档评审**：只读分析需求质量、可测试性与文档问题，不进入用例设计。
 
 ## 工作流程
 
-从需求输入到用例交付，按任务类型和需求风险动态选择执行路径，不要求每次都完整执行所有阶段。
+流程按任务类型选择执行阶段，不要求每次都完整运行所有步骤。遇到局部疑点时，保留可独立推进的工作；发现新风险或依赖时，再对受影响范围动态升级。
 
 <p align="center">
-  <img src="assets/workflow-overview.svg" width="85%" alt="智能测试设计工作流程">
+  <img src="assets/workflow-overview.svg" width="85%" alt="需求准入、自适应测试设计、质量校验与 Excel 交付流程">
 </p>
 
+**关键机制**
 
-- **按任务路由：** 新建、需求变更、用例评审、补漏压量、仅梳理 TMP 或仅导出，按需进入对应阶段，避免无关步骤重复执行。
-- **局部阻断：** 首次设计不等待局部疑点答复；明确部分正常设计并交付 Excel，只有依赖未决规则的测试目标暂缓，并明确标记待确认事项。
-- **澄清后增量更新：** 收到答复后以原始设计基线为依据，通过稳定用例身份（case_uid）识别变更范围，同步更新受影响用例及其追溯引用，完成影响分析与质量校验后再更新原 Excel 文件，不另建一套交付物。
-- **动态反馈：** 执行中发现新风险、依赖或覆盖缺口时重新评估决策，只升级和重算受影响范围，复用已验证结果。
+- **先准入，再设计**：识别需求来源、版本、范围和可测试性，形成明确的准入结论。
+- **按任务路由**：新建、修订、评审、补漏、TMP 梳理和只读需求分析进入各自路径。
+- **局部阻断，持续推进**：未知或冲突内容不猜测，只暂缓直接依赖该信息的测试目标。
+- **变更有基线**：增量修订基于原始设计基线和稳定 `case_uid`，同步更新受影响用例及追溯引用。
+- **校验结果可信**：设计内容变化后，旧校验结果失效；受影响范围必须重新验证。
 
-各阶段的执行规则与判断标准见[自适应决策规则](references/decision-routing.md)、[需求准入与可测试性](references/requirement-intake-and-testability.md)、[执行可靠性](references/agent-execution-contract.md)及[工作流与自动交付](references/codex-workflow.md)，门禁与错误级别见[统一质量门禁](references/quality-gates.md)。
+## 示例任务
 
-## 输出是什么
+安装后，把需求文档或现有用例提供给 Agent，直接描述目标即可。
 
-默认交付 **一个 Excel 文件、一个「测试用例」Sheet**。
-
-<table>
-  <thead>
-    <tr>
-      <th>用例编号</th>
-      <th>用例标题</th>
-      <th>优先级</th>
-      <th>用例类型</th>
-      <th>标识</th>
-      <th>用例内容</th>
-      <th>预期结果</th>
-      <th>执行结果</th>
-      <th>备注</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>TC-001</td>
-      <td>示例：正常提交</td>
-      <td>P1</td>
-      <td>功能</td>
-      <td><strong>前置条件</strong></td>
-      <td>用户已登录，且具备提交权限</td>
-      <td>—</td>
-      <td></td>
-      <td>—</td>
-    </tr>
-    <tr>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td><strong>操作步骤</strong></td>
-      <td>进入提交页面，填写必填信息并点击「提交」</td>
-      <td>系统提示提交成功，记录状态更新为已提交</td>
-      <td>NOT RUN</td>
-      <td></td>
-    </tr>
-  </tbody>
-</table>
-
-<sub>以上仅展示交付字段结构。需求分析、TMP、追溯、疑点和执行检查点保留在任务工作区，不额外塞进 Excel。</sub>
-
-## 商业使用与授权
-
-<blockquote>
-<strong>注意：本仓库不是标准开源许可证项目。</strong> GitHub 公开可见仅授权查看、评审及为提交 PR 所必要的 Fork/修改，不代表获得免费商业使用、转售、出租或再分发权。商业或企业内部使用本 Skill，须先取得权利人的有效授权。Skill 生成的测试用例和 Excel 交付物归使用方所有。请在使用前阅读完整的 <a href="LICENSE.txt">商业使用许可</a>。
-</blockquote>
-
-## 怎么使用
-
-**不需要记命令或手动走流程。** 安装 Skill 后，把需求文档交给 AI Agent，直接描述任务即可。
-
-| 任务 | 示例指令 |
+| 目标 | 可以这样说 |
 |---|---|
-| 新建用例 | 「根据这份需求设计功能测试用例，并输出 Excel。」 |
-| 仅梳理测试要点 | 「分析这份需求，输出 REQ / TMP，不生成用例。」 |
-| 评审用例 | 「评审现有测试用例，找出遗漏和不合理的用例。」 |
-| 需求变更 | 「根据本次需求变更，只修订受影响的测试用例。」 |
-| 用例压量 | 「检查重复和可合并场景，在不损失覆盖的前提下精简用例。」 |
-| 检查覆盖 / 导出 | 「检查需求覆盖并补齐遗漏。」 / 「校验现有设计后重新导出 Excel。」 |
+| 新建测试用例 | 根据这份需求设计功能和 E2E 测试用例，并输出 Excel。 |
+| 先梳理测试要点 | 分析需求，输出 REQ / TMP，不生成测试用例。 |
+| 评审现有用例 | 评审这份用例，找出遗漏、不合理场景和需要修改的内容。 |
+| 处理需求变更 | 根据本次变更，只修订受影响的测试用例，保留无关用例。 |
+| 补漏与压量 | 检查需求覆盖，补齐遗漏，并在不损失覆盖的前提下精简重复用例。 |
+| 评估需求质量 | 评估需求的完整性、清晰度和可测试性，输出问题与影响，不生成用例。 |
+| 评审需求文档 | 从测试角度评审需求文档，列出问题、风险和修改建议。 |
+| 使用客户模板 | 按我提供的模板表头或模板文件生成 Excel，并说明无法映射的字段。 |
 
-提供 **Codex** 和 **Claude Code** 的运行说明，共用同一套设计规则；实际文件读取、命令执行和外部工具能力取决于宿主版本、会话权限及环境。Claude Code 的安装发现与端到端行为需在目标环境验收。详见：[Codex](references/codex-runtime.md) · [Claude Code](references/claude-code-runtime.md)。
+## 交付结果
 
-## 能力边界
+默认交付 **一个 Excel 文件、一个「测试用例」Sheet**。需求分析、TMP、疑点、覆盖矩阵和执行检查点保留在任务工作区，不额外塞进交付工作簿。
 
-<table>
-  <tr>
-    <th width="50%">✅ 可以完成</th>
-    <th width="50%">⛔ 不负责 / 不会擅自做</th>
-  </tr>
-  <tr>
-    <td>需求分析、测试要点梳理、功能与 E2E 用例设计</td>
-    <td>不执行真实产品测试</td>
-  </tr>
-  <tr>
-    <td>用例评审、修订、补漏、覆盖检查和 Excel 交付</td>
-    <td>不生成或执行自动化测试脚本</td>
-  </tr>
-  <tr>
-    <td>标记需求冲突、规则缺失和待确认范围</td>
-    <td>不编造业务规则、预期结果或缺失信息</td>
-  </tr>
-  <tr>
-    <td>根据真实输入调整分析深度并执行结构、追溯及语义核对</td>
-    <td>不把仓库自测通过等同于真实业务质量已验证</td>
-  </tr>
-  <tr>
-    <td>按用户要求生成 TMP 清单、评审记录或修订结果</td>
-    <td>不默认安排人工评审，也不把评审意见视为已自动采纳</td>
-  </tr>
-  <tr>
-    <td>默认生成本地 Excel；在具备授权和连接器时可准备在线表格写入</td>
-    <td>不绕过授权写入在线文档；仅生成 JSON / TSV 不代表已写入在线表格</td>
-  </tr>
-</table>
+| 字段 | 用途 |
+|---|---|
+| 用例编号 / 用例标题 | 识别和描述测试场景 |
+| 优先级 / 用例类型 | 标记执行优先级及功能、E2E 等分类 |
+| 用例内容 | 前置条件与操作步骤 |
+| 预期结果 | 与操作步骤对应、可判定的验证结果 |
+| 执行结果 / 备注 | 留给后续测试执行与记录 |
 
-## 了解更多
+支持内置默认模板和客户定制模板。可查看 [默认模板登录用例示例（Excel）](examples/登录功能_默认模板测试用例.xlsx)，了解单 Sheet「测试用例」的字段与步骤行布局。模板映射受当前模板契约约束；复杂表头或无法映射的列会披露差异，不承诺无条件复刻任意 Excel 的样式和结构。
 
-- [自适应决策规则](references/decision-routing.md)：fast / standard / deep 的选择与动态升级。
-- [需求准入与可测试性](references/requirement-intake-and-testability.md)：需求来源、范围级阻断和业务可测试性判断。
-- [设计规范](references/design-standard.md)：TMP 优先、用例粒度、功能 / E2E 分类与表达要求。
-- [覆盖核对](references/coverage-checks.md)：原文范围、对象枚举及逐格覆盖证据。
-- [执行可靠性](references/agent-execution-contract.md)：检查点、任务恢复、稳定用例身份、幂等和文件安全。
-- [统一质量门禁](references/quality-gates.md)：ERROR / WARNING / ADVISORY / SCOPE_BLOCKED 与任务级阻断规则。
-- [工作流与自动交付](references/codex-workflow.md) · [自动交付规则](references/autonomous-delivery.md)：任务阶段路由、修复边界与交付门禁。
-- [输出格式](references/output-formats.md)：JSON、Excel、模板及在线表格输出契约。
-- [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md)：当前流程、逻辑依赖、路由路径、能力等级、改进优先级与定向自测策略。
-- [Agent 行为评测](evals/README.md)：固定场景与独立判分协议；评测汇总器不自动调用模型或宿主。
-- [贡献指南](CONTRIBUTING.md) · [许可说明](LICENSE.txt)
 
-## 许可
+## 设计原则与能力边界
 
-本仓库按 [LICENSE.txt](LICENSE.txt) 授权。公开可见不代表可不受限制地商业使用或再分发。
+- **不编造需求**：缺失、冲突或未知的业务规则不会被擅自补全；待确认内容单独标记。
+- **不因局部问题全局停工**：只冻结直接受影响的范围，其他独立范围继续推进。
+- **不把关联当覆盖**：追溯关系需要有实际步骤和预期结果作为验证证据。
+- **不把脚本通过当业务正确**：机器校验负责结构、字段和部分追溯；业务语义仍需结合原始需求核对。
+- **不执行真实产品测试**：本项目负责测试分析与用例设计，不负责运行被测系统，也不生成或执行自动化测试脚本。
+- **不擅自写入外部系统**：在线表格写入需要用户提供目标并具备相应连接器与授权；仅生成 JSON / TSV 不代表已经写入在线表格。
+
+能力成熟度、当前评估范围及改进项见 [能力自测与成熟度评估](CAPABILITY-ASSESSMENT.md)。仓库 CI 通过不等同于所有 Agent 宿主中的真实行为均已完成验证；Claude Code 的安装发现与端到端行为仍需在目标环境验收。
+
+## 文档导航
+
+| 想了解 | 文档 |
+|---|---|
+| 安装与快速开始 | [Codex 安装与运行](references/codex-runtime.md) · [Claude Code 安装与运行](references/claude-code-runtime.md) |
+| 自适应路由与设计深度 | [决策路由](references/decision-routing.md) · [设计深度](references/design-depth.md) |
+| 需求准入、可测试性与局部阻断 | [需求准入与可测试性](references/requirement-intake-and-testability.md) |
+| 用例设计方法、粒度与表达 | [设计规范](references/design-standard.md) · [写作规则](references/writing-rules.md) |
+| 覆盖证据与追溯 | [覆盖核对](references/coverage-checks.md) · [字段规范](references/field-spec.md) |
+| 增量修订、恢复与执行可靠性 | [执行可靠性契约](references/agent-execution-contract.md) · [自动交付规则](references/autonomous-delivery.md) |
+| 质量门禁与阻断级别 | [统一质量门禁](references/quality-gates.md) |
+| Excel、JSON 与模板 | [输出格式](references/output-formats.md) · [模板契约](references/template-contract.md) |
+| 能力评估与 Agent 行为评测 | [能力自测](CAPABILITY-ASSESSMENT.md) · [评测协议](evals/README.md) |
+| 版本变更与贡献 | [CHANGELOG](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) |
+
+## 商业使用与许可
+
+> **重要：本仓库不是采用标准开源许可证的项目。** GitHub 公开可见不代表获得免费商业使用、企业内部使用、转售或再分发权。商业或企业内部使用本 Skill 前，须先取得权利人的有效授权。Skill 生成的测试用例和 Excel 交付物归使用方所有。请阅读完整的 [LICENSE.txt](LICENSE.txt)。
+
+---
+
+<div align="center">
+
+**QAFlowStudio · Testcase Design Assistant**
+
+从需求出发，让测试设计过程更清晰、可追溯、可验证。
+
+</div>

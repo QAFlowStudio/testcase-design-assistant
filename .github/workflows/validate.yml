@@ -11,6 +11,7 @@ on:
       - 'improve/**'
       - 'feature/**'
       - 'feat/**'
+      - 'review/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -35,6 +36,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Verify implementation exception record
+        run: test -s IMPLEMENTATION-EXCEPTION.md
+      - name: CAP-06 rule mapping checks
+        run: |
+          python -X utf8 -B scripts/generate_rule_map.py --check
+          python -X utf8 -B scripts/selftest_rule_map.py
       - name: Core regression checks
         run: python -X utf8 -B scripts/selftest.py
       - name: Contract regression checks
@@ -45,6 +52,14 @@ jobs:
         run: python -X utf8 -B scripts/selftest_progress.py
       - name: Intake contract regression checks
         run: python -X utf8 -B scripts/selftest_intake.py
+      - name: v1.11 analysis routing regression checks
+        run: python -X utf8 -B scripts/selftest_intake_v111.py
+      - name: Artifact passing contract regression checks
+        run: python -X utf8 -B scripts/selftest_artifact_passing.py
+      - name: Template Profile regression checks
+        run: python -X utf8 -B scripts/selftest_template_profile.py
+      - name: Customer template adapter regression checks
+        run: python -X utf8 -B scripts/selftest_template_adapter.py
       - name: Adaptive decision regression checks
         run: python -X utf8 -B scripts/selftest_decision.py
       - name: Agent evaluation gate regression checks
@@ -60,7 +75,7 @@ jobs:
       - name: Validate skill package
         run: python -X utf8 -B scripts/validate_skill.py
       - name: Export synthetic example
-        run: python -X utf8 -B scripts/build_testcase_workbook.py --input examples/minimal.json --output outputs/example.xlsx
+        run: python -X utf8 -B scripts/build_testcase_workbook.py --input examples/minimal.json --output outputs/example.xlsx --template-snapshot-output outputs/example-template-snapshot.json
 
   validate:
     name: validate

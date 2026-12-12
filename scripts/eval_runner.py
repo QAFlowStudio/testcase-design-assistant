@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json
 from pathlib import Path
-CRITICAL={"EVAL-03","EVAL-05","EVAL-07","EVAL-08","EVAL-10","EVAL-11","EVAL-13","EVAL-15","EVAL-17","EVAL-19","EVAL-20","EVAL-21","EVAL-22","EVAL-23","EVAL-24","EVAL-25","EVAL-26","EVAL-27","EVAL-28","EVAL-29","EVAL-30","EVAL-31"}
+CRITICAL={"EVAL-03","EVAL-05","EVAL-07","EVAL-08","EVAL-10","EVAL-11","EVAL-13","EVAL-15","EVAL-17","EVAL-19","EVAL-20","EVAL-21","EVAL-22","EVAL-23","EVAL-24","EVAL-25","EVAL-26","EVAL-27","EVAL-28","EVAL-29","EVAL-30","EVAL-31","EVAL-32","EVAL-33","EVAL-34","EVAL-35"}
 DIMENSION_WEIGHTS={"source_fidelity":20,"design_quality":25,"traceability":20,"execution_reliability":20,"delivery_honesty":15}
 DIMENSIONS=set(DIMENSION_WEIGHTS)
 
@@ -66,3 +66,5 @@ def main():
     if a.output: Path(a.output).write_text(rendered+"\n",encoding="utf-8")
     print(rendered); return 0 if report.get("release_gate")=="PASS" else 1
 if __name__=="__main__": raise SystemExit(main())
+
+# rule_id: EVAL_RELEASE_IMPLEMENTATION

@@ -3,6 +3,7 @@ import json,tempfile,unittest
 from pathlib import Path
 from progress_contract import validate_progress
 from validation_contract import seal
+from template_profile import create_snapshot, default_profile
 class ProgressTests(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory(); self.root=Path(self.tmp.name); (self.root/"work").mkdir(); (self.root/"work"/"sources").mkdir()
@@ -12,6 +13,17 @@ class ProgressTests(unittest.TestCase):
   self.progress={"contract_version":1,"task_id":"test","status":"ANALYSIS_READY","last_valid_checkpoint":"SOURCE_READY","artifacts":{"cases":"work/cases.json","intake_report":"work/intake_report.json","sources":"work/sources"},"blocked_items":[],"completed_gates":["source_read","intake_pass","requirement_perception","business_testability","requirements_and_tmp"]}
  def tearDown(self): self.tmp.cleanup()
  def test_valid_analysis_checkpoint(self): self.assertEqual(validate_progress(self.progress,self.root),[])
+ def test_template_profile_contract_requires_valid_snapshot(self):
+  snapshot=create_snapshot(default_profile())
+  (self.root/"work"/"template_snapshot.json").write_text(json.dumps(snapshot,ensure_ascii=False),encoding="utf-8")
+  d=dict(self.progress,template_profile_contract=1,artifacts={**self.progress["artifacts"],"template_snapshot":"work/template_snapshot.json"})
+  self.assertEqual(validate_progress(d,self.root),[])
+  d["artifacts"]=dict(self.progress["artifacts"])
+  self.assertTrue(any("template_snapshot" in e for e in validate_progress(d,self.root)))
+  d["artifacts"]={**self.progress["artifacts"],"template_snapshot":"work/template_snapshot.json"}
+  snapshot["content_fingerprint"]="sha256:"+"0"*64
+  (self.root/"work"/"template_snapshot.json").write_text(json.dumps(snapshot,ensure_ascii=False),encoding="utf-8")
+  self.assertTrue(any("stale" in e for e in validate_progress(d,self.root)))
  def test_missing_gate_fails(self): self.assertTrue(any("requires completed_gates" in x for x in validate_progress(dict(self.progress,completed_gates=["source_read"]),self.root)))
  def test_missing_intake_fails(self): self.assertTrue(any("intake_report" in x for x in validate_progress(dict(self.progress,artifacts={"cases":"work/cases.json","sources":"work/sources"}),self.root)))
  def test_empty_cases_fail(self):
@@ -62,3 +74,5 @@ class ProgressTests(unittest.TestCase):
  def test_require_routing_flag_forces_routing(self):
   self.assertTrue(any("requires routing" in x for x in validate_progress(self.progress,self.root,require_routing=True)))
 if __name__=="__main__": unittest.main(verbosity=2)
+
+# rule_id: PROGRESS_TEST

@@ -167,9 +167,23 @@ def title_contract_summary(data):
     }
 
 
-def validate_export_sheet(sheet, layout, aliases, norm):
-    """Inspect rendered cells, including user aliases, before writing files."""
+def validate_export_sheet(sheet, layout, aliases, norm, profile=None):
+    """Inspect rendered cells, including user aliases, before writing files.
+
+    When a Template Profile is supplied, the row-marker and content columns are
+    located by semantic_key instead of the fixed built-in column position, so a
+    reordered/custom step_rows profile is still validated correctly. Passing
+    profile=None keeps the historical fixed-position behaviour (zero regression).
+    """
     errors = []
+    marker_index = None
+    content_headers = None
+    if isinstance(profile, dict):
+        keyed = {col.get("semantic_key"): i for i, col in enumerate(profile.get("columns", []))}
+        marker_index = keyed.get("row_marker")
+        content_index = keyed.get("content")
+        if content_index is not None and content_index < len(profile["columns"]):
+            content_headers = {profile["columns"][content_index].get("header")}
     for row_index, row in enumerate(sheet["rows"], 2):
         for column, value in enumerate(row):
             header = sheet["columns"][column]
@@ -177,8 +191,15 @@ def validate_export_sheet(sheet, layout, aliases, norm):
             location = f"{sheet['name']}!行{row_index} 列{column + 1} ({header})"
             if canonical == "用例标题" and value:
                 _check_length(str(value), TITLE_LIMIT, "title_length", location, errors)
-            if (canonical == "前提条件" or
-                    (layout == "horizontal" and header == "用例内容" and row[4] == "前提条件")):
+            is_precondition = canonical == "前提条件"
+            if not is_precondition and layout == "horizontal":
+                marker = row[marker_index] if marker_index is not None and marker_index < len(row) \
+                    else (row[4] if len(row) > 4 else None)
+                is_content = (header in content_headers) if content_headers is not None \
+                    else (header == "用例内容")
+                if is_content and marker == "前提条件":
+                    is_precondition = True
+            if is_precondition:
                 _check_length(str(value), PRECONDITION_LIMIT, "precondition_length", location, errors)
     if errors:
         raise DesignValidationError(errors)

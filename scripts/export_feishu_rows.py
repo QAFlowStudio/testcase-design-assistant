@@ -114,15 +114,90 @@ def build(
     if cases and not export_cases:
         raise ValueError("当前用例全部属于阻断范围，不能生成空的部分交付行数据")
     layout, fields, source = resolve_layout(data, template_path)
+    from template_profile import (
+        default_profile, create_snapshot, validate_profile, validate_snapshot, canonical_json, template_intake_report,
+    )
+    if layout == "horizontal":
+        requested_profile = default_profile()
+    else:
+        from template_adapter import adapt_headers
+        alias_map = {str(field): ALIASES.get(_norm(field), field) for field in fields}
+        adapter_result = adapt_headers(fields, alias_map)
+        if not adapter_result["ok"]:
+            raise ValueError("template_adapter_invalid: " + "；".join(adapter_result["errors"]))
+        requested_profile = adapter_result["profile"]
+    profile_errors = validate_profile(requested_profile)
+    if profile_errors:
+        raise ValueError("template_profile_invalid: " + "；".join(profile_errors))
+    semantic_keys = {column.get("semantic_key") for column in requested_profile.get("columns", [])}
+    if layout == "wide" and ({"content", "expected"} - semantic_keys):
+        raise ValueError("template_profile_invalid: customer template must map both content and expected")
+
+    snapshot_contract = meta.get("template_profile_contract") == 1
+    inherited_snapshot = meta.get("template_snapshot")
+    task_kind = meta.get("task_type")
+    needs_inherited_snapshot = snapshot_contract and (
+        (task_kind in {"revision", "compression", "export_only"} and meta.get("revision_mode") != "initial")
+        or meta.get("revision_mode") == "incremental"
+    )
+    inherited_from_snapshot = inherited_snapshot if isinstance(inherited_snapshot, dict) else None
+    selection_mode = None
+    if inherited_snapshot is not None:
+        snapshot_errors = validate_snapshot(inherited_snapshot)
+        if snapshot_errors:
+            raise ValueError("template_snapshot_invalid: " + "；".join(snapshot_errors))
+        inherited_profile = inherited_snapshot["profile_payload"]
+        if template_path:
+            if canonical_json(inherited_profile) != canonical_json(requested_profile):
+                if task_kind != "revision":
+                    raise ValueError("template_change_not_allowed: compression/export_only must retain the inherited Template Profile")
+                if meta.get("template_change_confirmed") is not True:
+                    raise ValueError("template_change_confirmation_required: revision template switch requires explicit user confirmation")
+                profile = requested_profile
+                template_snapshot = create_snapshot(profile)
+                selection_mode = "confirmed_override"
+            else:
+                profile = inherited_profile
+                template_snapshot = inherited_snapshot
+                selection_mode = "inherited"
+        else:
+            profile = inherited_profile
+            template_snapshot = inherited_snapshot
+            selection_mode = "inherited"
+            layout = "horizontal" if profile["layout"] == "step_rows" else "wide"
+            fields = [column["header"] for column in profile["columns"]]
+            source = "inherited template snapshot"
+    elif needs_inherited_snapshot:
+        migration = meta.get("template_snapshot_migration")
+        confirmed = isinstance(migration, dict) and migration.get("confirmed_builtin_equivalent") is True
+        reason = migration.get("reason") if isinstance(migration, dict) else None
+        if not confirmed or not isinstance(reason, str) or not reason.strip():
+            raise ValueError("template_snapshot_migration_confirmation_required: legacy baseline must be confirmed equivalent to builtin.default")
+        profile = default_profile()
+        template_snapshot = create_snapshot(profile)
+        selection_mode = "legacy_migration"
+    else:
+        profile = requested_profile
+        template_snapshot = create_snapshot(profile)
+        selection_mode = "builtin_default" if profile.get("source") == "builtin" else "customer_upload"
+
+    profile_errors = validate_profile(profile)
+    if profile_errors:
+        raise ValueError("template_profile_invalid: " + "；".join(profile_errors))
     warnings += template_header_hints(fields, template_path)
     warnings += template_mapping_hints(export_cases, fields, template_path)
-
-    # 内部基线保留全部用例；在线行数据仅包含独立可交付范围。
+    # 内部基线保留全部用例；在线行数据与本地 Excel 使用同一 Profile 渲染路径。
     sheets = [
-        build_horizontal_sheet(export_cases)
+        build_horizontal_sheet(export_cases, profile=profile)
         if layout == "horizontal"
-        else build_wide_sheet(export_cases, fields)
+        else build_wide_sheet(export_cases, fields, profile=profile)
     ]
+    warnings.extend(sheets[0].get("degraded_notes", []))
+    template_report = template_intake_report(
+        profile, template_snapshot, selection_mode,
+        inherited_snapshot=inherited_from_snapshot,
+        degraded_notes=warnings,
+    )
     validate_export_sheet(sheets[0], layout, ALIASES, _norm)
     reqs = collect_requirements(data, tmps, cases)
 
@@ -160,6 +235,8 @@ def build(
         "warnings": warnings,
         "advisories": quantity_advisories(export_cases, data, tmps),
         "template_support": template_support(fields, template_path, layout),
+        "template_snapshot": template_snapshot,
+        "template": template_report,
         "proofreading": {
             "rule_scan_performed": not skip_proofread,
             "scope": "需求条目、TMP、用例、疑点、差集和实际评审/修订记录",
@@ -241,3 +318,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# rule_id: ONLINE_EXPORT_PARITY_IMPLEMENTATION
