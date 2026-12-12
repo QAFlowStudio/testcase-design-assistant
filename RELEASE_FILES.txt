@@ -86,3 +86,4 @@ scripts/generate_rule_map.py
 scripts/selftest_rule_map.py
 references/capability-rule-map.catalog.json
 references/capability-rule-map.json
+examples/登录功能_默认模板测试用例.xlsx
